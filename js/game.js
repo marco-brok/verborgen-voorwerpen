@@ -69,6 +69,15 @@ function loadScene(id) {
       if (!s || typeof s.background !== 'string' || !Array.isArray(s.objects) || s.objects.length < 1) {
         throw new Error(`scene ${id} does not follow the contract`);
       }
+      // Ambient animation CSS (CONTRACT.md "living scenes"): injected once per scene.
+      // Every selector in it is prefixed with the scene id, so scenes can't collide,
+      // and it only applies inside the live play SVG — menu thumbnails are <img>s and stay still.
+      if (typeof s.style === 'string' && s.style && !document.getElementById(`scene-style-${id}`)) {
+        const st = document.createElement('style');
+        st.id = `scene-style-${id}`;
+        st.textContent = s.style;
+        document.head.appendChild(st);
+      }
       return { width: 1600, height: 1000, ...s, id: s.id || id };
     }));
   }
@@ -96,28 +105,61 @@ const ENGINE_DEFS = `<filter id="vv-glow" x="-60%" y="-60%" width="220%" height=
 const el = {
   menu: $('#menu'), play: $('#play'), win: $('#win'),
   cards: $('#cards'), zen: $('#opt-zen'), menuMute: $('#menu-mute'),
-  stage: $('#stage'), frame: $('#frame'), svg: $('#scene'), fx: $('#frame-fx'), toast: $('#toast'),
+  frame: $('#frame'), svg: $('#scene'), fx: $('#frame-fx'), toast: $('#toast'),
   pauseCover: $('#pause-cover'), list: $('#find-list'),
-  title: $('#play-title'), count: $('#play-count'), timer: $('#timer'),
+  hudTop: $('#hud-top'), hudBottom: $('#hud-bottom'), tray: $('#tray'), trayToggle: $('#tray-toggle'),
+  zoomStack: $('#zoom-stack'), safe: $('#safe-probe'),
+  fs: $('#btn-fs'), menuFs: $('#menu-fs'), rotateTip: $('#rotate-tip'),
+  title: $('#play-title'), count: $('#play-count'), timer: $('#timer'), timerText: $('#timer-text'),
   hint: $('#btn-hint'), hintCount: $('#hint-count'),
   pause: $('#btn-pause'), mute: $('#btn-mute'),
   confetti: $('#confetti'),
 };
 
-// The frame is sized to the scene's aspect ratio, as large as the stage allows;
-// the stage's own background is the letterbox.
-function fitFrame() {
-  const r = el.stage.getBoundingClientRect();
-  const pad = r.width < 500 ? 6 : 12;
-  let w = Math.max(0, r.width - pad * 2), h = Math.max(0, r.height - pad * 2);
-  if (w / h > 1.6) w = h * 1.6; else h = w / 1.6;
-  el.frame.style.width = `${Math.floor(w)}px`;
-  el.frame.style.height = `${Math.floor(h)}px`;
+// ---- overlay bands ---------------------------------------------------------------------
+// The scene runs under every control, so the viewport needs to know how much of
+// each screen edge the UI takes: its pan clamp lets the scene travel that far
+// further (so nothing can stay stuck under a button), and hints are framed inside
+// what is left. Measured from LAYOUT boxes (offsetTop/Left), which ignore
+// transforms — so folding the tray away or a button's press animation never moves
+// the clamp, and a hint can expand the tray and frame itself in the same tick.
+const HUD_AIR = 6;   // px of breathing room between an overlay and "clear"
+
+function layoutBox(node) {
+  if (!node || node.offsetParent === null) return null;   // display:none
+  let x = 0, y = 0, n = node;
+  while (n && n !== el.play) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+  return { left: x, top: y, right: x + node.offsetWidth, bottom: y + node.offsetHeight };
 }
-new ResizeObserver(fitFrame).observe(el.stage);
+
+function hudInsets() {
+  const W = el.play.clientWidth, H = el.play.clientHeight;
+  const cs = getComputedStyle(el.safe);
+  const safe = (k) => parseFloat(cs[`padding${k}`]) || 0;
+  const p = { top: safe('Top'), right: safe('Right'), bottom: safe('Bottom'), left: safe('Left') };
+  // Full-width bands: the top bar and the tray (including the handle on top of it).
+  const top = layoutBox(el.hudTop);
+  if (top) p.top = Math.max(p.top, top.bottom + HUD_AIR);
+  for (const n of [el.tray, el.trayToggle]) {
+    const b = layoutBox(n);
+    if (b) p.bottom = Math.max(p.bottom, H - b.top + HUD_AIR);
+  }
+  // Floating buttons go into whichever band they cost the least screen in: the
+  // zoom stack (mid right edge) widens the right band, the hint button above the
+  // tray in portrait deepens the bottom band, beside it in landscape costs nothing.
+  for (const n of [$('#btn-hint'), el.zoomStack]) {
+    const b = layoutBox(n);
+    if (!b || b.top >= H - p.bottom || b.bottom <= p.top) continue;
+    const addR = W - b.left + HUD_AIR - p.right, addB = H - b.top + HUD_AIR - p.bottom;
+    if (addR / W <= addB / H) p.right += Math.max(0, addR); else p.bottom += Math.max(0, addB);
+  }
+  return p;
+}
 
 const vp = createViewport(el.svg, {
   width: 1600, height: 1000, maxZoom: 4,
+  box: el.frame,
+  insets: hudInsets,
   reducedMotion: reduced,
   onTap: (x, y) => onTap(x, y),
   onDoubleTap: () => { if (G?.pendingMiss) { clearTimeout(G.pendingMiss); G.pendingMiss = null; } },
@@ -128,6 +170,14 @@ const vp = createViewport(el.svg, {
     $('#btn-zoom-reset').disabled = z <= 1.01;
   },
 });
+// Screen resized / rotated / fullscreen toggled → keep the centre, re-clamp.
+new ResizeObserver(() => vp.resize()).observe(el.frame);
+// Overlays changed size (tray wrapped to two rows, …) → re-clamp to the new bands.
+new ResizeObserver(() => {
+  el.hudBottom.style.setProperty('--tray-h', `${el.tray.offsetHeight}px`);
+  vp.refresh(true);
+}).observe(el.tray);
+new ResizeObserver(() => vp.refresh(true)).observe(el.hudTop);
 
 // ---- screens --------------------------------------------------------------------------
 function show(screen) {
@@ -249,16 +299,18 @@ function startRound(scene) {
   el.play.classList.toggle('zen', G.zen);
   el.fx.innerHTML = '';
   vp.cancelGesture();
-  vp.reset(false);
 
   const names = ids.map((id) => byId.get(id)).sort((a, b) => a.name.localeCompare(b.name, 'nl'));
   el.list.innerHTML = names.map((o) => `
     <li data-id="${esc(o.id)}"><span class="tick" aria-hidden="true"><svg><use href="#i-check"/></svg></span><span class="name">${esc(o.name)}</span></li>`).join('');
 
   hidePause();
+  setTray(true);
   show(el.play);
-  fitFrame();
+  vp.resize();
+  vp.reset(false);
   updateHud();
+  maybeRotateTip();
   timerIv = setInterval(updateTimer, 250);
   showToast(`Zoek ${ids.length} voorwerpen!`, 1600);
 }
@@ -269,6 +321,7 @@ function endRound() {
   G = null;
   document.title = 'Verborgen Voorwerpen';
   document.querySelectorAll('.flyer').forEach((f) => f.remove());
+  hideRotateTip();
 }
 
 const live = () => G && !G.over && G.pausedAt == null;
@@ -277,7 +330,8 @@ const scoreTime = () => elapsed() + G.penalty;
 
 function updateTimer() {
   if (!G) return;
-  el.timer.textContent = G.zen ? 'Zen' : fmt(G.over ? G.final : scoreTime());
+  // Only the text span: the timer also hosts the floating "+10s" badge.
+  el.timerText.textContent = G.zen ? 'Zen' : fmt(G.over ? G.final : scoreTime());
 }
 function updateHud() {
   if (!G) return;
@@ -349,6 +403,8 @@ function found(id) {
   const crect = g.getBoundingClientRect();
   const li = el.list.querySelector(`li[data-id="${CSS.escape(id)}"]`);
   const token = G.token;
+  setTray(true);
+  revealInTray(li);
 
   if (reduced()) {
     g.classList.add('found');
@@ -412,8 +468,9 @@ function flyToList(o, box, crect, li) {
   f.style.top = `${cy - size / 2}px`;
   f.innerHTML = `<svg viewBox="${box.cx - side / 2} ${box.cy - side / 2} ${side} ${side}" width="100%" height="100%"><g transform="${objTransform(o)}">${o.svg}</g></svg>`;
   document.body.append(f);
+  revealInTray(li);
   const lr = li.getBoundingClientRect();
-  const tx = lr.left + Math.min(28, lr.width / 2) - cx, ty = lr.top + lr.height / 2 - cy;
+  const tx = lr.left + lr.width / 2 - cx, ty = lr.top + lr.height / 2 - cy;
   f.animate([
     { transform: 'translate(0,0) scale(1.15)', opacity: 1 },
     { transform: `translate(${tx * 0.45}px, ${ty * 0.45 - 50}px) scale(.85)`, opacity: 1, offset: 0.45 },
@@ -429,7 +486,7 @@ function miss(cx, cy) {
   sfx.miss();
   const p = frameXY(cx, cy);
   const x = document.createElement('div');
-  x.className = p.y < 60 ? 'miss-mark below' : 'miss-mark';
+  x.className = p.y < vp.clearArea().top + 50 ? 'miss-mark below' : 'miss-mark';
   x.style.left = `${p.x}px`; x.style.top = `${p.y}px`;
   x.innerHTML = `<span class="x">✕</span>${G.zen ? '' : '<span class="pen">+10s</span>'}`;
   el.fx.append(x);
@@ -496,15 +553,21 @@ function useHint() {
   const open = G.targets.filter((id) => !G.found.has(id));
   if (!open.length) return;
   const id = open[Math.floor(Math.random() * open.length)];
+  // The tray opens first: the hint is framed in the space the open tray leaves.
+  setTray(true);
   const b = sceneBox(id);
   const objR = Math.max(12, Math.hypot(b.w, b.h) / 2);
   // A circle 2–3× the object, centred off the object so it points at the area,
-  // not the exact spot — but always containing the whole object.
-  const r = clamp(objR * rand(2, 3), 70, 280);
+  // not the exact spot — but always containing the whole object. It is capped so
+  // it fits in the clear part of the screen even fully zoomed out (a small phone
+  // has little room between the top bar and the tray), and kept inside the scene
+  // so the pan clamp can always bring all of it out from under the overlays.
+  // (Pulling the centre inwards never loses the object: it lies inside the scene.)
+  const r = Math.max(objR * 1.15, Math.min(clamp(objR * rand(2, 3), 70, 280), vp.fitRadius()));
   const off = rand(0.35, 0.75) * Math.max(0, r - objR);
   const ang = rand(0, Math.PI * 2);
-  const cx = clamp(b.cx + Math.cos(ang) * off, r * 0.3, 1600 - r * 0.3);
-  const cy = clamp(b.cy + Math.sin(ang) * off, r * 0.3, 1000 - r * 0.3);
+  const cx = clamp(b.cx + Math.cos(ang) * off, Math.min(r, 800), 1600 - Math.min(r, 800));
+  const cy = clamp(b.cy + Math.sin(ang) * off, Math.min(r, 500), 1000 - Math.min(r, 500));
 
   G.hintsLeft--; G.hintsUsed++;
   if (!G.zen) { G.penalty += HINT_PENALTY; bumpTimer('+15s'); }
@@ -526,6 +589,73 @@ function useHint() {
     setTimeout(() => h.remove(), 450);
     if (G && G.token === token) { G.hintActive = false; updateHud(); }
   }, HINT_MS);
+}
+
+// ---- tray -------------------------------------------------------------------------------------
+// Folds away so the whole scene is visible; opens by itself on a find or a hint.
+function setTray(open) {
+  el.hudBottom.classList.toggle('collapsed', !open);
+  el.trayToggle.setAttribute('aria-expanded', String(open));
+  el.trayToggle.setAttribute('aria-label', open ? 'Lijst inklappen' : 'Lijst uitklappen');
+}
+const trayOpen = () => !el.hudBottom.classList.contains('collapsed');
+
+// When the row scrolls sideways (very narrow screens), bring a card into view —
+// by hand, because scrollIntoView would also scroll the overflow:hidden screens.
+function revealInTray(li) {
+  if (!li) return;
+  const ul = el.list;
+  if (ul.scrollWidth <= ul.clientWidth + 1) return;
+  const l = li.offsetLeft - ul.offsetLeft, r = l + li.offsetWidth;
+  if (l < ul.scrollLeft) ul.scrollLeft = l - 8;
+  else if (r > ul.scrollLeft + ul.clientWidth) ul.scrollLeft = r - ul.clientWidth + 8;
+}
+
+// ---- rotate tip (phones held upright; shown once ever) --------------------------------------
+const portraitPhone = matchMedia('(orientation: portrait) and (max-width: 600px)');
+let tipT = 0;
+function maybeRotateTip() {
+  if (!portraitPhone.matches || store.get('rotateTip', false)) return;
+  store.set('rotateTip', true);
+  el.rotateTip.hidden = false;
+  clearTimeout(tipT);
+  tipT = setTimeout(hideRotateTip, 7000);
+}
+function hideRotateTip() {
+  clearTimeout(tipT);
+  el.rotateTip.hidden = true;
+}
+portraitPhone.addEventListener?.('change', (e) => { if (!e.matches) hideRotateTip(); });
+
+// ---- fullscreen ------------------------------------------------------------------------------
+// Fullscreen API on the whole document (webkit-prefixed for older Safari). iPhone
+// Safari has no element fullscreen at all, so there the buttons stay hidden; the
+// installable manifest + "Zet op beginscherm" is the way to lose the browser chrome.
+const docEl = document.documentElement;
+const fsSupported = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled)
+  && !!(docEl.requestFullscreen || docEl.webkitRequestFullscreen);
+const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+function toggleFullscreen() {
+  try {
+    const p = fsElement()
+      ? (document.exitFullscreen || document.webkitExitFullscreen).call(document)
+      : (docEl.requestFullscreen || docEl.webkitRequestFullscreen).call(docEl, { navigationUI: 'hide' });
+    p?.catch?.(() => {});
+  } catch { /* refused (e.g. not a user gesture) — nothing to do */ }
+}
+// Launched from the home screen as a fullscreen app there is nothing to toggle.
+// (Chrome also reports display-mode: fullscreen during API fullscreen, so only
+// hide the button while we are NOT the ones who made it fullscreen.)
+const appFullscreen = matchMedia('(display-mode: fullscreen)');
+function syncFullscreen() {
+  const on = !!fsElement();
+  for (const b of [el.fs, el.menuFs]) {
+    b.hidden = !fsSupported || (appFullscreen.matches && !on);
+    $('use', b).setAttribute('href', on ? '#i-fs-off' : '#i-fs-on');
+    b.setAttribute('aria-pressed', String(on));
+  }
+  el.fs.setAttribute('aria-label', on ? 'Volledig scherm verlaten' : 'Volledig scherm');
+  $('span', el.menuFs).textContent = on ? 'Scherm verkleinen' : 'Volledig scherm';
 }
 
 // ---- pause ---------------------------------------------------------------------------------------
@@ -633,6 +763,13 @@ $('#btn-pause-menu').addEventListener('click', goMenu);
 el.pause.addEventListener('click', () => (G?.pausedAt != null ? resume() : pause()));
 $('#btn-resume').addEventListener('click', resume);
 el.hint.addEventListener('click', useHint);
+el.trayToggle.addEventListener('click', () => { sfx.click(); setTray(!trayOpen()); });
+el.fs.addEventListener('click', toggleFullscreen);
+el.menuFs.addEventListener('click', toggleFullscreen);
+document.addEventListener('fullscreenchange', syncFullscreen);
+document.addEventListener('webkitfullscreenchange', syncFullscreen);
+appFullscreen.addEventListener?.('change', syncFullscreen);
+el.rotateTip.addEventListener('click', hideRotateTip);
 $('#btn-zoom-in').addEventListener('click', () => vp.zoomBy(1.6));
 $('#btn-zoom-out').addEventListener('click', () => vp.zoomBy(1 / 1.6));
 $('#btn-zoom-reset').addEventListener('click', () => vp.reset(true));
@@ -656,12 +793,15 @@ window.addEventListener('keydown', (e) => {
   else if (k === '+' || k === '=') vp.zoomBy(1.6);
   else if (k === '-' || k === '_') vp.zoomBy(1 / 1.6);
   else if (k === '0') vp.reset(true);
+  else if (k === 'f' || k === 'F') { if (fsSupported) toggleFullscreen(); }
 });
 
 // Stop iOS double-tap-to-zoom / pinch on the page chrome (the game has its own zoom).
 document.addEventListener('dblclick', (e) => { if (e.target.closest('#play')) e.preventDefault(); });
+document.addEventListener('gesturestart', (e) => { if (e.target.closest?.('#play')) e.preventDefault(); });
 
 syncMute();
+syncFullscreen();
 buildMenu();
 
 // ?scene=<id> jumps straight into a scene (also how the _test scene is loaded).

@@ -1,98 +1,177 @@
-// Zoom & pan for the scene <svg>, done by rewriting its viewBox.
+// Zoom & pan for the full-screen scene <svg>, done by rewriting its viewBox.
 //
 // Why the viewBox and not a CSS transform: the browser keeps hit-testing,
 // getBoundingClientRect() and stroke rendering exact at every zoom level, and the
 // <svg> element itself never moves, so the page layout is unaffected.
 //
-// The <svg> element is always sized to the scene's aspect ratio (see fitFrame in
-// game.js), so the viewBox keeps that same ratio and maps 1:1 onto the element.
+// The <svg> fills the whole screen, whatever its shape, so the viewBox always has
+// the ELEMENT's aspect ratio, not the scene's. Zoom is measured relative to
+// "cover": at zoom 1 the 1600×1000 scene exactly covers the element (on a phone in
+// portrait most of the scene is then off to the sides and you pan to it), and the
+// maximum is MAX× that. State is kept as { x, y, z } = the scene point under the
+// element's centre + the zoom, so a resize or rotation keeps what you were looking
+// at in the middle and only re-clamps.
+//
+// The UI floats on top of the scene. `insets()` reports how many px each overlay
+// band takes (top bar, tray, side buttons, safe areas); the pan clamp lets each
+// scene edge travel that far inwards, so anything hiding under an overlay can be
+// dragged out into the clear area — that is what keeps every object reachable.
 //
 // Input model (pointer events, so mouse, pen and touch share one code path):
 //   one pointer, moved < TAP_SLOP px      → tap (and two quick taps → double tap)
 //   one pointer, moved ≥ TAP_SLOP px      → drag-pan (never a tap)
 //   two pointers                          → pinch-zoom + pan around the midpoint
 //   mouse wheel / trackpad pinch          → zoom at the cursor
+// Only events that start ON the svg count: taps on overlay UI never reach it.
 
 const TAP_SLOP = 8;          // px a finger may wobble before a tap becomes a drag
 const DOUBLE_MS = 320;       // max gap between the two taps of a double tap
 const DOUBLE_PX = 32;        // max distance between them
+const FIT_MARGIN = 1.2;      // ensureVisible leaves this much air around a circle (incl. its pulse)
+const EDGE_PX = 12;          // …and keeps it at least this far from an overlay
 
 export function createViewport(svg, opts) {
   const W = opts.width, H = opts.height;
   const MIN = 1, MAX = opts.maxZoom || 4;
-  let vb = { x: 0, y: 0, w: W, h: H };
+  const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
+  const insets = () => opts.insets?.() || NO_INSETS;
+  const box = opts.box || svg.parentElement;   // layout box the svg fills (transform-free size)
+
+  let st = { x: W / 2, y: H / 2, z: 1 };
+  let size = { w: 0, h: 0 };
   let raf = 0;
   const pointers = new Map();
   let gesture = null;
   let lastTap = null;
 
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const ready = () => size.w > 0 && size.h > 0;
+  const base = () => Math.max(size.w / W, size.h / H) || 1;   // px per scene unit at zoom 1
+  const upp = (z) => 1 / (base() * z);                         // scene units per px
+
+  function measure() { size = { w: box.clientWidth, h: box.clientHeight }; }
+
+  function vbOf(s) {
+    const u = upp(s.z), w = size.w * u, h = size.h * u;
+    return { x: s.x - w / 2, y: s.y - h / 2, w, h };
+  }
 
   function apply() {
-    svg.setAttribute('viewBox', `${vb.x.toFixed(2)} ${vb.y.toFixed(2)} ${vb.w.toFixed(2)} ${vb.h.toFixed(2)}`);
-    opts.onChange?.(zoom());
+    if (!ready()) return;
+    const v = vbOf(st);
+    svg.setAttribute('viewBox', `${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.w.toFixed(2)} ${v.h.toFixed(2)}`);
+    opts.onChange?.(st.z);
   }
 
-  // Keep the view inside the scene and the zoom within [MIN, MAX].
-  function clampView(v) {
-    const w = clamp(v.w, W / MAX, W / MIN);
-    const h = w * H / W;
-    return { x: clamp(v.x, 0, W - w), y: clamp(v.y, 0, H - h), w, h };
+  // Zoom within [MIN, MAX]; each scene edge may come inwards by its overlay band.
+  function clampState(s) {
+    const z = clamp(s.z, MIN, MAX);
+    if (!ready()) return { x: s.x, y: s.y, z };
+    const u = upp(z), p = insets();
+    const hw = size.w * u / 2, hh = size.h * u / 2;
+    const lim = (v, lo, hi) => (lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi));
+    return {
+      x: lim(s.x, hw - p.left * u, W + p.right * u - hw),
+      y: lim(s.y, hh - p.top * u, H + p.bottom * u - hh),
+      z,
+    };
   }
 
-  function set(v, animate) {
-    const to = clampView(v);
-    cancelAnimationFrame(raf);
-    if (!animate || opts.reducedMotion?.()) { vb = to; apply(); return; }
-    const from = { ...vb };
-    const t0 = performance.now();
-    const D = 280;
+  function set(s, animate) {
+    const to = clampState(s);
+    cancelAnimationFrame(raf); raf = 0;
+    if (!animate || opts.reducedMotion?.() || !ready()) { st = to; apply(); return; }
+    // Interpolate units-per-px linearly (not zoom) so the motion feels even.
+    const from = { ...st }, u0 = upp(from.z), u1 = upp(to.z);
+    const t0 = performance.now(), D = 300;
     const step = (now) => {
       const k = Math.min(1, (now - t0) / D);
       const e = 1 - Math.pow(1 - k, 3);
-      vb = {
+      st = {
         x: from.x + (to.x - from.x) * e,
         y: from.y + (to.y - from.y) * e,
-        w: from.w + (to.w - from.w) * e,
-        h: from.h + (to.h - from.h) * e,
+        z: 1 / (base() * (u0 + (u1 - u0) * e)),
       };
       apply();
-      if (k < 1) raf = requestAnimationFrame(step);
+      raf = k < 1 ? requestAnimationFrame(step) : 0;
     };
     raf = requestAnimationFrame(step);
   }
 
-  const zoom = () => W / vb.w;
+  const zoom = () => st.z;
   const rect = () => svg.getBoundingClientRect();
 
   // Client (CSS px) → scene units.
   function toScene(cx, cy) {
-    const r = rect();
-    return { x: vb.x + (cx - r.left) / r.width * vb.w, y: vb.y + (cy - r.top) / r.height * vb.h };
+    const r = rect(), v = vbOf(st);
+    return { x: v.x + (cx - r.left) / (r.width || 1) * v.w, y: v.y + (cy - r.top) / (r.height || 1) * v.h };
   }
   // Scene units per CSS pixel at the current zoom.
-  const unitsPerPx = () => vb.w / (rect().width || 1);
+  const unitsPerPx = () => upp(st.z);
+
+  // The part of the element no overlay covers, in element px.
+  function clearArea() {
+    const p = insets();
+    return { left: p.left, top: p.top, right: size.w - p.right, bottom: size.h - p.bottom,
+      w: Math.max(0, size.w - p.left - p.right), h: Math.max(0, size.h - p.top - p.bottom) };
+  }
 
   // Zoom by `factor`, keeping scene point (sx, sy) where it is on screen.
   function zoomAt(sx, sy, factor, animate) {
-    const z = clamp(zoom() * factor, MIN, MAX);
-    const w = W / z, h = H / z;
-    const fx = (sx - vb.x) / vb.w, fy = (sy - vb.y) / vb.h;
-    set({ x: sx - fx * w, y: sy - fy * h, w, h }, animate);
+    const z = clamp(st.z * factor, MIN, MAX);
+    const u = upp(st.z), u2 = upp(z);
+    set({ x: sx - (sx - st.x) / u * u2, y: sy - (sy - st.y) / u * u2, z }, animate);
   }
-  const zoomBy = (f) => zoomAt(vb.x + vb.w / 2, vb.y + vb.h / 2, f, true);
-  const reset = (animate = true) => set({ x: 0, y: 0, w: W, h: H }, animate);
+  // Buttons/keys zoom around the middle of the clear area, not of the element.
+  function zoomBy(f) {
+    const c = clearArea(), u = upp(st.z);
+    zoomAt(st.x + (c.left + c.w / 2 - size.w / 2) * u, st.y + (c.top + c.h / 2 - size.h / 2) * u, f, true);
+  }
+  const reset = (animate = true) => set({ x: W / 2, y: H / 2, z: MIN }, animate);
 
-  // Make a circle (scene units) fully visible: pan to it, zooming out if needed.
+  // Largest circle radius (scene units) that fits the clear area at zoom 1.
+  function fitRadius() {
+    if (!ready()) return Infinity;
+    const c = clearArea();
+    return Math.min(c.w, c.h) / (2 * FIT_MARGIN) * upp(MIN);
+  }
+
+  // Bring a circle (scene units) fully into the clear area: zoom out only if it
+  // does not fit, then shift as little as possible (centre it if it is too big).
   function ensureVisible(cx, cy, r) {
-    const need = r * 2 * 1.2;
-    let w = vb.w;
-    const minW = Math.max(need, need * W / H);
-    if (w < minW) w = minW;
-    const fits = w === vb.w && cx - r >= vb.x && cx + r <= vb.x + vb.w && cy - r >= vb.y && cy + r <= vb.y + vb.h;
-    if (fits) return;
-    const h = w * H / W;
-    set({ x: cx - w / 2, y: cy - h / 2, w, h }, true);
+    if (!ready()) return;
+    const c = clearArea();
+    let z = st.z;
+    const zFit = Math.min(c.w, c.h) / (2 * r * FIT_MARGIN) / base();
+    if (z > zFit) z = Math.max(MIN, zFit);
+    const u = upp(z);
+    const sx = size.w / 2 + (cx - st.x) / u, sy = size.h / 2 + (cy - st.y) / u, R = r / u;
+    const m = EDGE_PX + R * 0.08;   // the hint ring pulses up to 8% larger
+    const shift = (pos, lo, hi) => {
+      if (2 * (R + m) > hi - lo) return (lo + hi) / 2 - pos;   // too big: centre
+      if (pos - R < lo + m) return lo + m - (pos - R);
+      if (pos + R > hi - m) return hi - m - (pos + R);
+      return 0;
+    };
+    const dx = shift(sx, c.left, c.right), dy = shift(sy, c.top, c.bottom);
+    if (z === st.z && dx === 0 && dy === 0) return;
+    set({ x: st.x - dx * u, y: st.y - dy * u, z }, true);
+  }
+
+  // Element resized / rotated: keep the centre and zoom, re-clamp.
+  function resize() {
+    const was = ready();
+    measure();
+    if (!ready()) return;
+    if (!was) st = { x: W / 2, y: H / 2, z: MIN };
+    cancelAnimationFrame(raf); raf = 0;
+    st = clampState(st);
+    apply();
+  }
+  // Overlay sizes changed: re-clamp unless an animation is already heading somewhere.
+  function refresh(animate = false) {
+    if (raf || !ready()) return;
+    set(st, animate);
   }
 
   // ---- pointer input ---------------------------------------------------------
@@ -100,19 +179,23 @@ export function createViewport(svg, opts) {
   function startPinch() {
     const [a, b] = [...pointers.values()];
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-    gesture = { type: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, p0: toScene(mx, my), z0: zoom() };
+    gesture = { type: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, p0: toScene(mx, my), z0: st.z };
   }
   function startPan(p) {
-    gesture = { type: 'pan', sx: p.x, sy: p.y, vb0: { ...vb } };
+    gesture = { type: 'pan', sx: p.x, sy: p.y, st0: { ...st } };
   }
 
   svg.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    // A new primary pointer means no other finger/mouse is down: anything still in
+    // the map is a stale entry whose up event never reached us, and must not turn
+    // this tap into a phantom pinch.
+    if (e.isPrimary && pointers.size) { pointers.clear(); gesture = null; }
     try { svg.setPointerCapture(e.pointerId); } catch { /* not fatal */ }
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    cancelAnimationFrame(raf);
+    cancelAnimationFrame(raf); raf = 0;
     if (pointers.size === 1) {
-      gesture = { type: 'tap', sx: e.clientX, sy: e.clientY, vb0: { ...vb } };
+      gesture = { type: 'tap', sx: e.clientX, sy: e.clientY, st0: { ...st } };
     } else if (pointers.size === 2) {
       startPinch();
     }
@@ -127,23 +210,16 @@ export function createViewport(svg, opts) {
       svg.classList.add('dragging');
     }
     if (gesture.type === 'pan') {
-      const r = rect();
-      const g = gesture;
-      set({
-        x: g.vb0.x - (p.x - g.sx) / r.width * g.vb0.w,
-        y: g.vb0.y - (p.y - g.sy) / r.height * g.vb0.h,
-        w: g.vb0.w, h: g.vb0.h,
-      }, false);
+      const g = gesture, u = upp(g.st0.z);
+      set({ x: g.st0.x - (p.x - g.sx) * u, y: g.st0.y - (p.y - g.sy) * u, z: g.st0.z }, false);
     } else if (gesture.type === 'pinch' && pointers.size >= 2) {
       const [a, b] = [...pointers.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
       const z = clamp(gesture.z0 * d / gesture.d0, MIN, MAX);
-      const w = W / z, h = H / z;
-      const r = rect();
-      const fx = ((a.x + b.x) / 2 - r.left) / r.width;
-      const fy = ((a.y + b.y) / 2 - r.top) / r.height;
+      const r = rect(), u = upp(z);
+      const mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
       // Keep the scene point that started under the fingers' midpoint under it.
-      set({ x: gesture.p0.x - fx * w, y: gesture.p0.y - fy * h, w, h }, false);
+      set({ x: gesture.p0.x - (mx - size.w / 2) * u, y: gesture.p0.y - (my - size.h / 2) * u, z }, false);
     }
   });
 
@@ -163,13 +239,18 @@ export function createViewport(svg, opts) {
   svg.addEventListener('pointerup', end);
   svg.addEventListener('pointercancel', end);
   svg.addEventListener('lostpointercapture', (e) => { if (pointers.has(e.pointerId)) end({ type: 'pointercancel', pointerId: e.pointerId }); });
+  // Belt and braces: a pointer that ends anywhere else (capture refused, …) is
+  // dropped as a cancel — never a tap. The svg's own listener runs first.
+  for (const t of ['pointerup', 'pointercancel']) {
+    window.addEventListener(t, (e) => { if (pointers.has(e.pointerId)) end({ type: 'pointercancel', pointerId: e.pointerId }); });
+  }
 
   function handleTap(x, y) {
     const now = performance.now();
     if (lastTap && now - lastTap.t < DOUBLE_MS && Math.hypot(x - lastTap.x, y - lastTap.y) < DOUBLE_PX) {
       lastTap = null;
       opts.onDoubleTap?.(x, y);
-      if (zoom() >= MAX - 0.01) reset(true);
+      if (st.z >= MAX - 0.01) reset(true);
       else { const p = toScene(x, y); zoomAt(p.x, p.y, 2, true); }
       return;
     }
@@ -191,9 +272,11 @@ export function createViewport(svg, opts) {
   // Safari's own pinch gesture would zoom the page instead of the scene.
   for (const t of ['gesturestart', 'gesturechange']) svg.addEventListener(t, (e) => e.preventDefault());
 
+  measure();
   return {
-    toScene, unitsPerPx, zoom, zoomBy, zoomAt, reset, ensureVisible,
-    get view() { return { ...vb }; },
+    toScene, unitsPerPx, zoom, zoomBy, zoomAt, reset, ensureVisible, fitRadius, clearArea,
+    resize, refresh,
+    get view() { return vbOf(st); },
     cancelGesture() { pointers.clear(); gesture = null; lastTap = null; svg.classList.remove('dragging'); },
     MAX,
   };
