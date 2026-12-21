@@ -90,3 +90,51 @@ dust drifts, a cat breathes, curtains sway). Rules:
 - Wrap everything in `@media (prefers-reduced-motion: no-preference) { … }` so reduced-motion users get
   a still scene. The engine pauses all animation while the game is paused (`.is-paused`).
 - No SMIL (`<animate>`), no JS — CSS only.
+
+## Round 2: harder, more replayable (added 2026-12-21)
+
+Player feedback: too easy, finished too quickly. So:
+
+### Hiding spots (`spots`)
+
+An object may list **alternative placements**. The engine picks one placement per object per round
+(seeded for the daily puzzle), so the same room plays differently each time.
+
+```js
+{
+  id: 'sleutel', name: 'Sleutel', svg: `…`,
+  x: 812, y: 455, scale: 0.6, rotate: -20,          // spot 0 — the original placement, never change it
+  spots: [                                          // OPTIONAL extra placements: spot 1, 2, …
+    { x: 120, y: 760, scale: 0.5, rotate: 35, since: '2026-12-22' },
+    { x: 1410, y: 300, scale: 0.55, rotate: 0, since: '2026-12-22' },
+  ],
+}
+```
+
+- Each spot is a full placement (`x`, `y`, optional `scale`/`rotate`, default to the object's own).
+- Every spot must be **plausible** (the object rests on a surface, hangs on a hook, lies in a drawer,
+  etc. — never floating in mid-air) and **hard but fair**: among similar clutter, partly behind
+  `foreground`, small or rotated — but ≥ 60% visible and recognisable.
+- **No two DIFFERENT objects may overlap in ANY combination of their spots** (otherwise two objects could
+  be drawn on top of each other in some round). Spots of the same object may overlap each other.
+- No animated element may pass over ANY spot.
+- `tools/preview.html?scene=<id>&spot=N` renders every object at its spot N (or spot 0 if it has
+  fewer); `&allspots=1` outlines every spot of every object and reports cross-object overlaps in
+  `window.__preview.errors`. `node tools/shot.mjs <id> allspots` / `spot1` / `spot2` screenshot those.
+
+### `since` — keep the daily puzzle stable
+
+The daily puzzle is derived from the date and the scene data, so changing data would change today's
+(and past) puzzles. Rule: **anything added to a scene that already exists carries `since: 'YYYY-MM-DD'`**
+(the first day it may appear in a daily puzzle): new objects, new spots. A **new scene** carries a
+top-level `since` (its first daily). Free play ignores `since`; the daily only uses data whose `since` is
+≤ that day. For this round, use `since: '2026-12-22'`. Never remove or reorder existing objects or
+spots, and never change spot 0 of an existing object.
+
+### Size and difficulty
+
+- Every scene has **20 objects** (new scenes: 20; existing scenes: add 4 new ones to reach 20).
+  The engine picks 8 / 10 / 12 targets for Makkelijk / Normaal / Moeilijk.
+- Target difficulty is **harder than round 1**: most objects 25–55 px on the 1600×1000 canvas, colour-
+  matched to their surroundings, at least a third of them partly tucked behind foreground, plus lots of
+  decoys with similar shapes/colours (but never a second instance of the same kind of thing).

@@ -10,23 +10,34 @@ const s = (await import(`../js/scenes/${id}.js?v=${Date.now()}`)).default;
 const ns = 'http://www.w3.org/2000/svg';
 if (s.style) { const st = document.createElement('style'); st.textContent = s.style; document.head.appendChild(st); }
 if (p.has('still')) document.documentElement.classList.add('is-paused');
-const objs = s.objects.map(o =>
-  `<g class="obj" data-id="${o.id}" transform="translate(${o.x} ${o.y}) rotate(${o.rotate||0}) scale(${o.scale||1})">${o.svg}</g>`).join('');
+const spotN = +(p.get('spot') || 0), allSpots = p.has('allspots');
+const place = (o, n) => { const sp = n > 0 && o.spots && o.spots[n - 1]; return sp ? { x: sp.x, y: sp.y, rotate: sp.rotate ?? o.rotate ?? 0, scale: sp.scale ?? o.scale ?? 1 } : { x: o.x, y: o.y, rotate: o.rotate || 0, scale: o.scale || 1 }; };
+const tf = (q) => `translate(${q.x} ${q.y}) rotate(${q.rotate}) scale(${q.scale})`;
+const objs = allSpots
+  ? s.objects.flatMap(o => [0, ...(o.spots || []).map((_, i) => i + 1)].map(n =>
+      `<g class="obj" data-id="${o.id}" data-spot="${n}" transform="${tf(place(o, n))}">${o.svg}</g>`)).join('')
+  : s.objects.map(o => `<g class="obj" data-id="${o.id}" data-spot="${spotN}" transform="${tf(place(o, spotN))}">${o.svg}</g>`).join('');
 document.getElementById('root').innerHTML =
   `<svg xmlns="${ns}" viewBox="0 0 ${s.width} ${s.height}"><defs>${s.defs||''}</defs>${s.background}${objs}<g style="pointer-events:none">${s.foreground||''}</g><g class="dbg"></g></svg>`;
 const svg = document.querySelector('svg');
 const errors = [];
 const ids = new Set();
 for (const o of s.objects) { if (ids.has(o.id)) errors.push('duplicate id ' + o.id); ids.add(o.id); }
-if (debug) {
-  const dbg = svg.querySelector('.dbg');
+if (debug || allSpots) {
+  const dbg = svg.querySelector('.dbg'); const boxes = [];
   for (const g of svg.querySelectorAll('.obj')) {
     const b = g.getBoundingClientRect(), r = svg.getBoundingClientRect();
     const k = s.width / r.width;
     const x = (b.left - r.left) * k, y = (b.top - r.top) * k, w = b.width * k, h = b.height * k;
     if (w < 1 || h < 1) errors.push('empty object ' + g.dataset.id);
-    dbg.insertAdjacentHTML('beforeend', `<rect x="${x}" y="${y}" width="${w}" height="${h}"/><text x="${x}" y="${y - 4}">${g.dataset.id} ${Math.round(w)}×${Math.round(h)}</text>`);
+    dbg.insertAdjacentHTML('beforeend', `<rect x="${x}" y="${y}" width="${w}" height="${h}"/><text x="${x}" y="${y - 4}">${g.dataset.id}${allSpots ? '#' + g.dataset.spot : ''} ${Math.round(w)}×${Math.round(h)}</text>`);
+    boxes.push({ id: g.dataset.id, spot: g.dataset.spot, x, y, w, h });
+  }
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+    const a = boxes[i], b = boxes[j];
+    if (a.id !== b.id && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h)
+      errors.push(`overlap ${a.id}#${a.spot} × ${b.id}#${b.spot}`);
   }
 }
-window.__preview = { ok: true, objects: s.objects.length, errors };
+window.__preview = { ok: true, objects: s.objects.length, spots: s.objects.reduce((n, o) => n + 1 + (o.spots || []).length, 0), errors };
 </script></body></html>
