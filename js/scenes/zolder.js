@@ -1071,7 +1071,7 @@ const OBJ = {
     <rect x="-52" y="11" width="104" height="5" fill="#aeb4ba"/>
     <circle cx="-48" cy="-8" r="2" fill="#7d848a"/><circle cx="48" cy="-8" r="2" fill="#7d848a"/>
     <path d="M-30,-8 q8,-4 16,0 t16,0 t16,0 t16,0" fill="none" stroke="#8d949a" stroke-width="1.2"/></g>`,
-  // ---- round 2 (since 2026-12-22)
+  // ---- round 2 (since 2026-12-23)
   // magnifying glass: brass rim, pale lens, turned wooden handle
   vergrootglas: `<g stroke-linejoin="round" stroke-linecap="round">
     <path d="M12,12 L48,48" stroke="#4f3220" stroke-width="14"/>
@@ -1119,10 +1119,10 @@ const OBJ = {
     <circle cx="38" cy="-12" r="3" fill="#c9a043" stroke="#7a5a1e" stroke-width="1"/></g>`,
 };
 
-// Round 2 (2026-12-22): every object got extra hiding places (`spots`) and four new objects joined.
+// Round 2 (2026-12-23): every object got extra hiding places (`spots`) and four new objects joined.
 // Spot 0 of the original sixteen is untouched (it keeps the old daily puzzles stable); everything added
 // carries `since`, so the daily only starts using it from that day on.
-const R2 = '2026-12-22';
+const R2 = '2026-12-23';
 const sp = (x, y, scale, rotate) => ({ x, y, scale, rotate, since: R2 });
 const objects = [
   { id: 'spin', name: 'Spin', svg: OBJ.spin, x: 300, y: 392, scale: 0.55, rotate: 0,
@@ -1169,7 +1169,7 @@ const objects = [
 ];
 
 
-// ---------------------------------------------------------------- round 2 (2026-12-22): extra clutter
+// ---------------------------------------------------------------- round 2 (2026-12-23): extra clutter
 // Decoys and occluders added for the extra hiding spots. None of this calls rand(): the scene's seeded
 // sequence (book widths, dust motes…) stays exactly as before, so everything drawn earlier is unchanged.
 
@@ -1189,7 +1189,7 @@ function magnet(cx, cy, rot, sc = 1) {
 // a hand mirror lying face down: a rose enamel back on a brass handle — round-with-a-handle, like the
 // magnifying glass, but plainly not one (no glass, no rim)
 function handMirror(cx, cy, rot) {
-  const k = path('M12,12 L30,30', 'none', '#6e4f16', 8, 'stroke-linecap="round"') + path('M12,12 L30,30', 'none', C.brass, 4.5, 'stroke-linecap="round"') +
+  const k = path('M12,12 L30,30', 'none', '#6e4f16', 8) + path('M12,12 L30,30', 'none', C.brass, 4.5) +
     ell(-4, -4, 21, 17, C.rose, C.roseD, 2.2, 'transform="rotate(45 -4 -4)"') + ell(-4, -4, 14, 10.5, 'none', C.roseL, 1.6, 'transform="rotate(45 -4 -4)"') +
     circ(-4, -4, 3.2, C.roseL, C.roseD, 1) + [0, 72, 144, 216, 288].map((a) => circ(-4 + Math.cos((a * Math.PI) / 180) * 6, -4 + Math.sin((a * Math.PI) / 180) * 6, 2, C.cream, null, 0)).join('');
   return g(`translate(${cx} ${cy}) rotate(${rot})`, k);

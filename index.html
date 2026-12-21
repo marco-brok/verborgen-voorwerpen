@@ -38,6 +38,7 @@
     <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 8L12 3.5 16.5 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 11.5H6.5a1.5 1.5 0 0 0-1.5 1.5v6a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5H16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
     <symbol id="i-redo" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.05-4.95" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M19.5 4v4.5H15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="15" r="2" fill="currentColor"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17.5V5.8l10-2.3v11.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="6.5" cy="17.6" rx="2.9" ry="2.4" fill="currentColor"/><ellipse cx="16.5" cy="15.3" rx="2.9" ry="2.4" fill="currentColor"/></symbol>
     <symbol id="i-glass" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15 15l5.5 5.5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
   </svg>
 
@@ -48,7 +49,7 @@
         <header class="hero">
           <div class="hero-badge" aria-hidden="true"><svg><use href="#i-glass"/></svg></div>
           <h1 id="menu-title">Verborgen Voorwerpen</h1>
-          <p class="hero-sub">Speur in gezellige kamers naar acht verstopte voorwerpen. Hoe sneller je ze vindt, hoe meer sterren.</p>
+          <p class="hero-sub">Speur in gezellige kamers naar verstopte voorwerpen — elke ronde liggen ze ergens anders. Hoe sneller je ze vindt, hoe meer sterren.</p>
         </header>
 
         <!-- Dagpuzzel: one puzzle per day, the same for everyone (js/daily.js).
@@ -60,7 +61,7 @@
           <div class="daily-body">
             <p class="daily-kicker"><span class="daily-num" id="daily-num">Dagpuzzel</span><span class="daily-date" id="daily-date"></span></p>
             <h2 class="daily-title" id="daily-title">Laden…</h2>
-            <p class="daily-sub" id="daily-sub">Elke dag nieuw — en voor iedereen dezelfde acht voorwerpen.</p>
+            <p class="daily-sub" id="daily-sub">Elke dag nieuw — en voor iedereen dezelfde voorwerpen.</p>
             <div class="daily-result" id="daily-result" hidden></div>
             <div class="daily-meta">
               <span class="streak" id="daily-streak" hidden></span>
@@ -74,8 +75,19 @@
           </div>
         </section>
 
-        <h2 class="cards-head">Vrij spelen</h2>
-        <div class="cards" id="cards" aria-label="Kies een kamer"></div>
+        <div class="cards-bar">
+          <h2 class="cards-head" id="cards-head">Vrij spelen</h2>
+          <!-- Difficulty (free play only; the daily has its own). Remembered. -->
+          <div class="seg-wrap">
+            <div class="seg" id="diff" role="radiogroup" aria-label="Moeilijkheid">
+              <label><input type="radio" name="diff" value="makkelijk"><span>Makkelijk</span></label>
+              <label><input type="radio" name="diff" value="normaal" checked><span>Normaal</span></label>
+              <label><input type="radio" name="diff" value="moeilijk"><span>Moeilijk</span></label>
+            </div>
+            <p class="diff-note" id="diff-note">10 voorwerpen · 3 hints · misser +10 s</p>
+          </div>
+        </div>
+        <div class="cards" id="cards" aria-labelledby="cards-head"></div>
 
         <div class="menu-options">
           <label class="switch">
@@ -85,6 +97,9 @@
           </label>
           <button class="btn ghost" id="menu-mute" type="button" aria-pressed="false">
             <svg class="ico"><use href="#i-sound"/></svg><span>Geluid aan</span>
+          </button>
+          <button class="btn ghost music-btn" id="menu-music" type="button" aria-pressed="true" hidden>
+            <svg class="ico"><use href="#i-music"/></svg><span>Muziek aan</span>
           </button>
           <button class="btn ghost fs-btn" id="menu-fs" type="button" hidden>
             <svg class="ico"><use href="#i-fs-on"/></svg><span>Volledig scherm</span>
@@ -97,9 +112,14 @@
             <li>Tik op een voorwerp uit de lijst zodra je het ziet.</li>
             <li>Zoom met twee vingers, het scrollwiel of dubbeltikken; sleep om te verschuiven.</li>
             <li>Zit er iets onder een knop of de lijst? Sleep de plaat opzij.</li>
-            <li>Mis je? Dat kost <b>10 seconden</b>. Een hint kost <b>15 seconden</b> (3 per ronde).</li>
+            <li>Elke ronde liggen de voorwerpen op andere plekken.</li>
+            <li>Mis je? Dat kost <b>10 seconden</b> (op Moeilijk 15). Een hint kost <b>15 seconden</b>.</li>
+            <li>Snel achter elkaar raak (binnen 4 seconden)? Dan bouw je een <b>combo</b>: elke volgende vondst haalt er 2, 4, 6… seconden af.</li>
+            <li><b>Makkelijk</b>: 8 voorwerpen, 3 hints · <b>Normaal</b>: 10 voorwerpen, 3 hints · <b>Moeilijk</b>: 12 voorwerpen, 2 hints en je moet preciezer tikken.</li>
+            <li>Sterren: ★★★ gemiddeld binnen 7 seconden per voorwerp, zonder hints en met hooguit 2 missers; ★★ binnen 14 seconden per voorwerp met hooguit 1 hint.</li>
             <li>Wild rondtikken? Dan moet je even wachten.</li>
           </ul>
+          <button class="btn ghost howto-btn" id="btn-tutorial" type="button"><svg class="ico"><use href="#i-play"/></svg><span>Toon uitleg</span></button>
         </details>
         <p class="menu-foot">Alles is met de hand getekend in SVG. Veel zoekplezier!</p>
       </div>
@@ -155,6 +175,20 @@
         <button class="glass-btn bare small" id="rotate-close" type="button" aria-label="Tip sluiten"><svg><use href="#i-close"/></svg></button>
       </div>
 
+      <!-- First-run tutorial: a spotlight on the real UI + a speech bubble. -->
+      <div class="coach" id="coach" hidden role="dialog" aria-modal="true" aria-labelledby="coach-text">
+        <div class="coach-hole" id="coach-hole"></div>
+        <div class="coach-bubble" id="coach-bubble" data-arrow="none">
+          <p class="coach-step" id="coach-step">1 / 3</p>
+          <div class="coach-gesture" aria-hidden="true"><span class="f1"></span><span class="f2"></span></div>
+          <p class="coach-text" id="coach-text"></p>
+          <div class="coach-actions">
+            <button class="btn ghost" id="coach-skip" type="button">Overslaan</button>
+            <button class="btn primary" id="coach-next" type="button">Volgende</button>
+          </div>
+        </div>
+      </div>
+
       <div class="pause-cover" id="pause-cover" hidden>
         <div class="pause-card">
           <h2>Gepauzeerd</h2>
@@ -185,6 +219,7 @@
           <div><dt>Hints</dt><dd id="win-hints">0</dd></div>
           <div><dt id="win-best-label">Beste tijd</dt><dd id="win-best">–</dd></div>
         </dl>
+        <p class="win-combo" id="win-combo" hidden></p>
         <p class="win-penalty" id="win-penalty"></p>
         <p class="rule" id="win-rule"></p>
         <div class="win-actions" id="win-actions">

@@ -1017,14 +1017,14 @@ const OBJ = {
   </g>`,
 };
 
-// Round 2 (2026-12-22): every object gained 1–2 extra hiding places (`spots`) and four new
+// Round 2 (2026-12-23): every object gained 1–2 extra hiding places (`spots`) and four new
 // objects joined. Spot 0 (x/y/scale/rotate) of the original 16 is untouched — the daily puzzles
 // up to 2026-12-21 are derived from it. The new spots are deliberately meaner than the originals:
 // smaller, colour-matched (brass among brass, ivory among bone and paper, brown among wood) and
 // often partly behind something in `foreground` (the library ladder, the portrait frame, the ink
 // pot, the letter tray, the satchel, the book on the armchair). Each is still a plausible place to
 // put that thing down — a key in a lock, a quill in the ink, a butterfly pinned in the beetle box.
-const NEW = '2026-12-22';
+const NEW = '2026-12-23';
 const objects = [
   { id: 'sleutel', name: 'Sleutel', svg: OBJ.sleutel, x: 112, y: 300, scale: 0.55, rotate: -6,
     spots: [
@@ -1106,7 +1106,7 @@ const objects = [
       { x: 1160, y: 597, scale: 0.3, rotate: 0, since: NEW },      // cabinet bottom shelf among the grey stones
       { x: 1254, y: 963, scale: 0.38, rotate: 0, since: NEW },     // peeking out behind the books by the side table
     ] },
-  // ---- added 2026-12-22
+  // ---- added 2026-12-23
   { id: 'ring', name: 'Ring', svg: OBJ.ring, x: 584, y: 582, scale: 0.36, rotate: 0, since: NEW,   // window sill
     spots: [
       { x: 1212, y: 337, scale: 0.34, rotate: -10, since: NEW },    // cabinet, among the shells

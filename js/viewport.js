@@ -29,6 +29,9 @@ const DOUBLE_MS = 320;       // max gap between the two taps of a double tap
 const DOUBLE_PX = 32;        // max distance between them
 const FIT_MARGIN = 1.2;      // ensureVisible leaves this much air around a circle (incl. its pulse)
 const EDGE_PX = 12;          // …and keeps it at least this far from an overlay
+const EDGE_SLACK = 24;       // every scene edge may also come this many px in from the screen edge,
+                             // so an object hidden right at the edge (a round-2 spot) can be dragged
+                             // away from the bezel / rounded corner instead of being tapped on it
 
 export function createViewport(svg, opts) {
   const W = opts.width, H = opts.height;
@@ -70,9 +73,10 @@ export function createViewport(svg, opts) {
     const u = upp(z), p = insets();
     const hw = size.w * u / 2, hh = size.h * u / 2;
     const lim = (v, lo, hi) => (lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi));
+    const e = EDGE_SLACK;
     return {
-      x: lim(s.x, hw - p.left * u, W + p.right * u - hw),
-      y: lim(s.y, hh - p.top * u, H + p.bottom * u - hh),
+      x: lim(s.x, hw - (p.left + e) * u, W + (p.right + e) * u - hw),
+      y: lim(s.y, hh - (p.top + e) * u, H + (p.bottom + e) * u - hh),
       z,
     };
   }

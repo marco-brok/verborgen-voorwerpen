@@ -4,6 +4,16 @@
 // (format: CONTRACT.md) loaded with dynamic import, so a scene that is missing or
 // broken only greys out its own card ("binnenkort") instead of breaking the menu.
 //
+// Round 2 (CONTRACT.md "Round 2"): every round picks a hiding SPOT per object (free
+// play: random, avoiding last round's; the daily: seeded in daily.js), a DIFFICULTY
+// sets targets/hints/penalty/tap tolerance for free play, stars are judged per
+// target, quick finds chain into COMBOS that take time off, and the very first
+// round shows a short coach-mark TUTORIAL.
+//
+// Optional collaborators are always guarded: audio.js may or may not export
+// combo/whoosh/star/streak/tick, and js/music.js is imported dynamically — the game
+// runs unchanged without either.
+//
 // Every path here is relative: the site is served from a GitHub Pages subpath.
 
 import { SCENES } from './scenes/index.js';
@@ -13,24 +23,33 @@ import { confetti } from './confetti.js';
 import * as daily from './daily.js';
 
 // ---- tuning --------------------------------------------------------------------
-const ROUND_SIZE = 8;          // targets per round
-const HINTS_PER_ROUND = 3;
-const MISS_PENALTY = 10_000;   // ms added per miss
+// Difficulty (free play; the daily picks its own via daily.dailyRules). `tol` is the
+// tap tolerance in scene units around a target's box. Round 1 played like Makkelijk,
+// which is why old bests migrate there.
+const DIFFS = {
+  makkelijk: { label: 'Makkelijk', targets: 8, hints: 3, missPen: 10_000, tol: 25 },
+  normaal: { label: 'Normaal', targets: 10, hints: 3, missPen: 10_000, tol: 20 },
+  moeilijk: { label: 'Moeilijk', targets: 12, hints: 2, missPen: 15_000, tol: 14 },
+};
+const DEFAULT_DIFF = 'normaal';
 const HINT_PENALTY = 15_000;   // ms added per hint
+const COMBO_MS = 4_000;        // a find within this long after the previous one extends the chain
+const COMBO_BONUS = 2_000;     // ms taken off per link: chain n → (n − 1) × this …
+const COMBO_STEP_MAX = 4_000;  // … but never more than this for one find,
+const COMBO_TOTAL_MAX = 20_000; // and never more than this per round. Uncapped, a chain of n took
+                                // n(n−1) s off — a fast 12-chain erased 2 minutes, i.e. the whole clock.
 const SPAM_MISSES = 4;         // more than this many misses …
 const SPAM_WINDOW = 3_000;     // … within this window …
 const SPAM_LOCK = 2_000;       // … locks tapping for this long
-const TOLERANCE = 25;          // scene units around a target's box that still count
-const TOLERANCE_PX = 12;       // …but never less than this many screen px (tiny phones)
+const TOLERANCE_PX = 12;       // tap tolerance is never less than this many screen px (tiny phones)
 const MISS_DELAY = 240;        // wait this long before scoring a miss, so a double tap
                                // (= zoom) does not first cost 10 s
 const HINT_MS = 3_000;
-// Star rule, also shown on the win screen.
-const STARS = [
-  { stars: 3, maxMs: 120_000, maxHints: 0 },
-  { stars: 2, maxMs: 240_000, maxHints: 1 },
-];
-const RULE_HTML = '<span>★★★ onder 2:00 en zonder hints</span><span>★★ onder 4:00 met hooguit 1 hint · ★ altijd</span>';
+// Star rule, judged on time PER TARGET so 8, 10 and 12 targets are equally hard to
+// ace; shown on the win screen in that round's absolute times. Compared in whole
+// seconds, i.e. exactly against the clock the player saw.
+const STAR3_S = 7, STAR3_MISSES = 2;     // ★★★: ≤ 7 s per target, no hints, ≤ 2 misses
+const STAR2_S = 14, STAR2_HINTS = 1;     // ★★:  ≤ 14 s per target, ≤ 1 hint
 
 const NS = 'http://www.w3.org/2000/svg';
 const $ = (s, r = document) => r.querySelector(s);
@@ -49,9 +68,31 @@ function shuffle(a) {
   for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; }
   return r;
 }
-function starsFor(ms, hints) {
-  for (const r of STARS) if (ms < r.maxMs && hints <= r.maxHints) return r.stars;
+function starsFor(ms, hints, misses, n) {
+  const s = Math.floor(Math.max(0, ms) / 1000);
+  if (s <= STAR3_S * n && hints === 0 && misses <= STAR3_MISSES) return 3;
+  if (s <= STAR2_S * n && hints <= STAR2_HINTS) return 2;
   return 1;
+}
+function ruleHtml(n) {
+  return `<span>★★★ binnen ${fmt(STAR3_S * n * 1000)} zonder hints en met hooguit ${STAR3_MISSES} missers</span>`
+    + `<span>★★ binnen ${fmt(STAR2_S * n * 1000)} met hooguit ${STAR2_HINTS} hint · ★ altijd</span>`;
+}
+
+// Optional sound effects (the sound module grows over time): call only if exported.
+function sfxCall(name, ...args) {
+  const f = sfx[name];
+  if (typeof f !== 'function') return;
+  // Before the first user gesture a sound would only create a suspended AudioContext
+  // (and a console warning) — e.g. the whoosh of a ?scene= deep link.
+  if (typeof sfx.isUnlocked === 'function' && !sfx.isUnlocked()) return;
+  try { f(...args); } catch { /* a sound must never break the game */ }
+}
+// Haptics (Android; iOS Safari has no vibrate). Silent when the sound is muted.
+const HAPTIC = { find: 14, combo: [14, 40, 22], miss: [30, 70, 30], win: [30, 60, 30, 60, 90] };
+function buzz(kind) {
+  if (sfx.isMuted() || typeof navigator.vibrate !== 'function') return;
+  try { navigator.vibrate(HAPTIC[kind]); } catch { /* not allowed (no user gesture yet) */ }
 }
 
 // localStorage can throw (Safari private mode, disabled storage) — never let it.
@@ -85,13 +126,38 @@ function loadScene(id) {
   return sceneCache.get(id);
 }
 
-const objTransform = (o) => `translate(${o.x} ${o.y}) rotate(${o.rotate || 0}) scale(${o.scale || 1})`;
-const objMarkup = (o) => `<g class="obj" data-id="${esc(o.id)}" transform="${objTransform(o)}">${o.svg}</g>`;
+// ---- hiding spots ------------------------------------------------------------------
+// Spot 0 is the object's own x/y/scale/rotate; spot k is spots[k-1], whose missing
+// scale/rotate fall back to the object's own.
+const spotCount = (o) => 1 + (Array.isArray(o.spots) ? o.spots.length : 0);
+function placement(o, k = 0) {
+  const sp = k > 0 ? o.spots?.[k - 1] : null;
+  if (!sp) return { x: o.x, y: o.y, scale: o.scale ?? 1, rotate: o.rotate ?? 0, k: 0 };
+  return { x: sp.x, y: sp.y, scale: sp.scale ?? o.scale ?? 1, rotate: sp.rotate ?? o.rotate ?? 0, k };
+}
+// Free play: a random spot per object, avoiding the one it had last round in this
+// scene when it has another — so replaying a room really moves things around.
+const lastSpots = new Map();   // sceneId → Map(objectId → k)
+function randomSpots(scene) {
+  const prev = lastSpots.get(scene.id) || new Map();
+  const out = new Map();
+  for (const o of scene.objects) {
+    let opts = Array.from({ length: spotCount(o) }, (_, k) => k);
+    if (opts.length > 1) opts = opts.filter((k) => k !== prev.get(o.id));
+    out.set(o.id, opts[Math.floor(Math.random() * opts.length)]);
+  }
+  lastSpots.set(scene.id, out);
+  return out;
+}
 
-function sceneMarkup(s, extraDefs = '') {
+const objTransform = (p) => `translate(${p.x} ${p.y}) rotate(${p.rotate || 0}) scale(${p.scale ?? 1})`;
+const objMarkup = (o, p) => `<g class="obj" data-id="${esc(o.id)}" data-spot="${p.k}" transform="${objTransform(p)}">${o.svg}</g>`;
+
+// `objects` (default: all) at `place` (Map id → placement; default: spot 0).
+function sceneMarkup(s, extraDefs = '', objects = s.objects, place = null) {
   return `<defs>${s.defs || ''}${extraDefs}</defs>`
     + `<g class="layer-bg">${s.background}</g>`
-    + `<g class="layer-objs">${s.objects.map(objMarkup).join('')}</g>`
+    + `<g class="layer-objs">${objects.map((o) => objMarkup(o, place?.get(o.id) || placement(o))).join('')}</g>`
     + `<g class="layer-fg" style="pointer-events:none">${s.foreground || ''}</g>`;
 }
 
@@ -121,6 +187,9 @@ const el = {
   dailyResult: $('#daily-result'), dailyStreak: $('#daily-streak'), dailyCountdown: $('#daily-countdown'),
   dailyPlay: $('#daily-play'), dailyShare: $('#daily-share'), dailyPractice: $('#daily-practice'),
   shareBox: $('#share-box'), shareText: $('#share-text'),
+  diff: $('#diff'), diffNote: $('#diff-note'), menuMusic: $('#menu-music'),
+  coach: $('#coach'), coachHole: $('#coach-hole'), coachBubble: $('#coach-bubble'),
+  coachText: $('#coach-text'), coachStep: $('#coach-step'), coachNext: $('#coach-next'), coachSkip: $('#coach-skip'),
 };
 const D = daily.createDaily(store);
 
@@ -188,8 +257,44 @@ new ResizeObserver(() => {
 new ResizeObserver(() => vp.refresh(true)).observe(el.hudTop);
 
 // ---- screens --------------------------------------------------------------------------
+// Switching is instant for the game state; the transition is only paint. The screen
+// being left keeps showing (class `leaving`, inert) while the new one animates in
+// over or out from under it — transform/opacity only, and nothing at all with
+// reduced motion.
+let screenAnims = [];
+let leaveT = 0;
 function show(screen) {
+  const prev = [el.menu, el.play].find((s) => s.classList.contains('active'));
   for (const s of [el.menu, el.play]) s.classList.toggle('active', s === screen);
+  for (const a of screenAnims) a.cancel();
+  screenAnims = [];
+  clearTimeout(leaveT);
+  for (const s of [el.menu, el.play]) s.classList.remove('leaving');
+  if (!prev || prev === screen || reduced()) return;
+  sfxCall('whoosh', screen === el.play ? 'in' : 'out');
+  prev.classList.add('leaving');
+  const ease = 'cubic-bezier(.2,.8,.2,1)';
+  const anim = (node, kf, o) => { if (node) screenAnims.push(node.animate(kf, { easing: ease, fill: 'backwards', ...o })); };
+  let ms;
+  if (screen === el.play) {
+    // The scene zooms in over the menu; the bars slide in a beat later.
+    ms = 450;
+    anim(el.play, [{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
+    anim(el.frame, [{ transform: 'scale(1.14)' }, { transform: 'none' }], { duration: ms });
+    anim(el.hudTop, [{ transform: 'translateY(-24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 360, delay: 140 });
+    anim(el.hudBottom, [{ transform: 'translateY(30px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 360, delay: 180 });
+    anim($('.menu-inner', el.menu), [{ transform: 'none' }, { transform: 'scale(.96)' }], { duration: ms, fill: 'forwards' });
+  } else {
+    // Back to the menu: the scene fades and drifts away, the menu settles in under it.
+    ms = 400;
+    anim(el.play, [{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: 'forwards', easing: 'ease-in' });
+    anim(el.frame, [{ transform: 'none' }, { transform: 'scale(1.06)' }], { duration: ms, fill: 'forwards' });
+    anim($('.menu-inner', el.menu), [{ transform: 'translateY(18px) scale(.98)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: ms, delay: 60 });
+  }
+  leaveT = setTimeout(() => {
+    prev.classList.remove('leaving');
+    for (const a of screenAnims) if (a.effect?.getTiming().fill === 'forwards') a.cancel();
+  }, ms + 40);
 }
 
 // ---- menu --------------------------------------------------------------------------------
@@ -214,6 +319,29 @@ function buildMenu() {
     cardById.set(id, card);
     loadScene(id).then((s) => fillCard(card, s)).catch(() => soonCard(card));
   });
+}
+
+// ---- difficulty ------------------------------------------------------------------------------
+const diffId = () => (DIFFS[store.get('difficulty', DEFAULT_DIFF)] ? store.get('difficulty', DEFAULT_DIFF) : DEFAULT_DIFF);
+function syncDiff() {
+  const d = diffId(), D0 = DIFFS[d];
+  for (const r of el.diff.querySelectorAll('input')) r.checked = r.value === d;
+  el.diffNote.textContent = `${D0.targets} voorwerpen · ${D0.hints} hints · misser +${D0.missPen / 1000} s`;
+  for (const [id, card] of cardById) if (!card.classList.contains('soon') && !card.classList.contains('loading')) updateCardBest(card, id);
+}
+
+// Bests are kept per scene PER difficulty: vv:best:<scene>:<difficulty>. Round 1 kept
+// one per scene (vv:best:<scene>, 8 targets) — that is Makkelijk now, so it is read as
+// Makkelijk's (merged with any newer one) and never deleted.
+const bestKey = (id, d) => `best:${id}:${d}`;
+const okBest = (b) => (b && Number.isFinite(b.time) ? { time: b.time, stars: clamp(+b.stars || 1, 1, 3) } : null);
+function mergeBest(a, b) {
+  if (!a || !b) return a || b;
+  return { time: Math.min(a.time, b.time), stars: Math.max(a.stars, b.stars) };
+}
+function getBest(id, d) {
+  const b = okBest(store.get(bestKey(id, d), null));
+  return d === 'makkelijk' ? mergeBest(b, okBest(store.get('best:' + id, null))) : b;
 }
 
 function fillCard(card, s) {
@@ -254,7 +382,7 @@ function starIcons(n) {
 }
 
 function updateCardBest(card, id) {
-  const best = store.get('best:' + id, null);
+  const best = getBest(id, diffId());
   $('.card-best', card).innerHTML = best
     ? `<span class="stars-mini" aria-label="${best.stars} van 3 sterren">${starIcons(best.stars)}</span><span class="best-time">Beste: ${fmt(best.time)}</span>`
     : '<span class="pill">Nog niet gespeeld</span>';
@@ -262,11 +390,12 @@ function updateCardBest(card, id) {
 
 function goMenu() {
   endRound();
-  closeWin();
+  closeWin(true);
   closeShareBox();
   for (const [id, card] of cardById) if (!card.classList.contains('soon') && !card.classList.contains('loading')) updateCardBest(card, id);
   renderDaily();
   show(el.menu);
+  setMood('menu');
   // Drop ?scene= (a reload should land on the menu) but keep the ?day= test override.
   const q = new URLSearchParams(location.search);
   if (q.has('scene')) {
@@ -283,18 +412,29 @@ let dailyDay = null;
 let dailyScene = null;      // the loaded scene object for dailyDay, or null
 let dailyRender = 0;        // guards against a slow scene load landing on a newer render
 
-function dailyPuzzle(key) {
-  const id = daily.sceneFor(key, SCENES);
-  return { key, n: daily.puzzleNumber(key), sceneId: id };
+// The rotation needs every registered scene's `since` (a new scene joins the daily on
+// its own date — daily.js). That lives in the scene files, so all of them are loaded
+// first (the menu cards load them anyway). A file that fails to load counts as having
+// no `since`: a launch scene keeps its place, a new one stays out (fail closed).
+let sceneMetaP = null;
+function sceneMeta() {
+  sceneMetaP ||= Promise.all(SCENES.map((id) => loadScene(id).then((s) => ({ id, since: s.since }), () => ({ id }))));
+  return sceneMetaP;
 }
+async function dailyPuzzle(key) {
+  const id = daily.sceneFor(key, await sceneMeta());
+  return { key, n: daily.puzzleNumber(key), sceneId: id, rules: daily.dailyRules(key) };
+}
+const COUNT_WORD = { 8: 'acht', 10: 'tien', 12: 'twaalf' };
 
-function renderDaily() {
+async function renderDaily() {
   const key = daily.todayKey();
-  const p = dailyPuzzle(key);
   const token = ++dailyRender;
+  dailyDay = key;
+  const p = await dailyPuzzle(key);
+  if (token !== dailyRender) return;
   const res = D.result(key);
   const st = D.streak(key);
-  dailyDay = key;
 
   el.dailyNum.textContent = `Dagpuzzel #${p.n}`;
   el.dailyDate.textContent = daily.dutchDate(key);
@@ -309,7 +449,8 @@ function renderDaily() {
       + `<span class="daily-time">${fmt(res.time)}</span>`
       + `<span class="daily-detail">${res.misses} ${res.misses === 1 ? 'misser' : 'missers'} · ${res.hints} ${res.hints === 1 ? 'hint' : 'hints'}</span>`;
   } else {
-    el.dailySub.textContent = 'Elke dag nieuw — en voor iedereen dezelfde acht voorwerpen. Altijd met klok.';
+    const n = p.rules.targets;
+    el.dailySub.textContent = `Elke dag nieuw — en voor iedereen dezelfde ${COUNT_WORD[n] || n} voorwerpen op dezelfde plekken. Altijd met klok.`;
     el.dailyResult.hidden = true;
   }
   el.dailyStreak.hidden = st.streak < 1;
@@ -364,11 +505,14 @@ setInterval(() => { if (el.menu.classList.contains('active')) tickCountdown(); }
 
 async function startDaily() {
   const key = dailyDay || daily.todayKey();
-  const p = dailyPuzzle(key);
   try {
+    const p = await dailyPuzzle(key);
     const s = await loadScene(p.sceneId);
-    const targets = daily.targetsFor(key, s.objects.map((o) => o.id), ROUND_SIZE);
-    startRound(s, { key, n: p.n, targets, practice: !!D.result(key) });
+    const pz = daily.puzzleFor(key, s);
+    startRound(s, {
+      key, n: p.n, practice: !!D.result(key),
+      diff: pz.difficulty, targets: pz.targets, objects: pz.objects, spots: pz.spots,
+    });
   } catch (err) {
     console.warn(err);
     show(el.menu);
@@ -419,10 +563,10 @@ let G = null;
 let roundToken = 0;
 let timerIv = 0;
 
-async function startScene(id) {
+async function startScene(id, opts) {
   try {
     const s = await loadScene(id);
-    startRound(s);
+    startRound(s, null, opts);
   } catch (err) {
     console.warn(err);
     show(el.menu);
@@ -430,21 +574,34 @@ async function startScene(id) {
   }
 }
 
-// `dly` (Dagpuzzel only): { key, n, targets, practice } — fixed targets, always timed.
-function startRound(scene, dly = null) {
+// `dly` (Dagpuzzel only): { key, n, practice, diff, targets, objects, spots } — the
+// day's fixed targets, drawn objects and spots (daily.puzzleFor); always timed.
+// `opts.tutorial` forces the coach marks (they also show on the first round ever).
+function startRound(scene, dly = null, opts = {}) {
   endRound();
   closeWin();
-  const ids = dly ? dly.targets.slice() : shuffle(scene.objects.map((o) => o.id)).slice(0, Math.min(ROUND_SIZE, scene.objects.length));
-  const byId = new Map(scene.objects.map((o) => [o.id, o]));
+  const diffKey = dly ? dly.diff : diffId();
+  const diff = DIFFS[diffKey] || DIFFS[DEFAULT_DIFF];
+  const objects = dly ? dly.objects : scene.objects;
+  const spots = dly ? new Map(Object.entries(dly.spots)) : randomSpots(scene);
+  const place = new Map(objects.map((o) => [o.id, placement(o, spots.get(o.id) || 0)]));
+  const ids = dly ? dly.targets.slice() : shuffle(objects.map((o) => o.id)).slice(0, Math.min(diff.targets, objects.length));
+  const byId = new Map(objects.map((o) => [o.id, o]));
+  const tutorial = !!opts.tutorial || !store.get('tutorial', false);
+  const now = performance.now();
   G = {
     token: ++roundToken,
-    scene, byId,
+    scene, byId, place,
+    diffKey, diff,
     targets: ids,
     targetSet: new Set(ids),
     found: new Set(),
-    misses: 0, hintsLeft: HINTS_PER_ROUND, hintsUsed: 0,
-    penalty: 0,
-    t0: performance.now(), pausedAt: null, pausedTotal: 0,
+    misses: 0, hintsLeft: diff.hints, hintsUsed: 0,
+    penalty: 0, bonus: 0,
+    chain: 0, lastFindAt: null, bestCombo: 0,
+    // The tutorial holds the clock exactly like a pause (without the cover).
+    t0: now, pausedAt: tutorial ? now : null, pausedTotal: 0,
+    tutorial,
     lockUntil: 0, missTimes: [],
     pendingMiss: null, hintActive: false,
     // Zen never applies to the daily: its result is shared and compared.
@@ -453,7 +610,7 @@ function startRound(scene, dly = null) {
     over: false, final: 0,
   };
 
-  el.svg.innerHTML = sceneMarkup(scene, ENGINE_DEFS) + '<g class="layer-fx" style="pointer-events:none"></g>';
+  el.svg.innerHTML = sceneMarkup(scene, ENGINE_DEFS, objects, place) + '<g class="layer-fx" style="pointer-events:none"></g>';
   el.svg.setAttribute('aria-label', `Zoekplaat: ${scene.title || scene.id}`);
   el.title.textContent = scene.title || scene.id;
   el.tag.hidden = !dly;
@@ -468,21 +625,33 @@ function startRound(scene, dly = null) {
   el.list.innerHTML = names.map((o) => `
     <li data-id="${esc(o.id)}"><span class="tick" aria-hidden="true"><svg><use href="#i-check"/></svg></span><span class="name">${esc(o.name)}</span></li>`).join('');
 
+  el.list.dataset.count = String(ids.length);
+
   hidePause();
   setTray(true);
   show(el.play);
   vp.resize();
   vp.reset(false);
   updateHud();
-  maybeRotateTip();
   timerIv = setInterval(updateTimer, 250);
-  showToast(dly?.practice ? 'Oefenronde — je uitslag van vandaag blijft staan' : `Zoek ${ids.length} voorwerpen!`, dly?.practice ? 2400 : 1600);
+  setMood(scene.id);
+  if (G.tutorial) startCoach();
+  else startToast();
+}
+function startToast() {
+  const dly = G.daily;
+  maybeRotateTip();
+  const n = G.targets.length;
+  showToast(dly?.practice ? 'Oefenronde — je uitslag van vandaag blijft staan'
+    : dly ? `Zoek ${n} voorwerpen!` : `${G.diff.label}: zoek ${n} voorwerpen!`, dly?.practice ? 2400 : 1800);
 }
 
 function endRound() {
   clearInterval(timerIv);
   if (G?.pendingMiss) clearTimeout(G.pendingMiss);
   G = null;
+  closeCoach();
+  el.fx.innerHTML = '';
   document.title = 'Verborgen Voorwerpen';
   document.querySelectorAll('.flyer').forEach((f) => f.remove());
   hideRotateTip();
@@ -490,7 +659,8 @@ function endRound() {
 
 const live = () => G && !G.over && G.pausedAt == null;
 const elapsed = () => (G.pausedAt ?? performance.now()) - G.t0 - G.pausedTotal;
-const scoreTime = () => elapsed() + G.penalty;
+// Penalties add, combo bonuses subtract — never below zero.
+const scoreTime = () => Math.max(0, elapsed() + G.penalty - G.bonus);
 
 function updateTimer() {
   if (!G) return;
@@ -544,7 +714,7 @@ function hitTest(cx, cy) {
   // 2) Tolerance: near (or inside the box of) an unfound target still counts —
   //    fingers are fat and phones are small.
   const p = vp.toScene(cx, cy);
-  const tol = Math.max(TOLERANCE, TOLERANCE_PX * vp.unitsPerPx());
+  const tol = Math.max(G.diff.tol, TOLERANCE_PX * vp.unitsPerPx());
   let best = null, bestD = Infinity, bestC = Infinity;
   for (const id of G.targets) {
     if (G.found.has(id)) continue;
@@ -563,7 +733,9 @@ function found(id) {
   sfx.find();
   const g = objEl(id);
   const o = G.byId.get(id);
+  const p = G.place.get(id);
   const box = sceneBox(id);
+  combo(box);
   const crect = g.getBoundingClientRect();
   const li = el.list.querySelector(`li[data-id="${CSS.escape(id)}"]`);
   const token = G.token;
@@ -579,7 +751,7 @@ function found(id) {
     const fxLayer = el.svg.querySelector('.layer-fx');
     const pop = document.createElementNS(NS, 'g');
     pop.setAttribute('class', 'pop');
-    pop.innerHTML = `<g filter="url(#vv-glow)"><g transform="${objTransform(o)}">${o.svg}</g></g>`;
+    pop.innerHTML = `<g filter="url(#vv-glow)"><g transform="${objTransform(p)}">${o.svg}</g></g>`;
     fxLayer.append(pop);
     const r0 = Math.max(18, Math.hypot(box.w, box.h) / 2);
     const burst = document.createElementNS(NS, 'g');
@@ -604,7 +776,7 @@ function found(id) {
     setTimeout(() => {
       pop.remove(); burst.remove();
       if (!G || G.token !== token) return;
-      flyToList(o, box, crect, li);
+      flyToList(o, p, box, crect, li);
     }, 520);
   }
 
@@ -616,10 +788,41 @@ function found(id) {
     updateTimer();
     el.hint.disabled = true;
     setTimeout(() => { if (G && G.token === token) showWin(); }, reduced() ? 500 : 1400);
+  } else {
+    buzz(G.chain >= 2 ? 'combo' : 'find');
   }
 }
 
-function flyToList(o, box, crect, li) {
+// Combo: a find within COMBO_MS of the previous one (clock time, pauses excluded)
+// extends the chain; from the 2nd link on it shows a burst and takes
+// (chain − 1) × COMBO_BONUS off the clock, capped per find and per round. A miss breaks the chain.
+function combo(box) {
+  const t = elapsed();
+  G.chain = G.lastFindAt != null && t - G.lastFindAt <= COMBO_MS ? G.chain + 1 : 1;
+  G.lastFindAt = t;
+  G.bestCombo = Math.max(G.bestCombo, G.chain);
+  if (G.chain < 2) return;
+  const step = Math.min(COMBO_BONUS * (G.chain - 1), COMBO_STEP_MAX);
+  const bonus = G.zen ? step : Math.max(0, Math.min(step, COMBO_TOTAL_MAX - G.bonus));
+  if (!G.zen) G.bonus += bonus;
+  sfxCall('combo', G.chain);
+  // The burst sits just above the object (below it when that is under the top bar).
+  const m = el.svg.getScreenCTM();
+  const fr = el.frame.getBoundingClientRect();
+  const x = m.a * box.cx + m.e - fr.left, yTop = m.d * box.y + m.f - fr.top, yBot = m.d * (box.y + box.h) + m.f - fr.top;
+  const below = yTop < vp.clearArea().top + 60;
+  const b = document.createElement('div');
+  b.className = `combo-burst${below ? ' below' : ''}`;
+  b.style.top = `${below ? yBot + 8 : yTop - 8}px`;
+  b.innerHTML = `<b>Combo ×${G.chain}</b>${G.zen || !bonus ? '' : `<span>−${bonus / 1000}s</span>`}`;
+  el.fx.append(b);
+  const half = b.offsetWidth / 2 + 10;   // keep the whole burst on screen
+  b.style.left = `${clamp(x, half, Math.max(half, fr.width - half))}px`;
+  setTimeout(() => b.remove(), 1300);
+  if (!G.zen && bonus) bumpTimer(`−${bonus / 1000}s`, 'bonus');
+}
+
+function flyToList(o, p, box, crect, li) {
   const done = () => { li?.classList.add('found'); };
   if (!li) return done();
   const size = clamp(Math.max(crect.width, crect.height) * 1.5, 56, 140);
@@ -630,7 +833,7 @@ function flyToList(o, box, crect, li) {
   const cx = crect.left + crect.width / 2, cy = crect.top + crect.height / 2;
   f.style.left = `${cx - size / 2}px`;
   f.style.top = `${cy - size / 2}px`;
-  f.innerHTML = `<svg viewBox="${box.cx - side / 2} ${box.cy - side / 2} ${side} ${side}" width="100%" height="100%"><g transform="${objTransform(o)}">${o.svg}</g></svg>`;
+  f.innerHTML = `<svg viewBox="${box.cx - side / 2} ${box.cy - side / 2} ${side} ${side}" width="100%" height="100%"><g transform="${objTransform(p)}">${o.svg}</g></svg>`;
   document.body.append(f);
   revealInTray(li);
   const lr = li.getBoundingClientRect();
@@ -646,13 +849,16 @@ function flyToList(o, box, crect, li) {
 function miss(cx, cy) {
   if (!live()) return;
   G.misses++;
-  if (!G.zen) G.penalty += MISS_PENALTY;
+  G.chain = 0;
+  const pen = G.diff.missPen;
+  if (!G.zen) G.penalty += pen;
   sfx.miss();
+  buzz('miss');
   const p = frameXY(cx, cy);
   const x = document.createElement('div');
   x.className = p.y < vp.clearArea().top + 50 ? 'miss-mark below' : 'miss-mark';
   x.style.left = `${p.x}px`; x.style.top = `${p.y}px`;
-  x.innerHTML = `<span class="x">✕</span>${G.zen ? '' : '<span class="pen">+10s</span>'}`;
+  x.innerHTML = `<span class="x">✕</span>${G.zen ? '' : `<span class="pen">+${pen / 1000}s</span>`}`;
   el.fx.append(x);
   setTimeout(() => x.remove(), 1000);
   if (!reduced()) {
@@ -660,7 +866,7 @@ function miss(cx, cy) {
     void el.frame.offsetWidth; // restart the animation
     el.frame.classList.add('shake');
   }
-  if (!G.zen) bumpTimer('+10s');
+  if (!G.zen) bumpTimer(`+${pen / 1000}s`);
   const now = performance.now();
   G.missTimes = G.missTimes.filter((t) => now - t < SPAM_WINDOW);
   G.missTimes.push(now);
@@ -673,12 +879,13 @@ function miss(cx, cy) {
   updateHud();
 }
 
-function bumpTimer(text) {
-  el.timer.classList.remove('bump');
+function bumpTimer(text, kind = '') {
+  el.timer.classList.remove('bump', 'bump-good');
   void el.timer.offsetWidth;
-  el.timer.classList.add('bump');
+  el.timer.classList.add(kind === 'bonus' ? 'bump-good' : 'bump');
+  el.timer.querySelectorAll('.timer-pen').forEach((n) => n.remove());
   const b = document.createElement('span');
-  b.className = 'timer-pen';
+  b.className = `timer-pen ${kind}`;
   b.textContent = text;
   el.timer.append(b);
   setTimeout(() => b.remove(), 1100);
@@ -828,6 +1035,7 @@ function pause() {
   if (G.pendingMiss) { clearTimeout(G.pendingMiss); G.pendingMiss = null; }
   G.pausedAt = performance.now();
   vp.cancelGesture();
+  musicPause();
   el.pauseCover.hidden = false;
   el.play.classList.add('paused');
   $('use', el.pause).setAttribute('href', '#i-play');
@@ -841,6 +1049,7 @@ function resume() {
   G.lockUntil += d;
   G.pausedAt = null;
   hidePause();
+  musicResume();
 }
 function hidePause() {
   el.pauseCover.hidden = true;
@@ -852,12 +1061,23 @@ function hidePause() {
 // ---- win -------------------------------------------------------------------------------------------
 let stopConfetti = null;
 
+let starTimers = [];
+
 function showWin() {
   const s = G.scene;
   const t = G.final;
-  $('#win-scene').textContent = s.title || s.id;
+  const n = G.targets.length;
+  $('#win-scene').textContent = `${s.title || s.id} · ${G.diff.label}`;
   $('#win-misses').textContent = String(G.misses);
-  $('#win-hints').textContent = `${G.hintsUsed} / ${HINTS_PER_ROUND}`;
+  $('#win-hints').textContent = `${G.hintsUsed} / ${G.diff.hints}`;
+  const winCombo = $('#win-combo');
+  winCombo.hidden = G.bestCombo < 2;
+  winCombo.innerHTML = `<span><span class="bolt" aria-hidden="true">⚡</span> Beste combo <b>×${G.bestCombo}</b></span>`
+    + (G.bonus > 0 ? `<span class="combo-bonus">${G.bonus < 60_000 ? `−${Math.round(G.bonus / 1000)} s` : `−${fmt(G.bonus)}`} combobonus</span>` : '');
+  const penaltyLine = () => (G.penalty > 0
+    ? `Waarvan ${fmt(G.penalty)} strafseconden (${G.misses}× mis, ${G.hintsUsed}× hint).`
+    : 'Zonder één strafseconde. Knap!');
+  let stars = 0;
   const starsEl = $('#win-stars');
   const rec = $('#win-record');
   const dly = G.daily;
@@ -868,23 +1088,22 @@ function showWin() {
   $('#win-best-label').textContent = dly ? 'Reeks' : 'Beste tijd';
   $('#win-title').textContent = dly ? (dly.practice ? 'Oefenronde klaar!' : 'Dagpuzzel opgelost!') : 'Alles gevonden!';
   if (dly) {
-    const stars = starsFor(t, G.hintsUsed);
+    stars = starsFor(t, G.hintsUsed, G.misses, n);
     // The first completion of the day is the official one; anything later is practice.
     const { official, result } = D.record(dly.key, {
       time: Math.round(t), stars, misses: G.misses, hints: G.hintsUsed,
       found: G.found.size, total: G.targets.length,
-      scene: s.id, title: s.title || s.id, n: dly.n,
+      scene: s.id, title: s.title || s.id, n: dly.n, combo: G.bestCombo,
     });
+    if (official) setTimeout(() => sfxCall('streak', D.streak(dly.key).streak), 1200);
     if (!official) dly.practice = true;
     const st = D.streak(dly.key);
     $('#win-scene').textContent = `Dagpuzzel #${dly.n} · ${s.title || s.id}`;
     $('#win-time').textContent = fmt(t);
     $('#win-best').innerHTML = `<span aria-hidden="true">🔥</span>${st.streak}`;
     $('#win-best').setAttribute('aria-label', `${st.streak} ${st.streak === 1 ? 'dag' : 'dagen'} op rij`);
-    $('#win-penalty').textContent = G.penalty > 0
-      ? `Waarvan ${fmt(G.penalty)} strafseconden (${G.misses}× mis, ${G.hintsUsed}× hint).`
-      : 'Zonder één strafseconde. Knap!';
-    $('#win-rule').innerHTML = RULE_HTML;
+    $('#win-penalty').textContent = penaltyLine();
+    $('#win-rule').innerHTML = ruleHtml(n);
     // The streak itself is in the stats row ("Reeks"); this line only adds what
     // that cannot say — a record streak, the best one to beat, or "practice".
     winDaily.classList.toggle('practice', !official);
@@ -894,9 +1113,6 @@ function showWin() {
       ? (streakNote ? `<span class="streak"><span class="flame" aria-hidden="true">🔥</span>${streakNote}</span>` : '')
       : `<span class="prac-label">Oefenronde</span><span>Telt niet mee. Je uitslag van vandaag: <b>${fmt(result.time)}</b> ${'★'.repeat(result.stars)}</span>`;
     winDaily.hidden = !winDaily.innerHTML;
-    starsEl.hidden = false;
-    starsEl.setAttribute('aria-label', `${stars} van 3 sterren`);
-    [...starsEl.children].forEach((st2, i) => { st2.classList.toggle('on', i < stars); st2.style.animationDelay = `${0.25 + i * 0.18}s`; });
     rec.hidden = true;
     $('#btn-again').textContent = 'Oefenen';
     $('#btn-share').dataset.day = dly.key;
@@ -909,35 +1125,50 @@ function showWin() {
     rec.hidden = true;
   } else {
     $('#win-best').removeAttribute('aria-label');
-    const stars = starsFor(t, G.hintsUsed);
-    const prev = store.get('best:' + s.id, null);
+    stars = starsFor(t, G.hintsUsed, G.misses, n);
+    const prev = getBest(s.id, G.diffKey);
     const isRecord = !prev || t < prev.time;
-    const best = { time: Math.min(prev?.time ?? Infinity, t), stars: Math.max(prev?.stars || 0, stars) };
-    store.set('best:' + s.id, best);
+    const best = mergeBest(prev, { time: Math.round(t), stars });
+    store.set(bestKey(s.id, G.diffKey), best);
     $('#win-time').textContent = fmt(t);
     $('#win-best').textContent = fmt(best.time);
-    $('#win-penalty').textContent = G.penalty > 0
-      ? `Waarvan ${fmt(G.penalty)} strafseconden (${G.misses}× mis, ${G.hintsUsed}× hint).`
-      : 'Zonder één strafseconde. Knap!';
-    $('#win-rule').innerHTML = RULE_HTML;
-    starsEl.hidden = false;
-    starsEl.setAttribute('aria-label', `${stars} van 3 sterren`);
-    [...starsEl.children].forEach((st, i) => { st.classList.toggle('on', i < stars); st.style.animationDelay = `${0.25 + i * 0.18}s`; });
+    $('#win-penalty').textContent = penaltyLine();
+    $('#win-rule').innerHTML = ruleHtml(n);
     rec.hidden = !(isRecord && prev);
   }
+  if (stars) {
+    // Stars pop in one by one, each with its own sound.
+    starsEl.hidden = false;
+    starsEl.setAttribute('aria-label', `${stars} van 3 sterren`);
+    const step = 0.38;   // the star sounds are meant ~350–400 ms apart
+    [...starsEl.children].forEach((st, i) => { st.classList.toggle('on', i < stars); st.style.animationDelay = `${0.45 + i * step}s`; });
+    starTimers.forEach(clearTimeout);
+    starTimers = Array.from({ length: stars }, (_, i) => setTimeout(() => sfxCall('star', i), (0.45 + i * step) * 1000));
+  }
   if (!dly) $('#btn-again').textContent = 'Opnieuw';
+  for (const a of el.win.getAnimations?.() || []) a.cancel();
   el.win.hidden = false;
   el.win.classList.remove('in');
   void el.win.offsetWidth;
   el.win.classList.add('in');
   sfx.win();
+  buzz('win');
   if (!reduced()) stopConfetti = confetti(el.confetti);
   (dly ? $('#btn-share') : $('#btn-again')).focus({ preventScroll: true });
 }
-function closeWin() {
-  el.win.hidden = true;
-  stopConfetti?.();
-  stopConfetti = null;
+// `animated`: fade the dialog out (on the way back to the menu) instead of dropping it.
+let closeWinT = 0;
+function closeWin(animated = false) {
+  clearTimeout(closeWinT);
+  starTimers.forEach(clearTimeout);
+  starTimers = [];
+  const stop = () => { el.win.hidden = true; stopConfetti?.(); stopConfetti = null; };
+  if (!animated || el.win.hidden || reduced()) { for (const a of el.win.getAnimations?.() || []) a.cancel(); stop(); return; }
+  const fade = el.win.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-in', fill: 'forwards' });
+  // Hide on a timer, not on `finished`: a starved frame loop (slow device, heavy scene)
+  // must not leave an invisible dialog catching clicks over the menu.
+  closeWinT = setTimeout(() => { if (fade.playState !== 'idle') { stop(); fade.cancel(); } }, 320);
+  fade.addEventListener('cancel', () => clearTimeout(closeWinT));
 }
 
 // ---- menu notices & sound toggles ------------------------------------------------------
@@ -948,6 +1179,47 @@ function flashMenuNotice(text) {
   setTimeout(() => n.remove(), 4000);
 }
 
+// ---- music (js/music.js, optional) -----------------------------------------------------------
+// Loaded dynamically and every call guarded, so a missing or broken music module only
+// means silence. The master mute (sound button) silences music too; the menu's
+// "Muziek" switch turns music alone on/off. `mood` is 'menu' or a scene id.
+const MUS = { mod: null, mood: 'menu', playing: null, paused: false };
+function musicCall(fn, ...args) {
+  const f = MUS.mod?.[fn];
+  if (typeof f !== 'function') return undefined;
+  try { return f(...args); } catch (e) { console.warn('[music]', e); return undefined; }
+}
+const musicOn = () => musicCall('isMusicOn') !== false;
+function syncMusic() {
+  if (!MUS.mod) return;
+  if (sfx.isMuted() || !musicOn()) {
+    if (MUS.playing) musicCall('stopMusic');
+    MUS.playing = null;
+    return;
+  }
+  if (MUS.playing !== MUS.mood) {
+    if (MUS.paused) musicCall('resumeMusic');
+    musicCall('startMusic', MUS.mood);
+    MUS.playing = MUS.mood; MUS.paused = false;
+  }
+}
+function setMood(mood) { MUS.mood = mood; syncMusic(); }
+function musicPause() { if (MUS.playing && !MUS.paused) { musicCall('pauseMusic'); MUS.paused = true; } }
+function musicResume() { if (MUS.playing && MUS.paused) { musicCall('resumeMusic'); MUS.paused = false; } }
+function syncMusicButton() {
+  if (!el.menuMusic) return;
+  el.menuMusic.hidden = !MUS.mod;
+  const on = MUS.mod ? musicOn() : false;
+  el.menuMusic.setAttribute('aria-pressed', String(on));
+  $('span', el.menuMusic).textContent = on ? 'Muziek aan' : 'Muziek uit';
+  el.menuMusic.classList.toggle('off', !on);
+}
+import('./music.js').then((m) => {
+  MUS.mod = m;
+  syncMusicButton();
+  syncMusic();
+}).catch(() => null);
+
 function syncMute() {
   const m = sfx.isMuted();
   $('use', el.mute).setAttribute('href', m ? '#i-mute' : '#i-sound');
@@ -957,11 +1229,114 @@ function syncMute() {
   $('span', el.menuMute).textContent = m ? 'Geluid uit' : 'Geluid aan';
   el.menuMute.setAttribute('aria-pressed', String(m));
 }
-const toggleMute = () => { sfx.setMuted(!sfx.isMuted()); syncMute(); sfx.click(); };
+const toggleMute = () => { sfx.setMuted(!sfx.isMuted()); syncMute(); sfx.click(); syncMusic(); };
+const toggleMusic = () => {
+  musicCall('setMusicOn', !musicOn());
+  syncMusicButton();
+  sfx.click();
+  syncMusic();
+};
+
+// ---- first-run tutorial (coach marks over the real UI) ---------------------------------------
+// Three steps: the list, the scene, the hint button. The clock is held from the start
+// of the round (G.pausedAt) and released when the coach closes. Done-ness is stored.
+const COACH = [
+  { text: 'Zoek de voorwerpen uit deze lijst.', target: () => el.tray, place: 'above' },
+  { text: 'Knijp of scroll om in te zoomen, sleep om rond te kijken.', target: 'scene', place: 'center', gesture: true },
+  { text: 'Vast? Gebruik een hint.', target: () => el.hint, place: 'above' },
+];
+let coachStep = -1;
+function startCoach() {
+  coachStep = 0;
+  el.coach.hidden = false;
+  vp.cancelGesture();
+  renderCoach();
+  el.coachNext.focus({ preventScroll: true });
+}
+function renderCoach() {
+  if (coachStep < 0 || !G) return;
+  const step = COACH[coachStep];
+  const pr = el.play.getBoundingClientRect();
+  let r;
+  if (step.target === 'scene') {
+    const c = vp.clearArea();
+    r = { left: c.left + 12, top: c.top + 4, width: Math.max(0, c.w - 24), height: Math.max(0, c.h - 8) };
+  } else {
+    // Layout boxes, not client rects: the bars may still be sliding in (transform).
+    const b = layoutBox(step.target());
+    if (!b) return;
+    // The tray's handle pokes out above it: light it too.
+    const hb = step.target() === el.tray ? layoutBox(el.trayToggle) : null;
+    if (hb) b.top = Math.min(b.top, hb.top + 4);
+    r = { left: b.left - 8, top: b.top - 8, width: b.right - b.left + 16, height: b.bottom - b.top + 16 };
+  }
+  const h = el.coachHole.style;
+  h.left = `${r.left}px`; h.top = `${r.top}px`; h.width = `${r.width}px`; h.height = `${r.height}px`;
+  el.coachHole.classList.toggle('round', step.target !== 'scene' && step.target() === el.hint);
+  el.coachText.textContent = step.text;
+  el.coachStep.textContent = `${coachStep + 1} / ${COACH.length}`;
+  el.coachBubble.classList.toggle('gesture', !!step.gesture);
+  el.coachNext.textContent = coachStep === COACH.length - 1 ? 'Begin!' : 'Volgende';
+  el.coachSkip.hidden = coachStep === COACH.length - 1;
+  // Bubble: above the target (arrow down), or centred in the scene.
+  const bw = el.coachBubble.offsetWidth, bh = el.coachBubble.offsetHeight;
+  const W = pr.width, H = pr.height;
+  let x, y, arrow = 'none';
+  if (step.place === 'center') {
+    x = r.left + r.width / 2 - bw / 2; y = r.top + r.height / 2 - bh / 2;
+  } else {
+    x = r.left + r.width / 2 - bw / 2; y = r.top - bh - 16; arrow = 'down';
+    if (y < 8) { y = r.top + r.height + 16; arrow = 'up'; }
+  }
+  x = clamp(x, 10, W - bw - 10); y = clamp(y, 8, H - bh - 8);
+  el.coachBubble.style.left = `${x}px`; el.coachBubble.style.top = `${y}px`;
+  el.coachBubble.dataset.arrow = arrow;
+  el.coachBubble.style.setProperty('--ax', `${clamp(r.left + r.width / 2 - x, 22, bw - 22)}px`);
+}
+function nextCoach() {
+  if (coachStep < 0) return;
+  sfxCall('tick');
+  if (coachStep < COACH.length - 1) { coachStep++; renderCoach(); el.coachNext.focus({ preventScroll: true }); } else endCoach();
+}
+function endCoach() {
+  if (coachStep < 0) return;
+  store.set('tutorial', true);
+  closeCoach();
+  if (!G || !G.tutorial) return;
+  // Release the clock: the round starts now.
+  G.tutorial = false;
+  G.pausedTotal += performance.now() - G.pausedAt;
+  G.pausedAt = null;
+  startToast();
+}
+function closeCoach() {
+  coachStep = -1;
+  if (el.coach) el.coach.hidden = true;
+}
+// "Toon uitleg" in the menu: a free round in the first room that loads, with the coach.
+async function showTutorial() {
+  sfx.click();
+  for (const id of SCENES) {
+    try { await loadScene(id); } catch { continue; }
+    startScene(id, { tutorial: true });
+    return;
+  }
+}
 
 // ---- wiring ------------------------------------------------------------------------------------------
 el.mute.addEventListener('click', toggleMute);
 el.menuMute.addEventListener('click', toggleMute);
+el.menuMusic?.addEventListener('click', toggleMusic);
+el.diff.addEventListener('change', (e) => {
+  if (!DIFFS[e.target.value]) return;
+  store.set('difficulty', e.target.value);
+  sfxCall('tick');
+  syncDiff();
+});
+el.coachNext.addEventListener('click', nextCoach);
+el.coachSkip.addEventListener('click', () => { sfx.click(); endCoach(); });
+$('#btn-tutorial').addEventListener('click', showTutorial);
+new ResizeObserver(() => renderCoach()).observe(el.play);
 el.zen.checked = !!store.get('zen', false);
 el.zen.addEventListener('change', () => store.set('zen', el.zen.checked));
 $('#btn-back').addEventListener('click', goMenu);
@@ -997,13 +1372,19 @@ $('#btn-menu').addEventListener('click', goMenu);
 // First gesture anywhere unlocks WebAudio (iOS).
 window.addEventListener('pointerdown', () => sfx.unlock(), { once: true, capture: true });
 
-// Leaving the tab pauses the clock.
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+// Leaving the tab pauses the clock (and the music; back on the menu it carries on).
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { pause(); musicPause(); } else if (!G || G.pausedAt == null || G.tutorial) musicResume();
+});
 
-// Keyboard: P/Esc pause, H hint, +/- zoom, 0 fit.
+// Keyboard: P/Esc pause, H hint, +/- zoom, 0 fit. While the coach is up: Enter/→ next, Esc skip.
 window.addEventListener('keydown', (e) => {
   if (!el.play.classList.contains('active') || e.metaKey || e.ctrlKey || e.altKey) return;
   if (!el.win.hidden) return;
+  if (coachStep >= 0) {
+    if (e.key === 'Escape') { e.preventDefault(); endCoach(); } else if (e.key === 'ArrowRight') { e.preventDefault(); nextCoach(); }
+    return;
+  }
   const k = e.key;
   if (k === 'Escape' || k === 'p' || k === 'P') { e.preventDefault(); G?.pausedAt != null ? resume() : pause(); }
   else if (G?.pausedAt != null) return;
@@ -1021,7 +1402,10 @@ document.addEventListener('gesturestart', (e) => { if (e.target.closest?.('#play
 syncMute();
 syncFullscreen();
 buildMenu();
+syncDiff();
 renderDaily();
+syncMusicButton();
+setMood('menu');
 
 // ?scene=<id> jumps straight into a scene (also how the _test scene is loaded).
 const wanted = new URLSearchParams(location.search).get('scene');

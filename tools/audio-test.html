@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Audio-test · Verborgen Voorwerpen</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #333; }
+  button { font: inherit; margin: 0.2rem; padding: 0.35rem 0.7rem; border-radius: 0.5rem; border: 1px solid #bbb; background: #fff; cursor: pointer; }
+  button:hover { background: #f3efe6; }
+  h2 { font-size: 1rem; margin-top: 1.5rem; }
+  #log { font: 12px/1.4 ui-monospace, monospace; white-space: pre-wrap; background: #f6f4ef; padding: 0.6rem; border-radius: 0.5rem; }
+</style>
+</head>
+<body>
+<h1>Audio-test</h1>
+<p>Handmatig luisteren naar alle effecten en sferen. Ook gebruikt door de geautomatiseerde test
+(offline renders via <code>window.audioTest</code>).</p>
+
+<h2>Effecten</h2>
+<div id="sfx"></div>
+<h2>Muziek</h2>
+<div id="moods"></div>
+<p>
+  <button id="stop">stopMusic</button>
+  <button id="pause">pauseMusic</button>
+  <button id="resume">resumeMusic</button>
+  <button id="toggle">muziek aan/uit</button>
+  <button id="mute">geluid aan/uit</button>
+</p>
+<div id="log"></div>
+
+<script type="module">
+import * as A from '../js/audio.js';
+import * as M from '../js/music.js';
+
+const $ = (s) => document.querySelector(s);
+const log = (s) => { $('#log').textContent = s + '\n' + $('#log').textContent; };
+const btn = (parent, label, fn) => {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.onclick = () => { A.unlock(); fn(); log(label); };
+  parent.append(b);
+};
+
+for (const n of ['find', 'miss', 'hint', 'lock', 'win', 'click', 'tick', 'whoosh', 'streak']) btn($('#sfx'), n, () => A[n]());
+for (const n of [2, 3, 4, 5, 6, 8]) btn($('#sfx'), `combo(${n})`, () => A.combo(n));
+for (const i of [0, 1, 2]) btn($('#sfx'), `star(${i})`, () => A.star(i));
+btn($('#sfx'), 'stars 0-1-2', () => [0, 1, 2].forEach((i) => setTimeout(() => A.star(i), i * 380)));
+
+const { MOODS } = M.startMusic.__internals;
+for (const m of Object.keys(MOODS)) btn($('#moods'), m, () => M.startMusic(m));
+$('#stop').onclick = () => M.stopMusic();
+$('#pause').onclick = () => M.pauseMusic();
+$('#resume').onclick = () => M.resumeMusic();
+$('#toggle').onclick = () => { M.setMusicOn(!M.isMusicOn()); log('music ' + M.isMusicOn()); };
+$('#mute').onclick = () => { A.setMuted(!A.isMuted()); log('muted ' + A.isMuted()); };
+
+// ---- offline rendering (automated test) ---------------------------------------------------
+function analyze(buf, { from = 0, to = buf.duration, win = 0.05 } = {}) {
+  const sr = buf.sampleRate, L = buf.getChannelData(0), R = buf.getChannelData(1);
+  const a = Math.floor(from * sr), b = Math.min(L.length, Math.floor(to * sr));
+  let peak = 0, sum = 0, nan = 0;
+  const w = Math.floor(win * sr);
+  let gap = 0, maxGap = 0, wSum = 0, wN = 0, maxWin = 0;
+  for (let i = a; i < b; i++) {
+    const l = L[i], r = R[i];
+    if (!Number.isFinite(l) || !Number.isFinite(r)) { nan++; continue; }
+    const p = Math.max(Math.abs(l), Math.abs(r));
+    if (p > peak) peak = p;
+    const e = (l * l + r * r) / 2;
+    sum += e; wSum += e; wN++;
+    if (wN === w) {
+      const rms = Math.sqrt(wSum / wN);
+      if (rms > maxWin) maxWin = rms;
+      if (rms < 0.001) { gap += win; if (gap > maxGap) maxGap = gap; } else gap = 0; // −60 dBFS
+      wSum = 0; wN = 0;
+    }
+  }
+  const db = (x) => (x > 0 ? 20 * Math.log10(x) : -Infinity);
+  return { nan, peakDb: db(peak), rmsDb: db(Math.sqrt(sum / Math.max(1, b - a))), maxWinRmsDb: db(maxWin), maxGapS: maxGap };
+}
+
+function wav(buf) {
+  const n = buf.length, sr = buf.sampleRate, ch = 2;
+  const out = new DataView(new ArrayBuffer(44 + n * ch * 2));
+  const str = (o, s) => [...s].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0)));
+  str(0, 'RIFF'); out.setUint32(4, 36 + n * ch * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
+  out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, ch, true);
+  out.setUint32(24, sr, true); out.setUint32(28, sr * ch * 2, true); out.setUint16(32, ch * 2, true);
+  out.setUint16(34, 16, true); str(36, 'data'); out.setUint32(40, n * ch * 2, true);
+  const L = buf.getChannelData(0), R = buf.getChannelData(1);
+  for (let i = 0, o = 44; i < n; i++) {
+    for (const s of [L[i], R[i]]) { out.setInt16(o, Math.max(-1, Math.min(1, s)) * 32767, true); o += 2; }
+  }
+  const bytes = new Uint8Array(out.buffer);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+const SEQ = [
+  ['find'], ['find'], ['miss'], ['hint'], ['lock'], ['click'], ['tick'],
+  ['combo', 2], ['combo', 3], ['combo', 4], ['combo', 5], ['combo', 6], ['combo', 8],
+  ['whoosh'], ['star', 0], ['star', 1], ['star', 2], ['streak'], ['win'],
+];
+const GAP = 1.6;
+
+window.audioTest = {
+  moods: Object.keys(MOODS),
+  async renderMood(mood, secs = 60, seed = 1, withWav = true) {
+    const sr = 44100;
+    const oc = new OfflineAudioContext(2, Math.ceil(sr * (secs + 1)), sr);
+    const g = A.createGraph(oc, { seed });
+    const stats = { live: 0, created: 0, peak: 0 };
+    const e = M.startMusic.__internals.createEngine(g, mood, { voices: [], rand: A.rng(seed * 7919 + 3), stats });
+    e.start(0.05, 2);
+    e.schedule(secs);
+    const buf = await oc.startRendering();
+    return { mood, ...analyze(buf, { from: 2.5, to: secs }), notes: stats.created, peakVoices: stats.peak, wav: withWav ? wav(buf) : null };
+  },
+  async renderSfx(withMusic = false) {
+    const sr = 44100;
+    const secs = SEQ.length * GAP + 3.5;
+    const oc = new OfflineAudioContext(2, Math.ceil(sr * secs), sr);
+    const g = A.createGraph(oc, { seed: 3 });
+    if (withMusic) {
+      const e = M.startMusic.__internals.createEngine(g, 'menu', { voices: [], rand: A.rng(5) });
+      e.start(0.05, 0.5);
+      e.schedule(secs - 1);
+    }
+    SEQ.forEach(([n, arg], i) => A.SFX[n](g, 0.2 + i * GAP, arg));
+    const buf = await oc.startRendering();
+    const per = SEQ.map(([n, arg], i) => ({ sfx: arg != null ? `${n}(${arg})` : n, ...analyze(buf, { from: 0.2 + i * GAP, to: 0.2 + (i + 1) * GAP, win: 0.3 }) }));
+    return { all: analyze(buf, { win: 0.3 }), per, wav: wav(buf) };
+  },
+};
+window.audioTestReady = true;
+</script>
+</body>
+</html>

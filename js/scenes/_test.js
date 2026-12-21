@@ -1,5 +1,6 @@
-// Throwaway engine test scene: simple shapes, 14 objects, follows CONTRACT.md.
-// NOT in the registry — load it with index.html?scene=_test.
+// Throwaway engine test scene: simple shapes, 20 objects with hiding spots, follows
+// CONTRACT.md (incl. Round 2: spots + since). NOT in the registry — load it with
+// index.html?scene=_test.
 
 // Deterministic pseudo-random clutter so screenshots are stable.
 let seed = 7;
@@ -13,6 +14,24 @@ for (let i = 0; i < 90; i++) {
     ? `<rect x="${x}" y="${y}" width="${Math.round(rnd() * 50 + 20)}" height="${Math.round(rnd() * 40 + 15)}" rx="6" fill="${c}" stroke="#6b4a33" stroke-width="2" transform="rotate(${Math.round(rnd() * 40 - 20)} ${x} ${y})"/>`
     : `<circle cx="${x}" cy="${y}" r="${Math.round(rnd() * 22 + 10)}" fill="${c}" stroke="#6b4a33" stroke-width="2"/>`;
 }
+
+// Hiding spots: a grid of free places on the wall and floor, at least 110 units apart
+// and away from every spot 0, handed out two (or three) per object — so no two objects
+// can ever overlap whatever spots a round picks. Some carry `since` like real data.
+const taken = [[160,600],[420,700],[700,560],[960,640],[1250,560],[1480,650],[300,870],[600,900],[880,850],[1260,880],[1500,900],[290,250],[1180,200],[1420,330],[560,760],[1090,770],[140,960],[760,980],[1380,760],[700,330]];
+const free = [];
+for (let y = 90; y <= 940; y += 115) for (let x = 70; x <= 1530; x += 118) {
+  if (taken.some(([a, b]) => Math.hypot(a - x, b - y) < 105)) continue;
+  free.push([x, y]);
+}
+const SPOTS = Array.from({ length: 20 }, (_, i) => {
+  const n = i % 3 === 0 ? 3 : 2, r = [];
+  for (let k = 0; k < n && free.length; k++) {
+    const [x, y] = free.splice((i * 7 + k * 13) % free.length, 1)[0];
+    r.push({ x, y, rotate: (i * 37 + k * 50) % 70 - 35, scale: k === 1 ? 0.75 : undefined, ...(k === 2 ? { since: '2026-12-23' } : {}) });
+  }
+  return r;
+});
 
 const S = (fill, stroke) => `fill="${fill}" stroke="${stroke}" stroke-width="3"`;
 
@@ -47,5 +66,11 @@ export default {
     { id: 'wolk', name: 'Wolk', x: 290, y: 250, svg: `<path d="M-40 16A16 16 0 0 1-30-14 22 22 0 0 1 12-22 18 18 0 0 1 40 6 14 14 0 0 1 30 26H-30A12 12 0 0 1-40 16Z" ${S('#ffffff', '#8aa7b8')}/>` },
     { id: 'paddenstoel', name: 'Paddenstoel', x: 1180, y: 200, scale: 0.9, svg: `<path d="M-36 0A36 30 0 0 1 36 0Z" ${S('#e0483e', '#9b2a22')}/><rect x="-10" y="0" width="20" height="30" ${S('#fff3dd', '#a08a6a')}/><circle cx="-14" cy="-12" r="5" fill="#fff"/><circle cx="10" cy="-18" r="4" fill="#fff"/>` },
     { id: 'vis', name: 'Vis', x: 1420, y: 330, svg: `<path d="M-34 0C-20-22 16-22 24 0 16 22-20 22-34 0ZM24 0 40-16V16Z" ${S('#f39b4a', '#a35c1c')}/><circle cx="-18" cy="-4" r="4" fill="#3b2a20"/>` },
-  ],
+    { id: 'zeshoek', name: 'Zeshoek', x: 560, y: 760, since: '2026-12-23', svg: `<path d="M-30 0-15-26H15L30 0 15 26H-15Z" ${S('#8bc34a', '#4f7a22')}/>` },
+    { id: 'knoop', name: 'Knoop', x: 1090, y: 770, since: '2026-12-23', svg: `<circle r="26" ${S('#c9a0dc', '#7a4f8f')}/><circle cx="-8" cy="-8" r="4" fill="#7a4f8f"/><circle cx="8" cy="-8" r="4" fill="#7a4f8f"/><circle cx="-8" cy="8" r="4" fill="#7a4f8f"/><circle cx="8" cy="8" r="4" fill="#7a4f8f"/>` },
+    { id: 'bliksem', name: 'Bliksem', x: 140, y: 960, svg: `<path d="M6-36-18 4H0L-8 36 18-6H0Z" ${S('#ffd54a', '#a8860f')}/>` },
+    { id: 'ovaal', name: 'Ovaal', x: 760, y: 980, scale: 0.9, svg: `<ellipse rx="34" ry="20" ${S('#ff8a65', '#b34f2c')}/>` },
+    { id: 'blad', name: 'Blad', x: 1380, y: 760, rotate: 25, since: '2026-12-23', svg: `<path d="M0-34C24-16 24 16 0 34-24 16-24-16 0-34Z" ${S('#66bb6a', '#2e7d32')}/><path d="M0-30V30" stroke="#2e7d32" stroke-width="3"/>` },
+    { id: 'kroon', name: 'Kroon', x: 700, y: 330, svg: `<path d="M-32 20-28-20-12 0 0-26 12 0 28-20 32 20Z" ${S('#f6c343', '#a8780f')}/>` },
+  ].map((o, i) => ({ ...o, spots: SPOTS[i] })),
 };

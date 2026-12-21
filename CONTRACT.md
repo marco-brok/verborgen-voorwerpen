@@ -105,8 +105,8 @@ An object may list **alternative placements**. The engine picks one placement pe
   id: 'sleutel', name: 'Sleutel', svg: `…`,
   x: 812, y: 455, scale: 0.6, rotate: -20,          // spot 0 — the original placement, never change it
   spots: [                                          // OPTIONAL extra placements: spot 1, 2, …
-    { x: 120, y: 760, scale: 0.5, rotate: 35, since: '2026-12-22' },
-    { x: 1410, y: 300, scale: 0.55, rotate: 0, since: '2026-12-22' },
+    { x: 120, y: 760, scale: 0.5, rotate: 35, since: '2026-12-23' },
+    { x: 1410, y: 300, scale: 0.55, rotate: 0, since: '2026-12-23' },
   ],
 }
 ```
@@ -128,7 +128,7 @@ The daily puzzle is derived from the date and the scene data, so changing data w
 (and past) puzzles. Rule: **anything added to a scene that already exists carries `since: 'YYYY-MM-DD'`**
 (the first day it may appear in a daily puzzle): new objects, new spots. A **new scene** carries a
 top-level `since` (its first daily). Free play ignores `since`; the daily only uses data whose `since` is
-≤ that day. For this round, use `since: '2026-12-22'`. Never remove or reorder existing objects or
+≤ that day. For this round, use `since: '2026-12-23'`. Never remove or reorder existing objects or
 spots, and never change spot 0 of an existing object.
 
 ### Size and difficulty

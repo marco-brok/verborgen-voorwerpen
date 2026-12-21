@@ -746,7 +746,7 @@ add(`<circle cx="1236" cy="962" r="17" fill="${C.mustard}" stroke="${dk(C.mustar
 add(`<circle cx="1186" cy="992" r="7" fill="${C.red}" stroke="${dk(C.red)}" stroke-width="1.5"/><circle cx="1186" cy="992" r="3" fill="none" stroke="${dk(C.red)}" stroke-width="1"/>`);
 
 // ---------------------------------------------------------------- round 2 clutter
-// Added 2026-12-22 to give the new hiding spots somewhere to live. Appended at the END of the
+// Added 2026-12-23 to give the new hiding spots somewhere to live. Appended at the END of the
 // background and drawn WITHOUT the shared PRNG (R): every earlier R() call — and the foreground's
 // macramé leaves, which draw from the same stream — must come out exactly as before, so the round-1
 // picture does not shift by a pixel. Some pieces are also repeated in the foreground (see below) so
@@ -862,7 +862,7 @@ const OBJ = {
   dobbelsteen: `<g ${ST}><path d="M-18 -12L-8 -22H22L12 -12Z" fill="#f4f1ea" stroke="#6d6d6d" stroke-width="2.2"/><path d="M12 -12L22 -22V8L12 18Z" fill="#d9d5cc" stroke="#6d6d6d" stroke-width="2.2"/><rect x="-18" y="-12" width="30" height="30" rx="3" fill="#fff" stroke="#6d6d6d" stroke-width="2.2"/>${[[-11, -5], [5, -5], [-3, 3], [-11, 11], [5, 11]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#c0392b"/>`).join('')}<ellipse cx="2" cy="-17" rx="3.2" ry="1.8" fill="#c0392b"/><ellipse cx="15" cy="-6" rx="1.4" ry="2.4" fill="#c0392b"/><ellipse cx="19" cy="4" rx="1.4" ry="2.4" fill="#c0392b"/></g>`,
   theezakje: `<g ${ST}><path d="M0 -20Q8 -36 24 -36Q36 -36 38 -26" stroke="#8a8578" stroke-width="1.8" fill="none"/><rect x="-16" y="-20" width="32" height="42" rx="3" fill="#efe1c2" stroke="#a08458" stroke-width="2.5"/><path d="M-16 -12H16" stroke="#a08458" stroke-width="2"/><rect x="-12" y="-6" width="24" height="24" rx="2" fill="#8a5a2c" opacity=".35"/>${Array.from({ length: 10 }, (_, i) => `<circle cx="${-8 + (i % 4) * 5.5}" cy="${-1 + Math.floor(i / 4) * 6}" r="1.4" fill="#6e4620" opacity=".6"/>`).join('')}<rect x="-3" y="-22" width="6" height="4" fill="#c9ced2" stroke="#6d7880" stroke-width="1"/><rect x="30" y="-32" width="22" height="18" rx="2" fill="#5f8f4a" stroke="#35542a" stroke-width="2.2"/><path d="M35 -23h12" stroke="#fff" stroke-width="2"/></g>`,
   hartje: `<g ${ST}><path d="M0 24C-36 0 -32 -32 -12 -30C-5 -29 0 -23 0 -16C0 -23 5 -29 12 -30C32 -32 36 0 0 24Z" fill="#d4a062" stroke="#8a5a2c" stroke-width="2.5"/><path d="M0 16C-26 -2 -23 -24 -11 -23C-5 -22 0 -17 0 -11C0 -17 5 -22 11 -23C23 -24 26 -2 0 16Z" fill="#e0405a" stroke="#9a1f34" stroke-width="1.8"/><path d="M-16 -14a7 7 0 0 1 6 -4" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/></g>`,
-  // round 2 (since 2026-12-22)
+  // round 2 (since 2026-12-23)
   wasknijper: `<g ${ST}><path d="M-3 -38L-10.5 -36Q-9.5 -20 -6.5 -6L-6 36Q-3.5 38.5 -1 36L-.6 -6Q-1.2 -22 -3 -38Z" fill="#dcb07a" stroke="#8a6238" stroke-width="2.2"/><path d="M3 -38L10.5 -36Q9.5 -20 6.5 -6L6 36Q3.5 38.5 1 36L.6 -6Q1.2 -22 3 -38Z" fill="#e9c592" stroke="#8a6238" stroke-width="2.2"/><path d="M-1.2 15Q0 11 1.2 15V24Q0 27 -1.2 24Z" fill="#5a3a1c"/><path d="M-5.5 -30Q-5 -20 -4 -12M4 6V30M-4 8V28" stroke="#b58a52" stroke-width="1" opacity=".7"/><rect x="-10.5" y="-11" width="21" height="9" rx="3" fill="#c9ced2" stroke="#5f6a72" stroke-width="2"/><path d="M-6.5 -11v9M-2.5 -11v9M1.5 -11v9M5.5 -11v9" stroke="#7d878d" stroke-width="1.3"/><path d="M10 -7Q14 -10 11 -16" stroke="#5f6a72" stroke-width="1.8" fill="none"/></g>`,
   lieveheersbeestje: `<g ${ST}><path d="M-10 -3l-7 -4M-12 4l-8 0M-10 11l-6 5M10 -3l7 -4M12 4l8 0M10 11l6 5" stroke="#1d1d22" stroke-width="2.2"/><path d="M-3 -17Q-6 -23 -10 -24M3 -17Q6 -23 10 -24" stroke="#1d1d22" stroke-width="1.8" fill="none"/><circle cx="0" cy="-12" r="7" fill="#1d1d22"/><circle cx="-3.4" cy="-14.5" r="1.6" fill="#fff"/><circle cx="3.4" cy="-14.5" r="1.6" fill="#fff"/><ellipse cx="0" cy="3" rx="13.5" ry="14.5" fill="#d8312a" stroke="#6a1410" stroke-width="2.2"/><path d="M0 -11V17.5" stroke="#3a0e0a" stroke-width="1.8"/>${[[-6.5, -3, 3.2], [6.5, -3, 3.2], [-7.5, 7, 2.8], [7.5, 7, 2.8], [-3.5, 13, 2.2], [3.5, 13, 2.2]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#1d1d22"/>`).join('')}<path d="M-9 -5a11 11 0 0 1 5 -5" stroke="#fff" stroke-width="2.2" fill="none" opacity=".65"/></g>`,
   paddenstoel: `<g ${ST}><path d="M-8 2Q-9 16 -10.5 22Q0 26.5 10.5 22Q9 16 8 2Z" fill="#f3e6cc" stroke="#9a8060" stroke-width="2.2"/><path d="M-8.5 9Q0 12.5 8.5 9" stroke="#c9b48c" stroke-width="2.2" fill="none"/><path d="M-3 13Q-4 18 -5 21" stroke="#fff" stroke-width="2" opacity=".7"/><path d="M-24 2Q0 11 24 2Q0 -3 -24 2Z" fill="#e2c9a0" stroke="#8a6238" stroke-width="1.8"/><path d="M-16 4.5l-1 2.5M-9 6l-.5 3M-2 6.8V9.6M5 6.5l.5 3M12 5.4l1 2.6M18 3.8l1.2 2.4" stroke="#a8865a" stroke-width="1.2"/><path d="M-25 2Q-25 -24 0 -24Q25 -24 25 2Q0 -4 -25 2Z" fill="#b07a4a" stroke="#6e4620" stroke-width="2.5"/><path d="M-16 -11Q-11 -19 -2 -20" stroke="#dcaa7c" stroke-width="3" fill="none" opacity=".8"/><ellipse cx="8" cy="-13" rx="3" ry="1.8" fill="#c99668"/><ellipse cx="14" cy="-6" rx="2.2" ry="1.4" fill="#c99668"/><ellipse cx="-6" cy="-7" rx="2.4" ry="1.4" fill="#c99668"/></g>`,
@@ -872,8 +872,8 @@ const OBJ = {
 
 // Spot 0 (x/y/scale/rotate) is the round-1 placement and never changes. Round 2 adds harder spots —
 // smaller, colour-matched, inside crocks and tins (see the occluders in the foreground), among
-// look-alikes — each with `since`, so every daily puzzle before 2026-12-22 stays exactly what it was.
-const S2 = '2026-12-22';
+// look-alikes — each with `since`, so every daily puzzle before 2026-12-23 stays exactly what it was.
+const S2 = '2026-12-23';
 const sp = (x, y, scale, rotate) => ({ x, y, scale, rotate, since: S2 });
 
 const objects = [
@@ -893,7 +893,7 @@ const objects = [
   { id: 'theezakje', name: 'Theezakje', svg: OBJ.theezakje, x: 1112, y: 872, scale: 0.55, rotate: 14, spots: [sp(978, 306, 0.4, 0), sp(1086, 806, 0.4, 0)] },
   { id: 'munt', name: 'Munt', svg: OBJ.munt, x: 1280, y: 968, scale: 0.6, rotate: 0, spots: [sp(838, 311, 0.42, 0), sp(540, 381, 0.4, 0)] },
   { id: 'lepel', name: 'Lepel', svg: OBJ.lepel, x: 640, y: 980, scale: 0.6, rotate: -8, spots: [sp(1128, 524, 0.5, -60), sp(1180, 816, 0.42, -60)] },
-  // round 2 (since 2026-12-22): four new things to find
+  // round 2 (since 2026-12-23): four new things to find
   { id: 'wasknijper', name: 'Wasknijper', svg: OBJ.wasknijper, x: 488, y: 740, scale: 0.55, rotate: 6, since: S2, spots: [sp(1052, 488, 0.5, 70), sp(1062, 604, 0.5, 0)] },
   { id: 'lieveheersbeestje', name: 'Lieveheersbeestje', svg: OBJ.lieveheersbeestje, x: 820, y: 735, scale: 0.55, rotate: 20, since: S2, spots: [sp(203, 507, 0.45, -30), sp(1556, 784, 0.5, 15)] },
   { id: 'paddenstoel', name: 'Paddenstoel', svg: OBJ.paddenstoel, x: 82, y: 860, scale: 0.5, rotate: 0, since: S2, spots: [sp(1028, 540, 0.45, 0), sp(1522, 798, 0.45, -10)] },

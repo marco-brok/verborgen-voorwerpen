@@ -1303,7 +1303,7 @@ export default {
   title: 'De Kerstkamer',
   subtitle: 'Kerstavond, de boom staat te glinsteren…',
   thumbColor: '#a8232e',
-  since: '2026-12-22',
+  since: '2026-12-23',
   width: 1600,
   height: 1000,
   defs,

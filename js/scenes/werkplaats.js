@@ -873,7 +873,7 @@ const OBJ = {
     <path d="M24,-6 Q32,-10 42,-7 M-46,-3 L4,-2" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".85"/></g>`,
 };
 
-const S = '2026-12-22';
+const S = '2026-12-23';
 const sp = (x, y, scale, rotate) => ({ x, y, scale, rotate, since: S });
 const objects = [
   { id: 'sleutel', name: 'Sleutel', svg: OBJ.sleutel, x: 690, y: 150, scale: 0.34, rotate: 90, spots: [sp(300, 579, 0.3, -6), sp(556, 944, 0.3, 160)] },
@@ -1038,7 +1038,7 @@ export default {
   title: 'De Werkplaats',
   subtitle: 'Knutselen, schuren en een beetje zoeken',
   thumbColor: '#e0702b',
-  since: '2026-12-22',
+  since: '2026-12-23',
   width: 1600,
   height: 1000,
   defs,

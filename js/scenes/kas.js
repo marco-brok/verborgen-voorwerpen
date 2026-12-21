@@ -862,7 +862,7 @@ const OBJ = {
   ring: `<g ${ST}><path d="M-17 6a17 13 0 1 0 34 0a17 13 0 1 0 -34 0zM-11 6a11 8 0 1 0 22 0a11 8 0 1 0 -22 0z" fill-rule="evenodd" fill="#e3b53e" stroke="#8a6516" stroke-width="2.4"/><path d="M-8 -10L0 -20L8 -10L0 -2Z" fill="#6fc3e8" stroke="#2f6f9a" stroke-width="2"/><path d="M-3 -12L0 -16" stroke="#fff" stroke-width="2"/><path d="M-12 12a12 9 0 0 0 9 5" stroke="#fff3c4" stroke-width="2" fill="none"/></g>`,
   theekopje: `<g ${ST}><ellipse cx="0" cy="18" rx="34" ry="8" fill="#f8f2e6" stroke="#9a8a74" stroke-width="2.2"/><ellipse cx="0" cy="16" rx="22" ry="4" fill="none" stroke="#d98aa0" stroke-width="1.6"/><path d="M22 -6a10 9 0 1 1 0 16" stroke="#9a8a74" stroke-width="5" fill="none"/><path d="M22 -6a10 9 0 1 1 0 16" stroke="#f8f2e6" stroke-width="2.4" fill="none"/><path d="M-24 -12H24Q24 14 0 16Q-24 14 -24 -12Z" fill="#f8f2e6" stroke="#9a8a74" stroke-width="2.2"/><ellipse cx="0" cy="-12" rx="24" ry="5" fill="#b8742a" stroke="#9a8a74" stroke-width="2"/><path d="M-22 -4H22" stroke="#d6a845" stroke-width="2"/>${[-14, -2, 10].map((x) => `<circle cx="${x}" cy="4" r="3" fill="#e27aa3"/><circle cx="${x + 4}" cy="7" r="1.6" fill="#7aae5a"/>`).join('')}</g>`,
 };
-const SINCE = '2026-12-22';
+const SINCE = '2026-12-23';
 const sp = (x, y, scale, rotate) => ({ x, y, scale, rotate, since: SINCE });
 const objects = [
   { id: 'slak', name: 'Slak', x: 1376, y: 872, scale: 0.42, rotate: 0, spots: [sp(446, 860, 0.4, -12), sp(884, 470, 0.38, -80)] },
@@ -973,7 +973,7 @@ export default {
   title: 'De Kas',
   subtitle: 'Warm, groen en vol verstopte spulletjes',
   thumbColor: '#7fb069',
-  since: '2026-12-22',
+  since: '2026-12-23',
   width: 1600,
   height: 1000,
   defs,

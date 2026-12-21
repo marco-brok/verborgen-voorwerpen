@@ -1215,7 +1215,7 @@ const OBJ = {
 };
 
 // Spot 0 is the original placement; `spots` are the alternative placements (round 2).
-const S = '2026-12-22';
+const S = '2026-12-23';
 const sp = (x, y, scale, rotate) => ({ x, y, scale, rotate, since: S });
 const objects = [
   { id: 'wortel', name: 'Wortel', svg: OBJ.wortel, x: 796, y: 620, scale: 0.42, rotate: -22,
@@ -1392,7 +1392,7 @@ export default {
   title: 'De Markt',
   subtitle: 'Zaterdag op de markt',
   thumbColor: '#f2b632',
-  since: '2026-12-22',   // a new scene: its first daily puzzle
+  since: '2026-12-23',   // a new scene: its first daily puzzle
   width: 1600,
   height: 1000,
   defs,

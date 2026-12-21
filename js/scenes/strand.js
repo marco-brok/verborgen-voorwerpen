@@ -1122,7 +1122,7 @@ const OBJ = {
   </g>`,
 };
 
-// Round 2 (since 2026-12-22): four new things to find on the beach. Drawn around the origin
+// Round 2 (since 2026-12-23): four new things to find on the beach. Drawn around the origin
 // like the rest; none of them consumes the random stream.
 const OBJ2 = {
   // a washed-up moon jellyfish (oorkwal): see-through lilac bell with its four rings
@@ -1173,8 +1173,8 @@ const OBJ2 = {
 
 // Spot 0 is the round-1 placement and never changes. Round 2 adds harder spots (smaller, colour-
 // matched, tucked behind foreground or among look-alikes) and four new objects; all of it carries
-// `since` so the daily puzzles before 2026-12-22 stay exactly what they were.
-const S2 = '2026-12-22';
+// `since` so the daily puzzles before 2026-12-23 stay exactly what they were.
+const S2 = '2026-12-23';
 const sp = (x, y, scale, rotate) => ({ x, y, scale, rotate, since: S2 });
 const objects = [
   { id: 'vlinder', name: 'Vlinder', svg: OBJ.vlinder, x: 176, y: 352, scale: 0.42, rotate: -18,

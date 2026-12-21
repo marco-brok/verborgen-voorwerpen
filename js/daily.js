@@ -2,9 +2,34 @@
 //
 // There is no server: everything is derived from the DATE. The day key is the
 // calendar date in Europe/Amsterdam (not UTC — toISOString would flip the puzzle at
-// 01:00 or 02:00 Dutch time), and a seeded PRNG turns that key into a scene and its
-// eight targets. Two phones on the same day therefore play the same puzzle without
-// ever talking to each other, which is also what makes a shared result comparable.
+// 01:00 or 02:00 Dutch time), and a seeded PRNG turns that key into a scene, its
+// targets and (from round 2 on) where every object is hidden. Two phones on the same
+// day therefore play the same puzzle without ever talking to each other, which is
+// also what makes a shared result comparable.
+//
+// ==== THE STABILITY RULE (read this before touching any scene data) ====
+// A day's puzzle is a pure function of (date, the data that was ELIGIBLE on that date).
+// Data becomes eligible through `since: 'YYYY-MM-DD'` (CONTRACT.md "Round 2"):
+//   * a scene with top-level `since` joins the daily rotation on that day;
+//   * an object or spot with `since` can be a daily target / placement from that day;
+//   * anything WITHOUT `since` inherits its parent's (object → scene, spot → object).
+// So adding data never changes a day before its `since` — past and today's puzzles
+// stay exactly what players played. Three guards make that hold even when a `since`
+// is forgotten (fail CLOSED: forgotten data stays out of the daily, it never leaks
+// into the past):
+//   1. LAUNCH: the four launch scenes and their 16 objects each are frozen below. They
+//      are always eligible whatever their files say; anything ELSE in a launch
+//      scene without its own `since` (a new object, any spot) is never eligible.
+//   2. A non-launch scene without a valid top-level `since` is never in the daily.
+//   3. Scene rotation runs in ERAS: an era starts on each distinct scene `since`, and
+//      days before the first one use the launch algorithm unchanged. A scene added
+//      with since S therefore cannot move any day before S.
+// Rules per day (dailyRules): before ROUND2 (2026-12-23) — 8 targets, every object at
+// spot 0 (the round-1 puzzles, unchanged); from ROUND2 — 10 targets (Normaal) and a
+// seeded hiding spot per object. Objects not yet eligible are not drawn at all, so an
+// old day looks exactly as it did.
+// game.js reads every scene's `since` from the scene file itself (it loads them all
+// before computing the day), so js/scenes/index.js stays a plain list of ids.
 //
 // This module is pure logic plus localStorage bookkeeping (through the caller's
 // try/catch `store`); game.js owns all DOM.
@@ -112,6 +137,50 @@ function seededShuffle(arr, seedStr) {
   return r;
 }
 
+// ---- what is eligible on which day ----------------------------------------------------------
+export const ROUND2 = '2026-12-23';     // first day of the round-2 rules (10 targets, spots)
+const NEVER = '9999-12-31';             // effective `since` of data that must stay out of the daily
+const ALWAYS = '0000-01-01';            // effective `since` of launch content (also before the epoch, for ?day= tests)
+// Frozen launch content (see the stability rule at the top). Never edit.
+const LAUNCH = {
+  keuken: 'sleutel wekker vlinder eendje muis vingerhoed kaars schaar dobbelsteen potlood ring bril hartje theezakje munt lepel',
+  zolder: 'spin harmonica sleutel vlinder kompas kaars bril zakhorloge dobbelsteen muis tol veer schaar trompet teddybeer kroon',
+  strand: 'vlinder ijsje vis pet horloge zonnebril eendje fles anker slipper zeester krab zonnebrand munt sleutel telefoon',
+  studeerkamer: 'sleutel potlood zandloper dobbelsteen uil kompas ganzenveer zakhorloge vergrootglas schaar paard envelop bril vlinder munt muis',
+};
+const LAUNCH_OBJECTS = Object.fromEntries(Object.entries(LAUNCH).map(([k, v]) => [k, new Set(v.split(' '))]));
+export const isLaunchScene = (id) => Object.prototype.hasOwnProperty.call(LAUNCH, id);
+const later = (a, b) => (a > b ? a : b);
+const ownSince = (x) => (isValidKey(x?.since) ? x.since : null);
+
+// Effective `since` of a scene: launch scenes ALWAYS; others need a valid own `since`.
+// Accepts a scene object, a { id, since } stub or a bare id string.
+export function sceneSince(s) {
+  const id = typeof s === 'string' ? s : s?.id;
+  if (isLaunchScene(id)) return ALWAYS;
+  return (typeof s === 'object' && ownSince(s)) || NEVER;
+}
+export function objectSince(scene, o) {
+  const ss = sceneSince(scene);
+  if (isLaunchScene(scene.id)) return LAUNCH_OBJECTS[scene.id].has(o.id) ? ALWAYS : later(ownSince(o) || NEVER, ss);
+  return later(ownSince(o) || ss, ss);
+}
+// Spot k (1-based; spot 0 is the object's own x/y and is as old as the object).
+export function spotSince(scene, o, k) {
+  const os = objectSince(scene, o);
+  if (k === 0) return os;
+  const sp = o.spots?.[k - 1];
+  if (!sp) return NEVER;
+  return later(ownSince(sp) || (isLaunchScene(scene.id) ? NEVER : os), os);
+}
+
+// What a given day's daily uses.
+export function dailyRules(key) {
+  return key < ROUND2
+    ? { difficulty: 'makkelijk', targets: 8, spots: false }
+    : { difficulty: 'normaal', targets: 10, spots: true };
+}
+
 // ---- the puzzle --------------------------------------------------------------------------
 // Scenes rotate in cycles: every block of N days (N = number of scenes) plays each
 // scene once, in a seeded order per cycle — so a scene never comes back for N days
@@ -119,17 +188,41 @@ function seededShuffle(arr, seedStr) {
 // equal the old cycle's last. Swapping its first two fixes that without looking
 // further back (the swap never touches the LAST slot, which is what the next cycle
 // compares against), so it stays a pure function of the date.
-export function sceneFor(key, scenes) {
-  const N = scenes.length;
+//
+// `scenes`: ids or { id, since } (scene objects work too). Days before the first
+// non-launch `since` run the launch algorithm on the launch scenes — byte for byte
+// what puzzle #1 was generated with. From each `since` on a new ERA starts: cycles
+// count from the era's first day over the scenes eligible then, seeded per era, and
+// the era's first cycle avoids repeating the day before it.
+function launchSceneFor(key, ids) {
+  const N = ids.length;
   if (N === 0) return null;
-  if (N === 1) return scenes[0];
+  if (N === 1) return ids[0];
   const idx = daysBetween(EPOCH, key);
-  if (N === 2) return scenes[((idx % 2) + 2) % 2];
+  if (N === 2) return ids[((idx % 2) + 2) % 2];
   const c = Math.floor(idx / N);
-  const sorted = scenes.slice().sort();          // registry ORDER must not matter
+  const sorted = ids.slice().sort();          // registry ORDER must not matter
   const perm = seededShuffle(sorted, `vv-daily-cycle-${c}`);
   const prev = seededShuffle(sorted, `vv-daily-cycle-${c - 1}`);
   if (perm[0] === prev[N - 1]) [perm[0], perm[1]] = [perm[1], perm[0]];
+  return perm[idx - c * N];
+}
+
+export function sceneFor(key, scenes) {
+  const list = scenes.map((s) => ({ id: typeof s === 'string' ? s : s.id, since: sceneSince(s) }))
+    .filter((s, i, a) => s.since !== NEVER && a.findIndex((t) => t.id === s.id) === i);
+  const eraStart = list.filter((s) => s.since !== ALWAYS && s.since <= key).map((s) => s.since).sort().pop();
+  if (!eraStart) return launchSceneFor(key, list.filter((s) => s.since === ALWAYS).map((s) => s.id));
+  const sorted = list.filter((s) => s.since <= key).map((s) => s.id).sort();
+  const N = sorted.length;
+  const idx = daysBetween(eraStart, key);
+  if (N <= 2) return sorted[idx % N];
+  const c = Math.floor(idx / N);
+  const perm = seededShuffle(sorted, `vv-daily-era-${eraStart}-cycle-${c}`);
+  const prevLast = c === 0
+    ? sceneFor(addDays(eraStart, -1), scenes)   // the previous era's last day (bounded recursion)
+    : seededShuffle(sorted, `vv-daily-era-${eraStart}-cycle-${c - 1}`)[N - 1];
+  if (perm[0] === prevLast) [perm[0], perm[1]] = [perm[1], perm[0]];
   return perm[idx - c * N];
 }
 
@@ -139,8 +232,30 @@ export function targetsFor(key, objectIds, n) {
   return seededShuffle(objectIds.slice().sort(), `vv-daily-${key}`).slice(0, Math.min(n, objectIds.length));
 }
 
+// The whole day's puzzle for a loaded scene:
+//   objects — the objects drawn (only those eligible on `key`, in file order)
+//   targets — the ids to find
+//   spots   — { objectId: spotIndex } (0 = the object's own x/y)
+// Each object's spot is seeded by (day, object id) alone, so adding an object or a
+// later spot elsewhere never moves it.
+export function puzzleFor(key, scene) {
+  const rules = dailyRules(key);
+  const objects = scene.objects.filter((o) => objectSince(scene, o) <= key);
+  const targets = targetsFor(key, objects.map((o) => o.id), rules.targets);
+  const spots = {};
+  for (const o of objects) {
+    let k = 0;
+    if (rules.spots) {
+      const ok = [0, ...(o.spots || []).map((_, i) => i + 1)].filter((j) => spotSince(scene, o, j) <= key);
+      k = ok[Math.floor(mulberry32(hash(`vv-daily-spot-${key}-${o.id}`))() * ok.length)];
+    }
+    spots[o.id] = k;
+  }
+  return { ...rules, objects, targets, spots };
+}
+
 // ---- results & streak (storage goes through the caller's try/catch store) ---------
-// vv:daily:results = { 'YYYY-MM-DD': { time, stars, misses, hints, found, total, scene, title, n, streak } }
+// vv:daily:results = { 'YYYY-MM-DD': { time, stars, misses, hints, found, total, scene, title, n, streak, combo? } }
 // vv:daily:streak  = { lastDay, streak, best }
 export function createDaily(store) {
   const results = () => { const r = store.get('daily:results', {}); return r && typeof r === 'object' ? r : {}; };
@@ -200,7 +315,8 @@ export function shareText(r) {
     `Verborgen Voorwerpen · Dagpuzzel #${r.n}`,
     `${r.title} ${'⭐'.repeat(r.stars)} ${fmtClock(r.time)}`,
     `🔍 ${r.found}/${r.total} · ${plural(r.misses, 'misser', 'missers')} · ${plural(r.hints, 'hint', 'hints')}`,
+    r.combo >= 3 ? `⚡ combo ×${r.combo}` : null,
     `🔥 ${plural(r.streak, 'dag', 'dagen')} op rij`,
     shareUrl(),
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }
