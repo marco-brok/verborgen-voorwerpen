@@ -22,7 +22,11 @@ function mulberry32(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const R = mulberry32(20261221);
+// The stream is swappable: everything drawn in round 1 consumes the original seed in its original
+// order, and the round-2 additions at the bottom switch to their own seed, so adding them cannot
+// shift a single pebble of the existing picture.
+let rng = mulberry32(20261221);
+const R = () => rng();
 const r = (a, b) => a + R() * (b - a);
 const ri = (a, b) => Math.floor(r(a, b + 1));
 const pick = (arr) => arr[Math.floor(R() * arr.length)];
@@ -1118,23 +1122,102 @@ const OBJ = {
   </g>`,
 };
 
+// Round 2 (since 2026-12-22): four new things to find on the beach. Drawn around the origin
+// like the rest; none of them consumes the random stream.
+const OBJ2 = {
+  // a washed-up moon jellyfish (oorkwal): see-through lilac bell with its four rings
+  kwal: `<g>
+    <ellipse cx="3" cy="14" rx="40" ry="9" fill="#7a5a2e" opacity="0.16"/>
+    <path d="M-24 8 q-5 10 1 18 q6 8 0 17 M-10 10 q-4 12 2 20 q5 8 -1 17 M10 10 q4 12 -2 20 q-5 8 1 17 M24 8 q5 10 -1 18 q-6 8 0 17" fill="none" stroke="#a68bd0" stroke-width="3" stroke-linecap="round" opacity="0.9"/>
+    <path d="M-7 8 q-7 14 -1 28 q4 -5 7 1 q4 -6 7 -1 q5 -14 -1 -28 Z" fill="#eab3d3" stroke="#b56c98" stroke-width="1.6" opacity="0.9"/>
+    <path d="M-38 8 C-38 -30 38 -30 38 8 Q28 15 19 8 Q9.5 15 0 8 Q-9.5 15 -19 8 Q-28 15 -38 8 Z" fill="#dcd0f4" fill-opacity="0.88" stroke="#7f68b8" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M-20 -3 a5.5 5.5 0 1 1 9 4 M-6 -10 a5.5 5.5 0 1 1 9 3 M11 -6 a5.5 5.5 0 1 1 9 4 M-3 2 a5 5 0 1 1 8 3" fill="none" stroke="#c45f9e" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M-26 -8 Q-20 -18 -8 -21" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity="0.8"/>
+  </g>`,
+  // a diving mask with its snorkel
+  duikbril: `<g>
+    <path d="M-30 -6 Q-50 -4 -48 12 Q-34 30 -4 30 Q24 30 36 18" fill="none" stroke="#145a5d" stroke-width="7" stroke-linecap="round"/>
+    <path d="M-30 -6 Q-50 -4 -48 12 Q-34 30 -4 30 Q24 30 36 18" fill="none" stroke="#2aa3a6" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M-32 -20 Q0 -27 32 -20 Q38 -2 30 12 Q20 19 9 12 Q0 5 -9 12 Q-20 19 -30 12 Q-38 -2 -32 -20 Z" fill="#2aa3a6" stroke="#145a5d" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M-25 -14 Q0 -19 25 -14 Q30 -2 24 6 Q16 11 8 6 Q0 1 -8 6 Q-16 11 -24 6 Q-30 -2 -25 -14 Z" fill="url(#strand-glass)" stroke="#145a5d" stroke-width="1.8"/>
+    <path d="M-18 -10 L-8 2 M-10 -12 L-2 -2" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity="0.75"/>
+    <path d="M44 -50 L44 8 Q44 22 30 22" fill="none" stroke="#8d4b1a" stroke-width="9" stroke-linecap="round"/>
+    <path d="M44 -50 L44 8 Q44 22 30 22" fill="none" stroke="#f08a3c" stroke-width="5.4" stroke-linecap="round"/>
+    <rect x="38" y="-56" width="12" height="8" rx="3" fill="#ffcf3f" stroke="#8d4b1a" stroke-width="1.8"/>
+    <rect x="22" y="17" width="10" height="10" rx="3" fill="#2b3a33" stroke="#111" stroke-width="1.4"/>
+  </g>`,
+  // a slice of watermelon
+  watermeloen: `<g>
+    <path d="M-38 -6 A40 40 0 0 0 42 -6 Z" fill="#7a5a2e" opacity="0.18"/>
+    <path d="M-42 -12 A42 42 0 0 0 42 -12 Z" fill="#3f8f3a" stroke="#245a22" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M-36 -12 A36 36 0 0 0 36 -12 Z" fill="#c9eaa0"/>
+    <path d="M-32 -12 A32 32 0 0 0 32 -12 Z" fill="#f0535a"/>
+    <path d="M-42 -12 L42 -12" stroke="#b8323a" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M-26 -12 A26 26 0 0 0 -6 13" fill="none" stroke="#ff8a8e" stroke-width="3" opacity="0.6"/>
+    <g fill="#2a1a14"><ellipse cx="-16" cy="-2" rx="2" ry="3.2" transform="rotate(30 -16 -2)"/><ellipse cx="0" cy="3" rx="2" ry="3.2"/><ellipse cx="16" cy="-2" rx="2" ry="3.2" transform="rotate(-30 16 -2)"/><ellipse cx="-8" cy="11" rx="2" ry="3.2" transform="rotate(20 -8 11)"/><ellipse cx="9" cy="11" rx="2" ry="3.2" transform="rotate(-20 9 11)"/></g>
+  </g>`,
+  // a toy water pistol: orange body, see-through blue tank
+  waterpistool: `<g>
+    <ellipse cx="2" cy="40" rx="40" ry="6" fill="#7a5a2e" opacity="0.16"/>
+    <path d="M-28 2 L-12 2 L-4 34 Q-3 40 -9 40 L-21 40 Q-26 40 -27 35 Z" fill="#f2793a" stroke="#a5461a" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M-12 6 Q2 6 2 20 L-6 22" fill="none" stroke="#a5461a" stroke-width="3" stroke-linecap="round"/>
+    <rect x="-36" y="-12" width="72" height="18" rx="8" fill="#f2793a" stroke="#a5461a" stroke-width="2.6"/>
+    <rect x="34" y="-8" width="12" height="10" rx="3" fill="#ffcf3f" stroke="#a5461a" stroke-width="2"/>
+    <rect x="8" y="4" width="24" height="9" rx="4" fill="#ffcf3f" stroke="#a5461a" stroke-width="2"/>
+    <rect x="-26" y="-31" width="36" height="21" rx="6" fill="#8fd8f0" stroke="#2d7a9e" stroke-width="2.4" opacity="0.95"/>
+    <path d="M-24 -20 Q-16 -24 -8 -20 T8 -20 L8 -14 Q8 -12 4 -12 L-20 -12 Q-24 -12 -24 -16 Z" fill="#3fa7d6" opacity="0.8"/>
+    <path d="M-20 -27 h12" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity="0.8"/>
+    <path d="M-30 -5 h56" stroke="#ffb27a" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+  </g>`,
+};
+
+// Spot 0 is the round-1 placement and never changes. Round 2 adds harder spots (smaller, colour-
+// matched, tucked behind foreground or among look-alikes) and four new objects; all of it carries
+// `since` so the daily puzzles before 2026-12-22 stay exactly what they were.
+const S2 = '2026-12-22';
+const sp = (x, y, scale, rotate) => ({ x, y, scale, rotate, since: S2 });
 const objects = [
-  { id: 'vlinder', name: 'Vlinder', svg: OBJ.vlinder, x: 176, y: 352, scale: 0.42, rotate: -18 },
-  { id: 'ijsje', name: 'IJsje', svg: OBJ.ijsje, x: 704, y: 382, scale: 0.5, rotate: 8 },
-  { id: 'vis', name: 'Vis', svg: OBJ.vis, x: 1312, y: 468, scale: 0.5, rotate: -12 },
-  { id: 'pet', name: 'Pet', svg: OBJ.pet, x: 1430, y: 316, scale: 0.42, rotate: -6 },
-  { id: 'horloge', name: 'Horloge', svg: OBJ.horloge, x: 262, y: 780, scale: 0.55, rotate: 64 },
-  { id: 'zonnebril', name: 'Zonnebril', svg: OBJ.zonnebril, x: 548, y: 650, scale: 0.6, rotate: 14 },
-  { id: 'eendje', name: 'Eendje', svg: OBJ.eendje, x: 862, y: 548, scale: 0.42, rotate: 0 },
-  { id: 'fles', name: 'Fles', svg: OBJ.fles, x: 1000, y: 506, scale: 0.5, rotate: 74 },
-  { id: 'anker', name: 'Anker', svg: OBJ.anker, x: 1318, y: 672, scale: 0.62, rotate: -28 },
-  { id: 'slipper', name: 'Slipper', svg: OBJ.slipper, x: 70, y: 870, scale: 0.75, rotate: 58 },
-  { id: 'zeester', name: 'Zeester', svg: OBJ.zeester, x: 352, y: 936, scale: 0.62, rotate: 16 },
-  { id: 'krab', name: 'Krab', svg: OBJ.krab, x: 648, y: 820, scale: 0.6, rotate: -10 },
-  { id: 'zonnebrand', name: 'Zonnebrand', svg: OBJ.zonnebrand, x: 822, y: 884, scale: 0.62, rotate: -64 },
-  { id: 'munt', name: 'Munt', svg: OBJ.munt, x: 1080, y: 958, scale: 0.55, rotate: 12 },
-  { id: 'sleutel', name: 'Sleutel', svg: OBJ.sleutel, x: 1172, y: 770, scale: 0.55, rotate: 142 },
-  { id: 'telefoon', name: 'Telefoon', svg: OBJ.telefoon, x: 1390, y: 884, scale: 0.62, rotate: 62 },
+  { id: 'vlinder', name: 'Vlinder', svg: OBJ.vlinder, x: 176, y: 352, scale: 0.42, rotate: -18,
+    spots: [sp(470, 352, 0.26, -25), sp(80, 612, 0.28, 8)] },
+  { id: 'ijsje', name: 'IJsje', svg: OBJ.ijsje, x: 704, y: 382, scale: 0.5, rotate: 8,
+    spots: [sp(1226, 914, 0.36, 104), sp(192, 846, 0.34, -78)] },
+  { id: 'vis', name: 'Vis', svg: OBJ.vis, x: 1312, y: 468, scale: 0.5, rotate: -12,
+    spots: [sp(510, 792, 0.32, 172), sp(1072, 524, 0.3, 172)] },
+  { id: 'pet', name: 'Pet', svg: OBJ.pet, x: 1430, y: 316, scale: 0.42, rotate: -6,
+    spots: [sp(162, 655, 0.3, -20), sp(588, 820, 0.3, 8)] },
+  { id: 'horloge', name: 'Horloge', svg: OBJ.horloge, x: 262, y: 780, scale: 0.55, rotate: 64,
+    spots: [sp(790, 526, 0.26, 84), sp(1546, 644, 0.28, -80)] },
+  { id: 'zonnebril', name: 'Zonnebril', svg: OBJ.zonnebril, x: 548, y: 650, scale: 0.6, rotate: 14,
+    spots: [sp(96, 764, 0.3, -6), sp(964, 712, 0.26, 4)] },
+  { id: 'eendje', name: 'Eendje', svg: OBJ.eendje, x: 862, y: 548, scale: 0.42, rotate: 0,
+    spots: [sp(792, 578, 0.28, -10), sp(1494, 610, 0.3, 0)] },
+  { id: 'fles', name: 'Fles', svg: OBJ.fles, x: 1000, y: 506, scale: 0.5, rotate: 74,
+    spots: [sp(1296, 580, 0.3, 96), sp(338, 530, 0.3, -40)] },
+  { id: 'anker', name: 'Anker', svg: OBJ.anker, x: 1318, y: 672, scale: 0.62, rotate: -28,
+    spots: [sp(1212, 552, 0.34, 14), sp(1222, 812, 0.3, 60)] },
+  { id: 'slipper', name: 'Slipper', svg: OBJ.slipper, x: 70, y: 870, scale: 0.75, rotate: 58,
+    spots: [sp(1468, 880, 0.3, -30), sp(640, 556, 0.26, 70)] },
+  { id: 'zeester', name: 'Zeester', svg: OBJ.zeester, x: 352, y: 936, scale: 0.62, rotate: 16,
+    spots: [sp(735, 748, 0.26, 10), sp(472, 698, 0.3, 30)] },
+  { id: 'krab', name: 'Krab', svg: OBJ.krab, x: 648, y: 820, scale: 0.6, rotate: -10,
+    spots: [sp(1012, 830, 0.3, 15), sp(1134, 678, 0.3, -20)] },
+  { id: 'zonnebrand', name: 'Zonnebrand', svg: OBJ.zonnebrand, x: 822, y: 884, scale: 0.62, rotate: -64,
+    spots: [sp(1118, 975, 0.3, 80), sp(1004, 578, 0.28, 72)] },
+  { id: 'munt', name: 'Munt', svg: OBJ.munt, x: 1080, y: 958, scale: 0.55, rotate: 12,
+    spots: [sp(282, 872, 0.4, 0), sp(1252, 779, 0.38, 0)] },
+  { id: 'sleutel', name: 'Sleutel', svg: OBJ.sleutel, x: 1172, y: 770, scale: 0.55, rotate: 142,
+    spots: [sp(884, 866, 0.32, 30), sp(196, 958, 0.34, -20)] },
+  { id: 'telefoon', name: 'Telefoon', svg: OBJ.telefoon, x: 1390, y: 884, scale: 0.62, rotate: 62,
+    spots: [sp(336, 661, 0.28, -76), sp(1025, 705, 0.32, -10)] },
+  // round 2
+  { id: 'kwal', name: 'Kwal', svg: OBJ2.kwal, x: 1168, y: 542, scale: 0.36, rotate: 0, since: S2,
+    spots: [sp(818, 556, 0.34, -6), sp(1452, 604, 0.32, 10)] },
+  { id: 'duikbril', name: 'Duikbril', svg: OBJ2.duikbril, x: 934, y: 612, scale: 0.36, rotate: -12, since: S2,
+    spots: [sp(1400, 584, 0.3, 0), sp(1496, 781, 0.36, -16)] },
+  { id: 'watermeloen', name: 'Watermeloen', svg: OBJ2.watermeloen, x: 1062, y: 902, scale: 0.36, rotate: -10, since: S2,
+    spots: [sp(575, 775, 0.3, -20), sp(1232, 642, 0.28, 6)] },
+  { id: 'waterpistool', name: 'Waterpistool', svg: OBJ2.waterpistool, x: 860, y: 806, scale: 0.34, rotate: -15, since: S2,
+    spots: [sp(418, 630, 0.3, 20), sp(1420, 950, 0.3, 160)] },
 ];
 
 // ================================================================
@@ -1157,6 +1240,79 @@ F.push(seaweed(1306, 690, 0.9, -30));
 // framing: big marram tufts in the bottom-left and a gull feather/shell in front
 F.push(live('strand-sway strand-sway-2', tuft(14, 1000, 1.6, '#8aa553', true)), live('strand-sway strand-sway-4', tuft(60, 1004, 1.3, '#a9b96a', false)),
   live('strand-sway strand-sway-3', tuft(1590, 1004, 1.5, '#8aa553', true)));
+
+// ================================================================
+// ROUND 2 — look-alikes around the new hiding spots, and foreground that tucks them away.
+// Own seed (see `rng` at the top), drawn after everything else so nothing above moves. Nothing
+// here is animated and nothing here covers a round-1 spot.
+// ================================================================
+rng = mulberry32(20261222);
+
+// sea glass: little frosted green/brown/teal pebbles — decoys for the bottle
+function seaGlass(x, y, s) {
+  const [c, d] = pick([['#7fbf8f', '#3f7a52'], ['#a9d8c4', '#5c9a86'], ['#b58a4c', '#7a5a2e'], ['#6fae7d', '#2f6a44']]);
+  return `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(r(-60, 60))}) scale(${n(s)})">` +
+    `<path d="M-7 -2 L-3 -6 L6 -4 L8 2 L2 6 L-6 4 Z" fill="${c}" stroke="${d}" stroke-width="1.2" stroke-linejoin="round" opacity="0.9"/>` +
+    `<path d="M-3 -3 L3 -3" stroke="#fff" stroke-width="1.2" opacity="0.7"/></g>`;
+}
+// bottle caps (kroonkurken): small, round and gold — decoys for the coin, not coins
+function crownCap(x, y, s) {
+  const c = pick(['#d9b24a', '#c9c2b0', '#e0a23c', '#b8b8b4']);
+  let teeth = '';
+  for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; teeth += `${i ? 'L' : 'M'}${n(Math.cos(a) * 9)} ${n(Math.sin(a) * 9)} L${n(Math.cos(a + 0.31) * 7.4)} ${n(Math.sin(a + 0.31) * 7.4)} `; }
+  return `<g transform="translate(${n(x)} ${n(y)}) scale(${n(s)})">` + shadow(1.5, 2, 9, 7, 0.18) +
+    `<path d="${teeth}Z" fill="${c}" stroke="#7a6230" stroke-width="1.2" stroke-linejoin="round"/>` +
+    `<circle r="5" fill="none" stroke="#7a6230" stroke-width="0.9" opacity="0.6"/></g>`;
+}
+
+// sea glass along the tide line by the breakwater and on the dune path
+for (let i = 0; i < 9; i++) B.push(seaGlass(r(1255, 1345), r(566, 604), r(0.6, 0.85)));
+for (let i = 0; i < 6; i++) B.push(seaGlass(r(300, 380), r(512, 552), r(0.55, 0.75)));
+for (let i = 0; i < 5; i++) B.push(seaGlass(r(1030, 1110), r(512, 540), r(0.55, 0.75)));
+// bottle caps among the pebbles near the coin spots
+for (let i = 0; i < 6; i++) B.push(crownCap(r(240, 320), r(850, 900), r(0.6, 0.85)));
+for (let i = 0; i < 4; i++) B.push(crownCap(r(1215, 1290), r(790, 820), r(0.55, 0.75)));
+for (let i = 0; i < 4; i++) B.push(crownCap(r(1100, 1150), r(940, 990), r(0.7, 0.9)));
+// lilac shells near the jellyfish
+for (let i = 0; i < 7; i++) B.push(cockle(r(1125, 1180), r(530, 562), r(0.4, 0.55), r(-80, 80), '#e6dcf4', '#8f7cc0'));
+for (let i = 0; i < 5; i++) B.push(cockle(r(1415, 1475), r(588, 622), r(0.45, 0.6), r(-80, 80), '#e6dcf4', '#8f7cc0'));
+// red pebbles and shells round the swim ring (for the crab)
+for (let i = 0; i < 6; i++) B.push(scallop(r(1120, 1175), r(655, 705), r(0.4, 0.55), r(-50, 50), '#f2a08a', '#b9584a'));
+// dark mussels by the tent and the sunbather's towel (for the phone and the sunglasses)
+for (let i = 0; i < 6; i++) B.push(mussel(r(925, 1060), r(726, 750), r(0.45, 0.6), r(-90, 90)));
+for (let i = 0; i < 4; i++) B.push(mussel(r(330, 395), r(672, 700), r(0.5, 0.65), r(-90, 90)));
+// orange and yellow toy bits: a small orange mould by the teal bucket, a yellow tennis ball by
+// the rescue board, a lemon-yellow mould on the dotted towel's corner
+B.push(mould(440, 640, 0.5, '#f2793a', '#a5461a'), mould(892, 822, 0.5, '#2aa3a6', C.tealDark));
+B.push(`<g transform="translate(1520 622)">${shadow(1, 5, 7, 2, 0.2)}<circle r="6" fill="#e3ef4a" stroke="#9aa82a" stroke-width="1.4"/><path d="M-5 -3 Q0 1 5 -3 M-5 3 Q0 -1 5 3" fill="none" stroke="#fff" stroke-width="1.2"/></g>`);
+
+// --- foreground for the round-2 spots (each covers well under 40% of the object it hides) ---
+// a strand of seaweed and a tuft over the bottle on the tide line (spot 1)
+F.push(seaweed(1300, 590, 0.42, 14));
+// a dune tuft in front of the bottle by the sign post (spot 2)
+F.push(tuft(330, 548, 0.62, '#8aa553', false));
+// the beach bag's front, so the diving mask sits IN the bag (spot 2)
+F.push(`<g transform="translate(1508 816) rotate(8)"><path d="M-46 -20 L46 -20 L38 34 L-38 34 Z" fill="#f6efe3" stroke="#8b7f74" stroke-width="2.5"/><path d="M-46 -6 L46 -6 M-44 8 L44 8 M-42 22 L42 22" stroke="#2f6fa8" stroke-width="5"/></g>`);
+// the big deckchair's crossbar over the cap's brim (spot 1)
+F.push(`<path d="M131.1 662.2 L181.5 664.3" stroke="#b58a5c" stroke-width="4.2" stroke-linecap="round"/>`);
+// a teal deckchair's back leg in front of the slipper (spot 2)
+F.push(`<path d="M636.1 566 L633.6 547.4" stroke="#9a7148" stroke-width="3.1" stroke-linecap="round"/>`);
+// the tent's left door flap over the sunglasses (spot 2)
+F.push(`<path d="M935 724 Q946 668 990 656 L996 668 Q958 668 951 724 Z" fill="#2f6fa8" stroke="#1b3550" stroke-width="2"/>`);
+// the sunbather's towel corner folded over the phone (spot 1)
+F.push(`<path d="M350.7 671.2 L374.5 639.6 L346.8 643.5 Z" fill="#dbe8f3" stroke="#1b3550" stroke-width="2.2" stroke-linejoin="round"/><path d="M352 664 L368 643" stroke="#7fc7e8" stroke-width="2" opacity="0.7"/>`);
+// ripples over the jellyfish in the tide pool (spot 1)
+F.push(`<path d="M802 560 q7 -3 14 0 M818 566 q6 -3 12 0" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity="0.85"/>`);
+// a shell over the ice cream on the pink towel (spot 1), a pebble on the coin (spot 1), a razor
+// shell across the key (spot 2), pebbles on the anchor's fluke (spot 2)
+F.push(scallop(1238, 926, 0.42, -30, '#f6efe3', '#b8a68a'));
+F.push(`<ellipse cx="290" cy="879" rx="6.5" ry="4.5" fill="#9c958a" stroke="#6e665a" stroke-width="1"/><ellipse cx="288" cy="877.5" rx="2.2" ry="1.3" fill="#fff" opacity="0.35"/>`);
+F.push(razor(186, 952, 0.42, -55));
+F.push(`<ellipse cx="1230" cy="822" rx="5.5" ry="4" fill="#b9b1a4" stroke="#6e665a" stroke-width="1"/><ellipse cx="1214" cy="818" rx="4" ry="3" fill="#8a8a86" stroke="#6e665a" stroke-width="1"/>`);
+// the swim ring over the crab's claws (spot 2)
+F.push(swimRing(1110, 668, 0.75, C.coral, C.coralDark).replace(/<ellipse[^>]*opacity="0.15"\/>/, ''));
+// the yellow deckchair's leg across the sunscreen lying in its shade (spot 2)
+F.push(`<path d="M993.2 588 L1012.2 563.5" stroke="#9a7148" stroke-width="3.4" stroke-linecap="round"/>`);
 
 // ================================================================
 // AMBIENT ANIMATION — a breezy summer day. CSS only, transform/opacity only, every rule behind

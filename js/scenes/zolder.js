@@ -1071,26 +1071,180 @@ const OBJ = {
     <rect x="-52" y="11" width="104" height="5" fill="#aeb4ba"/>
     <circle cx="-48" cy="-8" r="2" fill="#7d848a"/><circle cx="48" cy="-8" r="2" fill="#7d848a"/>
     <path d="M-30,-8 q8,-4 16,0 t16,0 t16,0 t16,0" fill="none" stroke="#8d949a" stroke-width="1.2"/></g>`,
+  // ---- round 2 (since 2026-12-22)
+  // magnifying glass: brass rim, pale lens, turned wooden handle
+  vergrootglas: `<g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M12,12 L48,48" stroke="#4f3220" stroke-width="14"/>
+    <path d="M12,12 L48,48" stroke="#8a5a36" stroke-width="9"/>
+    <path d="M24,24 L44,44" stroke="#a8774c" stroke-width="3"/>
+    <path d="M8,8 L20,20" stroke="#7a5a1e" stroke-width="15"/><path d="M8,8 L20,20" stroke="#d8b154" stroke-width="10"/>
+    <circle cx="-14" cy="-14" r="31" fill="#d9ecee" fill-opacity=".55" stroke="#7a5a1e" stroke-width="10"/>
+    <circle cx="-14" cy="-14" r="31" fill="none" stroke="#d4a640" stroke-width="6"/>
+    <path d="M-34,-20 A21,21 0 0 1 -20,-35" fill="none" stroke="#fff" stroke-width="4" opacity=".8"/>
+    <path d="M-2,2 A20,20 0 0 0 6,-8" fill="none" stroke="#fff" stroke-width="2.5" opacity=".5"/></g>`,
+  // horseshoe (open end down), iron with a touch of rust and its nail holes
+  hoefijzer: `<g stroke-linejoin="round">
+    <path d="M-44,40 L-44,-2 A44,44 0 0 1 44,-2 L44,40 L26,40 L26,0 A26,26 0 0 0 -26,0 L-26,40 Z" fill="#857d76" stroke="#3f3a36" stroke-width="3"/>
+    <path d="M-44,40 L-26,40 L-26,32 L-44,32 Z M44,40 L26,40 L26,32 L44,32 Z" fill="#6b635d" stroke="#3f3a36" stroke-width="2.5"/>
+    <path d="M-38,-4 A38,38 0 0 1 -14,-36" fill="none" stroke="#b4aca4" stroke-width="3" stroke-linecap="round"/>
+    <g fill="#2e2a27">${[-150, -125, -100, -80, -55, -30].map((a) => { const r = (a * Math.PI) / 180; return `<rect x="${f(Math.cos(r) * 35 - 2.5)}" y="${f(Math.sin(r) * 35 - 4)}" width="5" height="8" rx="1" transform="rotate(${a + 90} ${f(Math.cos(r) * 35)} ${f(Math.sin(r) * 35)})"/>`; }).join('')}
+      <rect x="-37.5" y="10" width="5" height="8" rx="1"/><rect x="32.5" y="10" width="5" height="8" rx="1"/></g>
+    <path d="M30,-24 q6,4 4,12 M-40,22 q4,2 2,8" fill="none" stroke="#a5643c" stroke-width="3" opacity=".6"/></g>`,
+  // hourglass: two turned wooden plates, three posts, sand mostly run through
+  zandloper: `<g stroke-linejoin="round">
+    <path d="M-20,-44 C-20,-16 -4,-8 -3,0 C-4,8 -20,16 -20,44 L20,44 C20,16 4,8 3,0 C4,-8 20,-16 20,-44 Z" fill="#e6f1ef" fill-opacity=".7" stroke="#8a9a98" stroke-width="2"/>
+    <path d="M-12,-26 C-8,-14 -3,-6 0,-2 C3,-6 8,-14 12,-26 Z" fill="#dcb064" stroke="#a7802b" stroke-width="1.5"/>
+    <path d="M0,-2 L0,30" stroke="#dcb064" stroke-width="2"/>
+    <path d="M-18,44 C-16,30 -6,24 0,24 C6,24 16,30 18,44 Z" fill="#dcb064" stroke="#a7802b" stroke-width="1.5"/>
+    <path d="M-12,-36 C-12,-28 -9,-22 -7,-18" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+    <rect x="-29" y="-46" width="6" height="92" fill="#8a5a36" stroke="#4f3220" stroke-width="2"/>
+    <rect x="23" y="-46" width="6" height="92" fill="#8a5a36" stroke="#4f3220" stroke-width="2"/>
+    <rect x="-34" y="-56" width="68" height="11" rx="3" fill="#946a45" stroke="#4f3220" stroke-width="2.5"/>
+    <rect x="-34" y="45" width="68" height="11" rx="3" fill="#946a45" stroke="#4f3220" stroke-width="2.5"/>
+    <path d="M-30,-51 L30,-51 M-30,50 L30,50" stroke="#b48a5c" stroke-width="2"/></g>`,
+  // an old camera: leatherette body, chrome top plate, big lens
+  fototoestel: `<g stroke-linejoin="round">
+    <path d="M-46,-24 C-52,-62 52,-62 46,-24" fill="none" stroke="#2a2522" stroke-width="5"/>
+    <path d="M-46,-24 C-52,-62 52,-62 46,-24" fill="none" stroke="#5a4636" stroke-width="2.5"/>
+    <rect x="-36" y="-44" width="24" height="14" rx="2" fill="#b9bfc4" stroke="#4f555b" stroke-width="2.5"/>
+    <rect x="-30" y="-41" width="12" height="7" rx="1" fill="#3e5a66"/>
+    <rect x="22" y="-40" width="12" height="8" rx="2" fill="#8a9096" stroke="#4f555b" stroke-width="2"/>
+    <rect x="-50" y="-32" width="100" height="12" rx="4" fill="#c5cacf" stroke="#4f555b" stroke-width="2.5"/>
+    <rect x="-50" y="-22" width="100" height="50" rx="6" fill="#3a3430" stroke="#1e1a17" stroke-width="2.5"/>
+    <path d="M-44,-12 L-30,-12 M-44,-2 L-30,-2 M-44,8 L-30,8 M-44,18 L-30,18 M30,-12 L44,-12 M30,-2 L44,-2 M30,8 L44,8 M30,18 L44,18" stroke="#2a2522" stroke-width="2"/>
+    <circle cx="0" cy="3" r="24" fill="#c5cacf" stroke="#4f555b" stroke-width="2.5"/>
+    <circle cx="0" cy="3" r="17" fill="#2b3338" stroke="#4f555b" stroke-width="2"/>
+    <circle cx="0" cy="3" r="9" fill="#4a6470"/>
+    <path d="M-10,-6 A13,13 0 0 1 2,-11" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+    <circle cx="38" cy="-12" r="3" fill="#c9a043" stroke="#7a5a1e" stroke-width="1"/></g>`,
 };
 
+// Round 2 (2026-12-22): every object got extra hiding places (`spots`) and four new objects joined.
+// Spot 0 of the original sixteen is untouched (it keeps the old daily puzzles stable); everything added
+// carries `since`, so the daily only starts using it from that day on.
+const R2 = '2026-12-22';
+const sp = (x, y, scale, rotate) => ({ x, y, scale, rotate, since: R2 });
 const objects = [
-  { id: 'spin', name: 'Spin', svg: OBJ.spin, x: 300, y: 392, scale: 0.55, rotate: 0 },
-  { id: 'harmonica', name: 'Mondharmonica', svg: OBJ.harmonica, x: 640, y: 151, scale: 0.42, rotate: -4 },
-  { id: 'sleutel', name: 'Sleutel', svg: OBJ.sleutel, x: 598, y: 401, scale: 0.42, rotate: -6 },
-  { id: 'vlinder', name: 'Vlinder', svg: OBJ.vlinder, x: 1430, y: 236, scale: 0.55, rotate: 24 },
-  { id: 'kompas', name: 'Kompas', svg: OBJ.kompas, x: 1548, y: 590, scale: 0.5, rotate: 0 },
-  { id: 'kaars', name: 'Kaars', svg: OBJ.kaars, x: 200, y: 540, scale: 0.5, rotate: 0 },
-  { id: 'bril', name: 'Bril', svg: OBJ.bril, x: 676, y: 738, scale: 0.46, rotate: -8 },
-  { id: 'zakhorloge', name: 'Zakhorloge', svg: OBJ.zakhorloge, x: 793, y: 374, scale: 0.4, rotate: -8 },
-  { id: 'dobbelsteen', name: 'Dobbelsteen', svg: OBJ.dobbelsteen, x: 150, y: 944, scale: 0.6, rotate: 0 },
-  { id: 'muis', name: 'Muis', svg: OBJ.muis, x: 252, y: 900, scale: 0.55, rotate: 0 },
-  { id: 'tol', name: 'Tol', svg: OBJ.tol, x: 812, y: 900, scale: 0.55, rotate: -12 },
-  { id: 'veer', name: 'Veer', svg: OBJ.veer, x: 842, y: 622, scale: 0.55, rotate: 38 },
-  { id: 'schaar', name: 'Schaar', svg: OBJ.schaar, x: 906, y: 712, scale: 0.56, rotate: 14 },
-  { id: 'trompet', name: 'Trompet', svg: OBJ.trompet, x: 1166, y: 612, scale: 0.55, rotate: -58 },
-  { id: 'teddybeer', name: 'Teddybeer', svg: OBJ.teddybeer, x: 298, y: 668, scale: 0.55, rotate: -6 },
-  { id: 'kroon', name: 'Kroon', svg: OBJ.kroon, x: 1440, y: 846, scale: 0.46, rotate: 8 },
+  { id: 'spin', name: 'Spin', svg: OBJ.spin, x: 300, y: 392, scale: 0.55, rotate: 0,
+    spots: [sp(60, 247, 0.4, 0), sp(1240, 262, 0.38, 0)] },
+  { id: 'harmonica', name: 'Mondharmonica', svg: OBJ.harmonica, x: 640, y: 151, scale: 0.42, rotate: -4,
+    spots: [sp(198, 922, 0.32, 4), sp(1500, 867, 0.3, -8)] },
+  { id: 'sleutel', name: 'Sleutel', svg: OBJ.sleutel, x: 598, y: 401, scale: 0.42, rotate: -6,
+    spots: [sp(650, 519, 0.34, 0), sp(1086, 154, 0.34, 3)] },
+  { id: 'vlinder', name: 'Vlinder', svg: OBJ.vlinder, x: 1430, y: 236, scale: 0.55, rotate: 24,
+    spots: [sp(372, 792, 0.4, -25), sp(1262, 604, 0.36, 15)] },
+  { id: 'kompas', name: 'Kompas', svg: OBJ.kompas, x: 1548, y: 590, scale: 0.5, rotate: 0,
+    spots: [sp(446, 812, 0.32, 10), sp(1198, 955, 0.3, 0)] },
+  { id: 'kaars', name: 'Kaars', svg: OBJ.kaars, x: 200, y: 540, scale: 0.5, rotate: 0,
+    spots: [sp(538, 348, 0.36, 0), sp(1488, 530, 0.34, 0)] },
+  { id: 'bril', name: 'Bril', svg: OBJ.bril, x: 676, y: 738, scale: 0.46, rotate: -8,
+    spots: [sp(560, 690, 0.34, 4), sp(347, 617, 0.3, -12)] },
+  { id: 'zakhorloge', name: 'Zakhorloge', svg: OBJ.zakhorloge, x: 793, y: 374, scale: 0.4, rotate: -8,
+    spots: [sp(1246, 924, 0.3, 6), sp(565, 578, 0.28, 0)] },
+  { id: 'dobbelsteen', name: 'Dobbelsteen', svg: OBJ.dobbelsteen, x: 150, y: 944, scale: 0.6, rotate: 0,
+    spots: [sp(1580, 948, 0.4, 0), sp(60, 836, 0.36, 0)] },
+  { id: 'muis', name: 'Muis', svg: OBJ.muis, x: 252, y: 900, scale: 0.55, rotate: 0,
+    spots: [sp(1090, 846, 0.38, 0), sp(226, 471, 0.32, 0)] },
+  { id: 'tol', name: 'Tol', svg: OBJ.tol, x: 812, y: 900, scale: 0.55, rotate: -12,
+    spots: [sp(1350, 856, 0.34, 0), sp(252, 975, 0.38, 75)] },
+  { id: 'veer', name: 'Veer', svg: OBJ.veer, x: 842, y: 622, scale: 0.55, rotate: 38,
+    spots: [sp(578, 760, 0.36, 30), sp(505, 800, 0.3, 70)] },
+  { id: 'schaar', name: 'Schaar', svg: OBJ.schaar, x: 906, y: 712, scale: 0.56, rotate: 14,
+    spots: [sp(608, 640, 0.32, 0), sp(318, 832, 0.3, -10)] },
+  { id: 'trompet', name: 'Trompet', svg: OBJ.trompet, x: 1166, y: 612, scale: 0.55, rotate: -58,
+    spots: [sp(112, 482, 0.4, -70), sp(1180, 146, 0.32, 0)] },
+  { id: 'teddybeer', name: 'Teddybeer', svg: OBJ.teddybeer, x: 298, y: 668, scale: 0.55, rotate: -6,
+    spots: [sp(465, 140, 0.36, 0), sp(497, 650, 0.34, 4)] },
+  { id: 'kroon', name: 'Kroon', svg: OBJ.kroon, x: 1440, y: 846, scale: 0.46, rotate: 8,
+    spots: [sp(572, 826, 0.3, -8), sp(640, 458, 0.3, 0)] },
+  // ---- new in round 2: the whole object (spot 0 included) carries `since`
+  { id: 'vergrootglas', name: 'Vergrootglas', svg: OBJ.vergrootglas, x: 702, y: 386, scale: 0.32, rotate: -18, since: R2,
+    spots: [sp(1040, 930, 0.34, -20), sp(392, 982, 0.28, 30)] },
+  { id: 'hoefijzer', name: 'Hoefijzer', svg: OBJ.hoefijzer, x: 800, y: 66, scale: 0.34, rotate: 0, since: R2,
+    spots: [sp(652, 886, 0.34, -80), sp(1050, 700, 0.3, 0)] },
+  { id: 'zandloper', name: 'Zandloper', svg: OBJ.zandloper, x: 832, y: 372, scale: 0.3, rotate: 0, since: R2,
+    spots: [sp(690, 573, 0.28, 0), sp(960, 145, 0.26, 0)] },
+  { id: 'fototoestel', name: 'Fototoestel', svg: OBJ.fototoestel, x: 336, y: 582, scale: 0.34, rotate: 0, since: R2,
+    spots: [sp(600, 968, 0.32, -8)] },
 ];
+
+
+// ---------------------------------------------------------------- round 2 (2026-12-22): extra clutter
+// Decoys and occluders added for the extra hiding spots. None of this calls rand(): the scene's seeded
+// sequence (book widths, dust motes…) stays exactly as before, so everything drawn earlier is unchanged.
+
+// a wooden spool of thread — the same waisted silhouette as the hourglass
+function spool(cx, yb, h, col) {
+  const w = h * 0.62;
+  return rect(cx - w / 2, yb - h * 0.16, w, h * 0.16, '#a8774c', '#4f3220', 1.4) + rect(cx - w * 0.36, yb - h * 0.86, w * 0.72, h * 0.7, col, dk(col), 1.4) +
+    line(cx - w * 0.36, yb - h * 0.6, cx + w * 0.36, yb - h * 0.55, shade(col, 0.3), 1) + line(cx - w * 0.36, yb - h * 0.4, cx + w * 0.36, yb - h * 0.35, shade(col, 0.3), 1) +
+    rect(cx - w / 2, yb - h, w, h * 0.16, '#a8774c', '#4f3220', 1.4);
+}
+// a red horseshoe magnet with silver poles — a U next to the real horseshoe's U
+function magnet(cx, cy, rot, sc = 1) {
+  const k = path('M-16,16 L-16,0 A16,16 0 0 1 16,0 L16,16 L8,16 L8,0 A8,8 0 0 0 -8,0 L-8,16 Z', '#b9584a', '#6e2e28', 1.6) +
+    rect(-16, 16, 8, 6, '#c7c9cc', '#6b6458', 1.2) + rect(8, 16, 8, 6, '#c7c9cc', '#6b6458', 1.2);
+  return g(`translate(${cx} ${cy}) rotate(${rot}) scale(${sc})`, k);
+}
+// a hand mirror lying face down: a rose enamel back on a brass handle — round-with-a-handle, like the
+// magnifying glass, but plainly not one (no glass, no rim)
+function handMirror(cx, cy, rot) {
+  const k = path('M12,12 L30,30', 'none', '#6e4f16', 8, 'stroke-linecap="round"') + path('M12,12 L30,30', 'none', C.brass, 4.5, 'stroke-linecap="round"') +
+    ell(-4, -4, 21, 17, C.rose, C.roseD, 2.2, 'transform="rotate(45 -4 -4)"') + ell(-4, -4, 14, 10.5, 'none', C.roseL, 1.6, 'transform="rotate(45 -4 -4)"') +
+    circ(-4, -4, 3.2, C.roseL, C.roseD, 1) + [0, 72, 144, 216, 288].map((a) => circ(-4 + Math.cos((a * Math.PI) / 180) * 6, -4 + Math.sin((a * Math.PI) / 180) * 6, 2, C.cream, null, 0)).join('');
+  return g(`translate(${cx} ${cy}) rotate(${rot})`, k);
+}
+// a small black tin box (cigar/film tin) — dark and boxy like the camera
+function tin(x, yb, w, h, col) {
+  return box(x, yb, w, h, 0.03, col, { sw: 1.6 }) + rect(x + 3, yb - h + 3, w - 6, 3, shade(col, 0.35), null, 0) + rect(x + w * 0.3, yb - h * 0.55, w * 0.4, h * 0.3, '#c9a043', '#7a5a1e', 1);
+}
+
+function round2Back() {
+  let s = '';
+  // the nail the horseshoe hangs from on the king post
+  s += circ(800, 58, 2.4, '#2e1d12') + circ(799.4, 57.4, 0.8, '#8d6342');
+  // spools on the bookcase shelves, between the books (hourglass decoys)
+  s += spool(700, 466, 22, C.rose) + spool(532, 648, 20, C.teal) + spool(694, 526, 18, C.ochreL);
+  // more spools tumbling out of the sewing basket
+  s += g('rotate(80 968 784)', spool(968, 784, 20, C.roseL));
+  // a horseshoe magnet among the old shoes, a hand mirror by the duck, a tin by the train
+  s += magnet(632, 930, -30, 0.8);
+  s += handMirror(1150, 968, 150);
+  s += tin(626, 997, 28, 15, '#3a3430');
+  return s;
+}
+
+// Foreground pieces that tuck some of the new spots partly out of sight.
+function round2Front() {
+  let s = '';
+  // two old books lying on the tie beam (the teddy can sit behind them)
+  s += bookFlat(436, 161, 58, 8, '#6a5a7a') + bookFlat(441, 153, 50, 5, '#4f6a4a');
+  // the front flap of the open box of paper rolls, redrawn on top so a trumpet can sit down inside it
+  s += poly([[64, 490], [182, 490], [185.5, 512.8], [60.5, 512.8]], shade(C.card[4], 0.08), dk(C.card[4]), 2);
+  // a knitted scarf hanging from the coat hanger, a leaning book on two bookcase shelves
+  s += path('M326,553 C318,570 314,600 312,630 L322,631 C324,602 328,574 334,556 Z', C.ochreL, '#8a6416', 1.8) +
+    path('M317,575 l11,1 M315,592 l11,1 M314,609 l10,1', 'none', '#b8862e', 2) + path('M312,630 l-1,7 M316,631 l0,7 M320,631 l1,7', 'none', '#8a6416', 1.6);
+  s += book(666, 526, 10, 46, '#8b3f36', -12) + book(648, 466, 10, 44, '#4f6a4a', -10);
+  // a lace handkerchief slipping over the trunk's rim
+  s += path('M352,806 Q376,796 398,801 L393,842 Q380,852 372,853 Q362,849 356,840 Z', '#e9dcc0', '#a8916c', 1.6) +
+    path('M356,840 q4,6 8,2 q4,6 8,2 q4,6 8,2 q4,5 8,0 q4,4 6,-2', 'none', '#b8ab90', 1.2) + circ(375, 822, 5, 'none', '#d8ccb4', 1.2);
+  // a sprig of fir and berries tucked into the wreath
+  for (const [ex, ey, a] of [[1270, 618, 20], [1282, 612, -30], [1290, 620, 60], [1276, 626, -70]]) s += ell(ex, ey, 9, 3.4, '#46613f', null, 0, `transform="rotate(${a} ${ex} ${ey})"`);
+  s += circ(1280, 619, 3.4, '#b9584a', '#7a3328', 1) + circ(1286, 624, 3, '#b9584a', '#7a3328', 1);
+  // a second drumstick lying across the drum
+  s += line(1170, 968, 1222, 944, C.woodL, 4) + circ(1222, 944, 4, C.cream, '#a8916c', 1);
+  // a ribbon bow on the hatbox lid
+  s += path('M1494,550 q-14,-10 -16,2 q4,9 16,-2 q12,-11 16,1 q-4,9 -16,-1 l-5,11 M1494,550 l6,10', C.rose, C.roseD, 1.6) + circ(1494, 550, 3, C.roseD);
+  // the straw hat's teal ribbon tails hanging down over the trunk's edge
+  s += path('M571,786 q6,14 -2,26 q-6,12 2,26 l-6,3 q-8,-14 -2,-28 q6,-12 0,-25 Z', C.teal, C.tealD, 1.6);
+  // a woollen sock hung over the beam's edge on the right
+  s += path('M1060,156 L1072,156 L1072,186 Q1078,192 1086,192 L1086,200 Q1066,202 1060,188 Z', '#9a8a74', '#5e5040', 1.8) + line(1060, 166, 1072, 166, C.roseD, 3) + line(1060, 174, 1072, 174, C.roseD, 3);
+  // the twine round the newspaper stack, knotted on top
+  s += path('M1050,937 L1050,994', 'none', '#8a6a4a', 2.2) + path('M1050,937 q-12,-10 -5,-15 q9,2 5,15 q12,-12 16,-6 q-4,9 -16,6 M1050,937 l-8,10 M1050,937 l9,9', 'none', '#8a6a4a', 2);
+  // a second string of pearls slipping off the clothes in the trunk
+  for (let k = 0; k < 9; k++) s += circ(424 + k * 6.2, 800 + Math.sin(k / 2.6) * 11 + k * 1.2, 3, '#f6f0e2', '#b8ab90', 1);
+  return s;
+}
 
 // ---------------------------------------------------------------- assemble
 function buildBackground() {
@@ -1167,13 +1321,16 @@ function buildBackground() {
   s += cyl(1250, 992, 34, 32, C.tealL, { ry: 9, stripes: C.cream }) + cyl(1246, 958, 26, 24, C.roseL, { ry: 7 });
   s += xmasBack();
   s += cube(1560, 1000, 40, C.teal, 'star');
+  s += round2Back();
   return `<g>${s}</g>`;
 }
 
 // ---------------------------------------------------------------- ambient animation helpers
-// Keep-out boxes around every hidden object, derived from objects[] (each is drawn within roughly ±60
-// units of its origin; 72 covers rotation). Used to keep the drifting dust clear of them.
-const KEEP_OUT = objects.map((o) => { const h = 72 * (o.scale || 1); return [o.x - h, o.y - h, o.x + h, o.y + h]; });
+// Keep-out boxes around every hidden object at EVERY one of its spots, derived from objects[] (each is
+// drawn within roughly ±60 units of its origin; 72 covers rotation). Used to keep the drifting dust clear
+// of them: since round 2 added spots in and beside the beam (sill, bookcase top, newspapers, shoes) more
+// mote cells split or stay still than before — the motes themselves are drawn exactly as they were.
+const KEEP_OUT = objects.flatMap((o) => [o, ...(o.spots || [])].map((p) => { const h = 72 * (p.scale ?? o.scale ?? 1); return [p.x - h, p.y - h, p.x + h, p.y + h]; }));
 const DRIFT = 12; // the largest offset any mote keyframe reaches (see zolder-mote-* in `style`)
 const hitsObject = (b) => KEEP_OUT.some((k) => b[0] < k[2] && b[2] > k[0] && b[1] < k[3] && b[3] > k[1]);
 
@@ -1231,13 +1388,14 @@ function glintGroups() {
 
 // The light "breathes": a bloom on the window pane and two soft bands further down the beam brighten
 // and dim in turn, as if thin clouds pass the sun. Each piece is cut to a stretch of the beam where no
-// hidden object sits (the pane above the pocket watch; y 400–580; y 760–856), and all are invisible in
-// the still image (opacity 0) — only the animation fades them in.
+// hidden object sits at ANY of its spots (the pane above the pocket watch; y 408–580, which starts just
+// under the magnifying glass on the bookcase; y 760–856), and all are invisible in the still image
+// (opacity 0) — only the animation fades them in.
 function beamBreath() {
   const L = (y) => 738 + ((650 - 738) * (y - 268)) / 732, R = (y) => 866 + ((1090 - 866) * (y - 326)) / 674;
   const slice = (y0, y1) => poly([[L(y0), y0], [R(y0), y0], [R(y1), y1], [L(y1), y1]], 'url(#zolder-breath)');
   let s = anim('zolder-breath zolder-breath-0', path('M746.4,345 A70,70 0 1 1 853.6,345 Z', '#fff6d6', null, 0, 'opacity=".3"'), 'opacity="0"');
-  s += anim('zolder-breath zolder-breath-1', slice(400, 580), 'opacity="0"');
+  s += anim('zolder-breath zolder-breath-1', slice(408, 580), 'opacity="0"');
   s += anim('zolder-breath zolder-breath-2', slice(760, 856), 'opacity="0"');
   return s;
 }
@@ -1260,6 +1418,7 @@ function buildForeground() {
   // a thread of web over the spider, a second web in the top-right corner over the butterfly
   s += cobweb(1600, 120, 230, 90, 180, 0.32);
   // fir garland draped along the nearest left rafter, string lights on the right one
+  s += round2Front();
   s += garland([0, 250], [300, -10], 24, 26);
   // Its bulbs twinkle too, but in two separate runs either side of the butterfly: each animated group's
   // box must stay clear of every hidden object, so bulb 6 (just above the butterfly) never lights up.

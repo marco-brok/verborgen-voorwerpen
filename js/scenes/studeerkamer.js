@@ -187,6 +187,8 @@ const defs = `
   <rect x="0" y="3" width="28" height="1" fill="#d8b24a" opacity=".7"/><rect x="3" y="0" width="1" height="28" fill="#d8b24a" opacity=".7"/>
 </pattern>
 <clipPath id="${ID}-win"><path d="M445,590 V180 A100,100 0 0 1 645,180 V590 Z"/></clipPath>
+<clipPath id="${ID}-framebar"><rect x="764" y="112" width="26" height="256"/></clipPath>
+<clipPath id="${ID}-satchel"><rect x="780" y="880" width="112" height="120"/></clipPath>
 <clipPath id="${ID}-firebox"><path d="M780,760 V600 A80,70 0 0 1 940,600 V760 Z"/></clipPath>
 `;
 
@@ -238,14 +240,26 @@ function bookcase() {
   s += `<rect x="0" y="0" width="396" height="48" fill="#4a2416"/><rect x="0" y="34" width="400" height="10" fill="#7a4228" stroke="#3a1a0e" stroke-width="2"/><rect x="0" y="40" width="400" height="2" fill="${GOLD}" opacity=".6"/>`;
   s += `<rect x="0" y="729" width="396" height="60" fill="#4a2416"/><rect x="20" y="740" width="160" height="40" fill="#5a2c1c" stroke="#3a1a0e" stroke-width="2"/><rect x="210" y="740" width="160" height="40" fill="#5a2c1c" stroke="#3a1a0e" stroke-width="2"/>`;
   s += `<circle cx="100" cy="760" r="4" fill="${BRASS}"/><circle cx="290" cy="760" r="4" fill="${BRASS}"/>`;
-  // library ladder leaning on the shelves
-  s += `<path d="M296,808 L330,60 M356,808 L372,60" stroke="#2e140a" stroke-width="11" stroke-linecap="round"/><path d="M296,808 L330,60 M356,808 L372,60" stroke="#8a5430" stroke-width="7" stroke-linecap="round"/>`;
+  // brass lock plates on the two plinth drawers (round 2): the left one holds the key in one of
+  // its spots, the right one is an empty decoy. The plate is repeated in `foreground` so a key in
+  // the lock disappears INTO it.
+  s += lockPlate(60, 748) + lockPlate(250, 748);
+  s += ladder();
+  return s;
+}
+// The library ladder leaning on the shelves. Drawn in the background AND again, identically, in
+// the foreground (round 2), so things on the shelves can sit behind its rails and rungs.
+function ladder() {
+  let s = `<path d="M296,808 L330,60 M356,808 L372,60" stroke="#2e140a" stroke-width="11" stroke-linecap="round"/><path d="M296,808 L330,60 M356,808 L372,60" stroke="#8a5430" stroke-width="7" stroke-linecap="round"/>`;
   for (let i = 1; i < 14; i++) {
     const t = i / 14, y = 808 - t * 748;
     s += `<line x1="${f1(296 + t * 34)}" y1="${f1(y)}" x2="${f1(356 + t * 16)}" y2="${f1(y)}" stroke="#6a3a20" stroke-width="5"/>`;
   }
   s += `<path d="M326,60 q22,-22 50,0" stroke="${BRASS}" stroke-width="4" fill="none"/>`;
   return s;
+}
+function lockPlate(cx, cy) {
+  return `<path d="M${cx - 5},${cy - 7} h10 v9 q0,5 -5,7 q-5,-2 -5,-7z" fill="url(#${ID}-gold)" stroke="#6a4a14" stroke-width="1.2"/><circle cx="${cx}" cy="${cy - 2}" r="1.6" fill="#1a0e06"/><path d="M${cx - 0.8},${cy - 1} h1.6 v4 h-1.6z" fill="#1a0e06"/>`;
 }
 
 // ---------------------------------------------------------------- window, curtains, telescope
@@ -368,7 +382,9 @@ function fireplace() {
   // The fire is the scene's signature motion (ANIMATION, see `style`): the brick glow pulses,
   // each flame layer flickers on its own clock, two loose tongues lick up, embers rise. All of
   // it lives inside the firebox clip and well right of the magnifying glass on the hearth.
-  s += `<ellipse class="${ID}-hearthglow" cx="862" cy="690" rx="56" ry="58" fill="url(#${ID}-fireglow)" opacity=".5"/>`;
+  // (Round 2: ry 58→48, cy 690→684, so the pulsing glow's box stops above the desk top at 728 —
+  // the open book there now hides objects. Below 728 the desk covered it anyway.)
+  s += `<ellipse class="${ID}-hearthglow" cx="862" cy="684" rx="56" ry="48" fill="url(#${ID}-fireglow)" opacity=".5"/>`;
   // flames
   s += `<path class="${ID}-flame" d="M800,725 q-6,-40 14,-62 q-2,24 12,30 q-4,-44 22,-78 q0,40 18,52 q6,-30 26,-44 q-8,34 8,56 q10,-14 24,-18 q-10,26 -2,64z" fill="url(#${ID}-fire)"/>`;
   s += `<path class="${ID}-tongue" d="M818,718 q-6,-26 2,-48 q8,22 14,48z" fill="#ff9a32" opacity=".8"/>`;
@@ -459,12 +475,25 @@ function cabinet() {
   s += `<ellipse cx="1150" cy="598" rx="12" ry="7" fill="#7a7a72" stroke="#444" stroke-width="1.5"/><ellipse cx="1170" cy="600" rx="9" ry="5" fill="#a89a80" stroke="#555" stroke-width="1.5"/>`;
   s += `<path d="M1196,604 q0,-26 14,-28 q14,2 14,28z" fill="url(#${ID}-gold)" stroke="#6a4a14" stroke-width="1.5"/><circle cx="1210" cy="573" r="3" fill="${BRASS}"/>`;
   s += `<rect x="1234" y="590" width="30" height="14" fill="#7a2430" stroke="#4a1018" stroke-width="1.5"/><rect x="1236" y="578" width="26" height="12" fill="#23395e" stroke="#101a30" stroke-width="1.5"/>`;
+  // round 2 decoys — fixed coordinates, NO rnd(): an extra draw here would reshuffle every bit of
+  // clutter generated after it and move the original hidden objects relative to their decoys.
+  // bottom compartment (y 615–704): a brown bottle, a specimen jar, a lidded box, two small books
+  s += `<path d="M1176,704 v-26 q0,-6 5,-8 v-10 h6 v10 q5,2 5,8 v26z" fill="#6a3a1e" fill-opacity=".9" stroke="#2e140a" stroke-width="1.5"/><rect x="1180" y="656" width="8" height="4" fill="#b08a5a"/><rect x="1178" y="684" width="12" height="9" fill="#efe4c8" opacity=".8"/>`;
+  s += jar(1220, 704, 22, 32, '#c8a060');
+  s += `<rect x="1248" y="690" width="20" height="14" fill="#6b3a24" stroke="#3a1e10" stroke-width="1.5"/><rect x="1247" y="686" width="22" height="5" fill="#7d4a2e" stroke="#3a1e10" stroke-width="1.5"/><circle cx="1258" cy="697" r="1.6" fill="${GOLD}"/>`;
+  s += `<rect x="1250" y="678" width="16" height="8" fill="#2f5a46" stroke="#1a3426" stroke-width="1.2"/>`;
+  s += `<path d="M1150,704 q0,-16 10,-18 q10,2 10,18z" fill="#c4a07a" stroke="#6a4a2a" stroke-width="1.2"/>`;
+  // on top of the cabinet: a carved box, a rolled parchment and a brass urn (the owl's company)
+  s += `<rect x="1226" y="32" width="30" height="14" fill="#5e2e1c" stroke="#2e140a" stroke-width="1.5"/><rect x="1224" y="28" width="34" height="5" fill="#6e3622" stroke="#2e140a" stroke-width="1.5"/><circle cx="1241" cy="39" r="2" fill="${GOLD}"/>`;
+  s += `<rect x="1088" y="38" width="26" height="8" rx="4" fill="#d8c494" stroke="#8a7650" stroke-width="1.2"/><circle cx="1089" cy="42" r="4" fill="#c8b484" stroke="#8a7650" stroke-width="1.2"/>`;
+  s += `<path d="M1266,46 h14 l-2,-4 q4,-6 2,-12 h-14 q-2,6 2,12z" fill="url(#${ID}-gold)" stroke="#6a4a14" stroke-width="1.2"/><path d="M1268,30 h10 v-3 h-10z" fill="${BRASS}" stroke="#6a4a14" stroke-width="1"/>`;
   // shelves boards
   for (const yb of shelves) s += `<rect x="1060" y="${yb}" width="210" height="10" fill="#7a4228" stroke="#3a1a0e" stroke-width="1.5"/>`;
   // door frames + mullions + handles
   s += `<g fill="none" stroke="#6e3622" stroke-width="8"><rect x="1060" y="84" width="210" height="620"/><line x1="1165" y1="84" x2="1165" y2="704"/></g>`;
   s += `<g fill="none" stroke="#2e140a" stroke-width="1.5"><rect x="1056" y="80" width="218" height="628"/><line x1="1161" y1="84" x2="1161" y2="704"/><line x1="1169" y1="84" x2="1169" y2="704"/></g>`;
   s += `<rect x="1156" y="380" width="5" height="20" fill="url(#${ID}-gold)"/><rect x="1170" y="380" width="5" height="20" fill="url(#${ID}-gold)"/>`;
+  s += lockPlate(1165, 390);
   s += `<path d="M1046,730 v20 h10 v-20z M1274,730 v20 h10 v-20z" fill="#3a1a0e"/>`;
   return s;
 }
@@ -781,16 +810,46 @@ ${desk()}
 ${catOnBooks()}
 </g>`;
 
+// the four plant leaves that reach over the armchair (foreground)
+function plantFront() {
+  return plant.leaf(1556, 912, 120, -158, '#4a7d40') + plant.leaf(1556, 912, 112, -136, '#56884a') +
+    plant.leaf(1556, 912, 150, -100, '#3f6e3a') + plant.leaf(1556, 912, 120, -62, '#56884a');
+}
+
+// Round 2 occluders: exact repeats of background pieces, drawn again ABOVE the objects so the
+// new, harder spots can sit partly behind them. Being identical copies, they change nothing in
+// the picture where no object is underneath — and none of them touches a spot-0 object.
+function roundTwoForeground() {
+  let s = ladder();
+  s += lockPlate(60, 748) + lockPlate(1165, 390);
+  // the left side of the portrait frame (an envelope is tucked behind it) — the full frame rects,
+  // clipped, so the gold gradient lines up exactly with the background copy
+  s += `<g clip-path="url(#${ID}-framebar)"><rect x="770" y="118" width="190" height="244" fill="url(#${ID}-gold)" stroke="#6a4a14" stroke-width="3"/><rect x="784" y="132" width="162" height="216" fill="#7a5a26" stroke="#5a3a10" stroke-width="2"/></g>`;
+  // the ink pot (a quill stands in it)
+  s += `<path d="M972,762 v-18 q0,-6 14,-6 q14,0 14,6 v18z" fill="#1d2a4a" stroke="#0a1020" stroke-width="2"/><rect x="980" y="732" width="12" height="7" fill="url(#${ID}-gold)" stroke="#6a4a14"/><rect x="975" y="746" width="4" height="12" fill="#fff" opacity=".3"/>`;
+  // the front lip of the brass letter tray
+  s += `<path d="M1124,780 h56 l-4,10 h-48z" fill="url(#${ID}-gold)" stroke="#6a4a14" stroke-width="1.5"/>`;
+  // one more crumpled ball in the waste basket, in front of the others
+  s += `<path d="M536,935 q-2,-12 8,-14 q12,0 11,10 q2,10 -10,11 q-8,0 -9,-7z" fill="#efe6cc" stroke="#9a8a6a" stroke-width="1.5"/><path d="M541,929 l6,3 l3,-5" stroke="#9a8a6a" stroke-width="1" fill="none"/>`;
+  // the satchel's front, flap and buckles (clipped clear of the mouse's spot beside it)
+  s += `<g clip-path="url(#${ID}-satchel)"><path d="M796,992 q-6,-50 10,-70 h88 q16,20 10,70z" fill="#7a4424" stroke="#3a1a0a" stroke-width="2.5"/>`;
+  s += `<path d="M800,940 h100 q-4,22 -50,26 q-46,-4 -50,-26z" fill="#8a5030" stroke="#3a1a0a" stroke-width="2"/>`;
+  s += `<rect x="826" y="954" width="10" height="26" fill="#5a2e16"/><rect x="864" y="954" width="10" height="26" fill="#5a2e16"/>`;
+  s += `<rect x="823" y="962" width="16" height="11" rx="2" fill="none" stroke="url(#${ID}-gold)" stroke-width="3"/><rect x="861" y="962" width="16" height="11" rx="2" fill="none" stroke="url(#${ID}-gold)" stroke-width="3"/>`;
+  s += `<path d="M806,936 h88" stroke="#c88a5a" stroke-width="1.5" stroke-dasharray="4 3" opacity=".6"/></g>`;
+  // the book lying face-down on the armchair seat (a playing card is under it)
+  s += `<path d="M1462,782 l34,-9 34,9 -4,9 -30,-7 -30,7z" fill="#33507a" stroke="#1a2a44" stroke-width="2"/>`;
+  return s;
+}
+
 const foreground = `<g>
 <path d="M1318,748 q22,-14 46,-8 q12,4 12,26 q-2,30 -8,54 q-22,4 -40,-6 q4,-30 -10,-66z" fill="url(#${ID}-tartan)" stroke="#16301e" stroke-width="2.5"/>
 <path d="M1336,752 q10,30 6,64" stroke="#122818" stroke-width="3" fill="none" opacity=".5"/>
-${plant.leaf(1556, 912, 120, -158, '#4a7d40')}
-${plant.leaf(1556, 912, 112, -136, '#56884a')}
-${plant.leaf(1556, 912, 150, -100, '#3f6e3a')}
-${plant.leaf(1556, 912, 120, -62, '#56884a')}
+${plantFront()}
 <path d="M1060,84 h210 v620 h-210z" fill="url(#${ID}-glass)"/>
 <path d="M1176,940 h64 v14 h-64z M1180,926 h56 v14 h-56z" fill="#7a2430" stroke="#3a0a12" stroke-width="2"/>
 <rect x="1172" y="954" width="72" height="16" fill="#23395e" stroke="#101a30" stroke-width="2"/>
+${roundTwoForeground()}
 <rect width="1600" height="1000" fill="url(#${ID}-vignette)"/>
 <circle cx="1112" cy="680" r="520" fill="url(#${ID}-lampsoft)"/>
 </g>`;
@@ -917,6 +976,36 @@ const OBJ = {
     <path d="M-14,41 Q0,22 14,41z" fill="#e8b85a" stroke="#b8883a" stroke-width="1"/>
     <rect x="-22" y="-41" width="5" height="82" fill="#7a4228" stroke="#2e140a" stroke-width="1.5"/><rect x="17" y="-41" width="5" height="82" fill="#7a4228" stroke="#2e140a" stroke-width="1.5"/>
   </g>`,
+  ring: `<g>
+    <ellipse cx="0" cy="8" rx="22" ry="13" fill="none" stroke="#6a4a14" stroke-width="10"/>
+    <ellipse cx="0" cy="8" rx="22" ry="13" fill="none" stroke="url(#${ID}-gold)" stroke-width="6.5"/>
+    <path d="M-16,17 a22,13 0 0 0 26,3" stroke="#fff3b8" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M-9,-5 h18 l-3,7 h-12z" fill="url(#${ID}-gold)" stroke="#6a4a14" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M0,-22 l10,9 -10,9 -10,-9z" fill="#c0303a" stroke="#5a0a12" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M-4,-15 l4,-4 3,3" stroke="#ff9aa4" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </g>`,
+  postzegel: `<g>
+    <rect x="-21" y="-26" width="42" height="52" fill="#f2ead4" stroke="#f2ead4" stroke-width="6" stroke-dasharray="3 2.6"/>
+    <rect x="-21" y="-26" width="42" height="52" fill="none" stroke="#a89a78" stroke-width="1"/>
+    <rect x="-15" y="-20" width="30" height="34" fill="#b8323e" stroke="#6a1018" stroke-width="1.5"/>
+    <path d="M-6,12 q-2,-8 2,-12 q-4,-3 -3,-8 q1,-9 8,-10 q7,0 8,7 l3,4 -3,1 q1,5 -2,7 q2,5 0,11z" fill="#f2ead4"/>
+    <rect x="-15" y="17" width="30" height="5" fill="#b8323e" opacity=".6"/>
+    <path d="M6,-26 q6,10 0,20 q-6,10 0,20 M14,-26 q6,10 0,20 q-6,10 0,20" stroke="#2a2a34" stroke-width="1.6" fill="none" opacity=".55"/>
+  </g>`,
+  speelkaart: `<g>
+    <rect x="-22" y="-30" width="44" height="60" rx="4" fill="#fbf7ec" stroke="#6a6458" stroke-width="2.5"/>
+    <rect x="-17" y="-25" width="34" height="50" rx="2" fill="none" stroke="#d8cfb8" stroke-width="1"/>
+    <path d="M0,14 C-16,2 -16,-12 -7,-12 C-3,-12 -1,-9 0,-6 C1,-9 3,-12 7,-12 C16,-12 16,2 0,14z" fill="#c0303a" stroke="#6a1018" stroke-width="1.5"/>
+    <path d="M-16,-24 l3,-0 l2,4 M-17,-15 l3,-8 3,8 M-16,-18 h5" stroke="#c0303a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <path d="M-14,-11 c-3,-2 -3,-5 -1,-5 c1,0 1,1 1,1.5 c0,-0.5 0,-1.5 1,-1.5 c2,0 2,3 -1,5z" fill="#c0303a"/>
+    <path d="M16,17 l-3,8 -3,-8 M15,20 h-5" stroke="#c0303a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  </g>`,
+  liniaal: `<g>
+    <rect x="-60" y="-8" width="120" height="16" rx="1.5" fill="#dcb46a" stroke="#7a5420" stroke-width="2"/>
+    <rect x="-58" y="-6.5" width="116" height="3" fill="#fff" opacity=".28"/>
+    <path d="${Array.from({ length: 21 }, (_, i) => `M${-50 + i * 5},-8 v${i % 10 === 0 ? 9 : i % 2 ? 3.5 : 6}`).join(' ')}" stroke="#4a3010" stroke-width="1.3"/>
+    <circle cx="-55" cy="2" r="2.4" fill="#5a3a14"/>
+  </g>`,
   muis: `<g>
     <path d="M-34,10 q-24,4 -30,-14 q-4,-12 -14,-10" stroke="#c48a8a" stroke-width="3" fill="none" stroke-linecap="round"/>
     <path d="M-38,14 q-4,-34 30,-34 q30,0 44,22 q8,6 -2,14 q-30,6 -72,-2z" fill="#9a948e" stroke="#4a4640" stroke-width="2.5"/>
@@ -928,23 +1017,116 @@ const OBJ = {
   </g>`,
 };
 
+// Round 2 (2026-12-22): every object gained 1–2 extra hiding places (`spots`) and four new
+// objects joined. Spot 0 (x/y/scale/rotate) of the original 16 is untouched — the daily puzzles
+// up to 2026-12-21 are derived from it. The new spots are deliberately meaner than the originals:
+// smaller, colour-matched (brass among brass, ivory among bone and paper, brown among wood) and
+// often partly behind something in `foreground` (the library ladder, the portrait frame, the ink
+// pot, the letter tray, the satchel, the book on the armchair). Each is still a plausible place to
+// put that thing down — a key in a lock, a quill in the ink, a butterfly pinned in the beetle box.
+const NEW = '2026-12-22';
 const objects = [
-  { id: 'sleutel', name: 'Sleutel', svg: OBJ.sleutel, x: 112, y: 300, scale: 0.55, rotate: -6 },
-  { id: 'potlood', name: 'Potlood', svg: OBJ.potlood, x: 258, y: 438, scale: 0.6, rotate: -3 },
-  { id: 'zandloper', name: 'Zandloper', svg: OBJ.zandloper, x: 96, y: 553, scale: 0.52 },
-  { id: 'dobbelsteen', name: 'Dobbelsteen', svg: OBJ.dobbelsteen, x: 248, y: 704, scale: 0.55, rotate: 8 },
-  { id: 'uil', name: 'Uil', svg: OBJ.uil, x: 508, y: 368, scale: 0.55 },
-  { id: 'kompas', name: 'Kompas', svg: OBJ.kompas, x: 614, y: 576, scale: 0.6 },
-  { id: 'ganzenveer', name: 'Ganzenveer', svg: OBJ.ganzenveer, x: 958, y: 156, scale: 0.6, rotate: 15 },
-  { id: 'zakhorloge', name: 'Zakhorloge', svg: OBJ.zakhorloge, x: 930, y: 436, scale: 0.55 },
-  { id: 'vergrootglas', name: 'Vergrootglas', svg: OBJ.vergrootglas, x: 768, y: 760, scale: 0.5, rotate: 20 },
-  { id: 'schaar', name: 'Schaar', svg: OBJ.schaar, x: 1028, y: 778, scale: 0.45, rotate: -12 },
-  { id: 'paard', name: 'Schaakpaard', svg: OBJ.paard, x: 1178, y: 452, scale: 0.42 },
-  { id: 'envelop', name: 'Envelop', svg: OBJ.envelop, x: 1340, y: 292, scale: 0.55, rotate: -14 },
-  { id: 'bril', name: 'Bril', svg: OBJ.bril, x: 1394, y: 780, scale: 0.55, rotate: 4 },
-  { id: 'vlinder', name: 'Vlinder', svg: OBJ.vlinder, x: 1502, y: 826, scale: 0.55, rotate: -20 },
-  { id: 'munt', name: 'Munt', svg: OBJ.munt, x: 180, y: 940, scale: 0.72 },
-  { id: 'muis', name: 'Muis', svg: OBJ.muis, x: 942, y: 978, scale: 0.5 },
+  { id: 'sleutel', name: 'Sleutel', svg: OBJ.sleutel, x: 112, y: 300, scale: 0.55, rotate: -6,
+    spots: [
+      { x: 60, y: 760, scale: 0.4, rotate: -90, since: NEW },      // in the bookcase drawer lock
+      { x: 1165, y: 401, scale: 0.36, rotate: -90, since: NEW },   // in the cabinet door lock, between the brass handles
+    ] },
+  { id: 'potlood', name: 'Potlood', svg: OBJ.potlood, x: 258, y: 438, scale: 0.6, rotate: -3,
+    spots: [
+      { x: 341, y: 143, scale: 0.5, rotate: -90, since: NEW },     // upright among the spines, behind the ladder
+      { x: 776, y: 448, scale: 0.36, rotate: 0, since: NEW },      // on the mantel in front of the gold book
+    ] },
+  { id: 'zandloper', name: 'Zandloper', svg: OBJ.zandloper, x: 96, y: 553, scale: 0.52,
+    spots: [
+      { x: 1203, y: 685, scale: 0.36, rotate: 0, since: NEW },     // bottom of the curiosity cabinet among jars
+      { x: 500, y: 571, scale: 0.38, rotate: 0, since: NEW },      // window sill against the night sky
+    ] },
+  { id: 'dobbelsteen', name: 'Dobbelsteen', svg: OBJ.dobbelsteen, x: 248, y: 704, scale: 0.55, rotate: 8,
+    spots: [
+      { x: 537, y: 922, scale: 0.36, rotate: -14, since: NEW },    // among the paper balls in the waste basket
+      { x: 1147, y: 338, scale: 0.34, rotate: 6, since: NEW },     // by the bird skull's beak, ivory on bone
+    ] },
+  { id: 'uil', name: 'Uil', svg: OBJ.uil, x: 508, y: 368, scale: 0.55,
+    spots: [
+      { x: 1072, y: 30, scale: 0.36, rotate: 0, since: NEW },      // on top of the curiosity cabinet
+      { x: 344, y: 296, scale: 0.32, rotate: 0, since: NEW },      // owl bookend between the ladder rails
+    ] },
+  { id: 'kompas', name: 'Kompas', svg: OBJ.kompas, x: 614, y: 576, scale: 0.6,
+    spots: [
+      { x: 1232, y: 590, scale: 0.4, rotate: 10, since: NEW },     // cabinet bottom shelf by the brass bell
+      { x: 704, y: 692, scale: 0.36, rotate: -8, since: NEW },     // on the book stack under the globe's brass ring
+    ] },
+  { id: 'ganzenveer', name: 'Ganzenveer', svg: OBJ.ganzenveer, x: 958, y: 156, scale: 0.6, rotate: 15,
+    spots: [
+      { x: 969, y: 720, scale: 0.4, rotate: -90, since: NEW },     // standing in the ink pot
+      { x: 826, y: 912, scale: 0.36, rotate: -20, since: NEW },    // poking out of the satchel under the flap
+    ] },
+  { id: 'zakhorloge', name: 'Zakhorloge', svg: OBJ.zakhorloge, x: 930, y: 436, scale: 0.55,
+    spots: [
+      { x: 1210, y: 205, scale: 0.34, rotate: 0, since: NEW },     // between the two ammonites
+      { x: 707, y: 442, scale: 0.32, rotate: 0, since: NEW },      // far left end of the mantel by the candlestick
+    ] },
+  { id: 'vergrootglas', name: 'Vergrootglas', svg: OBJ.vergrootglas, x: 768, y: 760, scale: 0.5, rotate: 20,
+    spots: [
+      { x: 150, y: 696, scale: 0.34, rotate: -30, since: NEW },    // leaning against the books, bottom-left shelf
+      { x: 1228, y: 462, scale: 0.3, rotate: -50, since: NEW },    // cabinet, lens over the amethyst cluster
+    ] },
+  { id: 'schaar', name: 'Schaar', svg: OBJ.schaar, x: 1028, y: 778, scale: 0.45, rotate: -12,
+    spots: [
+      { x: 1262, y: 843, scale: 0.3, rotate: 4, since: NEW },      // side table, beside the pipe
+      { x: 228, y: 540, scale: 0.3, rotate: -4, since: NEW },      // on top of a lying stack of books
+    ] },
+  { id: 'paard', name: 'Schaakpaard', svg: OBJ.paard, x: 1178, y: 452, scale: 0.42,
+    spots: [
+      { x: 1127, y: 201, scale: 0.29, rotate: 0, since: NEW },     // in front of the labelled bottles
+      { x: 557, y: 576, scale: 0.29, rotate: 0, since: NEW },      // window sill beside the white candle stub
+    ] },
+  { id: 'envelop', name: 'Envelop', svg: OBJ.envelop, x: 1340, y: 292, scale: 0.55, rotate: -14,
+    spots: [
+      { x: 762, y: 296, scale: 0.4, rotate: -76, since: NEW },     // tucked behind the portrait frame
+      { x: 1152, y: 776, scale: 0.38, rotate: -8, since: NEW },    // in the brass letter tray
+    ] },
+  { id: 'bril', name: 'Bril', svg: OBJ.bril, x: 1394, y: 780, scale: 0.55, rotate: 4,
+    spots: [
+      { x: 878, y: 752, scale: 0.4, rotate: -3, since: NEW },      // on the open book
+      { x: 1104, y: 468, scale: 0.34, rotate: 0, since: NEW },     // in front of the specimen jars
+    ] },
+  { id: 'vlinder', name: 'Vlinder', svg: OBJ.vlinder, x: 1502, y: 826, scale: 0.55, rotate: -20,
+    spots: [
+      { x: 1462, y: 402, scale: 0.28, rotate: 12, since: NEW },    // pinned on the botanical print
+      { x: 1100, y: 583, scale: 0.26, rotate: 0, since: NEW },     // pinned in the beetle box
+    ] },
+  { id: 'munt', name: 'Munt', svg: OBJ.munt, x: 180, y: 940, scale: 0.72,
+    spots: [
+      { x: 302, y: 302, scale: 0.48, rotate: 0, since: NEW },      // propped by the brass candlestick on the second shelf
+      { x: 1097, y: 763, scale: 0.46, rotate: 0, since: NEW },      // against the brass foot of the desk lamp
+    ] },
+  { id: 'muis', name: 'Muis', svg: OBJ.muis, x: 942, y: 978, scale: 0.5,
+    spots: [
+      { x: 1160, y: 597, scale: 0.3, rotate: 0, since: NEW },      // cabinet bottom shelf among the grey stones
+      { x: 1254, y: 963, scale: 0.38, rotate: 0, since: NEW },     // peeking out behind the books by the side table
+    ] },
+  // ---- added 2026-12-22
+  { id: 'ring', name: 'Ring', svg: OBJ.ring, x: 584, y: 582, scale: 0.36, rotate: 0, since: NEW,   // window sill
+    spots: [
+      { x: 1212, y: 337, scale: 0.34, rotate: -10, since: NEW },    // cabinet, among the shells
+      { x: 112, y: 896, scale: 0.36, rotate: 8, since: NEW },      // on the rug among the gold dots
+    ] },
+  { id: 'postzegel', name: 'Postzegel', svg: OBJ.postzegel, x: 1068, y: 762, scale: 0.4, rotate: -8, since: NEW, // on the notes
+    spots: [
+      { x: 824, y: 752, scale: 0.32, rotate: 6, since: NEW },      // a bookmark on the open book's left page
+      { x: 478, y: 968, scale: 0.36, rotate: 18, since: NEW },     // on the rug border among the pale motifs
+    ] },
+  { id: 'speelkaart', name: 'Speelkaart', svg: OBJ.speelkaart, x: 1448, y: 787, scale: 0.42, rotate: -64, since: NEW, // half under the book on the seat
+    spots: [
+      { x: 232, y: 286, scale: 0.38, rotate: -6, since: NEW },     // leaning against the spines, second shelf
+      { x: 781, y: 980, scale: 0.36, rotate: 84, since: NEW },     // dropped on the floor beside the satchel
+    ] },
+  { id: 'liniaal', name: 'Liniaal', svg: OBJ.liniaal, x: 128, y: 140, scale: 0.5, rotate: -78, since: NEW, // leaning in the top shelf
+    spots: [
+      { x: 160, y: 812, scale: 0.46, rotate: 2, since: NEW },      // on the floorboards by the bookcase
+      { x: 1170, y: 42, scale: 0.42, rotate: 0, since: NEW },      // on top of the curiosity cabinet, wood on wood
+    ] },
 ];
 
 // ---------------------------------------------------------------- ambient animation

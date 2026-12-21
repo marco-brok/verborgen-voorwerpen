@@ -745,6 +745,51 @@ add(`<circle cx="1236" cy="962" r="17" fill="${C.mustard}" stroke="${dk(C.mustar
 // a brass button and a bottle cap on the floor (more coin-like decoys)
 add(`<circle cx="1186" cy="992" r="7" fill="${C.red}" stroke="${dk(C.red)}" stroke-width="1.5"/><circle cx="1186" cy="992" r="3" fill="none" stroke="${dk(C.red)}" stroke-width="1"/>`);
 
+// ---------------------------------------------------------------- round 2 clutter
+// Added 2026-12-22 to give the new hiding spots somewhere to live. Appended at the END of the
+// background and drawn WITHOUT the shared PRNG (R): every earlier R() call — and the foreground's
+// macramé leaves, which draw from the same stream — must come out exactly as before, so the round-1
+// picture does not shift by a pixel. Some pieces are also repeated in the foreground (see below) so
+// an object can sit INSIDE them rather than on top of them.
+
+// brass keyhole plates under every drawer pull (one of them gets the key)
+const keyPlate = (cx) => `<rect x="${cx - 3.2}" y="614.5" width="6.4" height="10" rx="1.2" fill="${C.brass}" stroke="${dk(C.brass)}" stroke-width="1.2"/><circle cx="${cx}" cy="618" r="1.5" fill="#3b2a20"/><path d="M${cx} 618.5v3.5" stroke="#3b2a20" stroke-width="1.3"/>`;
+for (let x = 296; x < 1600; x += 131) add(keyPlate(x + 62.5));
+
+// open cookie tin (koektrommel) on the counter between the sink and the hob; its lid leans on the tiles
+const trommelFront = `<path d="M699 534V554Q726 564 753 554V534Q726 543 699 534Z" fill="#c0392b" stroke="#7a1f18" stroke-width="2.2"/><path d="M700 541Q726 550 752 541" stroke="${C.mustard}" stroke-width="3" fill="none"/>`
+  + [706, 716, 726, 736, 746].map((x, i) => `<circle cx="${x}" cy="${f1(549 + (i === 0 || i === 4 ? -1.5 : i === 2 ? 2.5 : 1.2))}" r="1.8" fill="#fbf3df"/>`).join('')
+  + `<path d="M703 538v12" stroke="#fff" stroke-width="2.5" opacity=".3"/>`;
+add(shadow(727, 560, 32, 4));
+add(`<g transform="rotate(14 750 520)"><ellipse cx="750" cy="520" rx="18" ry="25" fill="#c0392b" stroke="#7a1f18" stroke-width="2.2"/><ellipse cx="750" cy="520" rx="12" ry="18" fill="none" stroke="${C.mustard}" stroke-width="2"/>`
+  + [[750, 508], [742, 521], [758, 521], [750, 533], [750, 521]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i === 4 ? 2.6 : 2}" fill="${i === 4 ? C.mustard : '#fbf3df'}"/>`).join('') + `</g>`);
+add(`<ellipse cx="726" cy="534" rx="27" ry="6" fill="#5e1712" stroke="#7a1f18" stroke-width="2"/>`);
+for (const [x, y, ice] of [[708, 531, '#ef8fa0'], [722, 528, '#f6efe0'], [737, 530, '#e0526a'], [747, 533, '#f6efe0'], [714, 535, '#f6efe0']]) {
+  add(`<ellipse cx="${x}" cy="${y}" rx="9" ry="5" fill="#d4a062" stroke="#8a5a2c" stroke-width="1.5"/><ellipse cx="${x}" cy="${y - 1}" rx="6" ry="3" fill="${ice}" stroke="#b0606e" stroke-width=".8"/>`);
+}
+add(trommelFront);
+
+// a wooden step stool against the cabinets with grandma's sewing tin on it
+const stoolFront = `<path d="M1230 750L1226 812H1235L1238 750Z" fill="#b98656" stroke="#6e4620" stroke-width="2"/><path d="M1294 750L1298 812H1289L1286 750Z" fill="#b98656" stroke="#6e4620" stroke-width="2"/><rect x="1229" y="786" width="66" height="7" rx="2" fill="#a8743f" stroke="#6e4620" stroke-width="1.8"/>`;
+add(shadow(1262, 812, 48, 5, 0.22));
+add(`<path d="M1244 750L1242 800H1249L1250 750ZM1274 750L1276 800H1283L1280 750Z" fill="#8a5a2c" stroke="#5a3a1c" stroke-width="1.8"/>`);
+add(stoolFront);
+add(`<path d="M1228 738H1296L1303 745H1221Z" fill="#cf9b68" stroke="#6e4620" stroke-width="2"/><rect x="1221" y="745" width="82" height="8" rx="2" fill="#a8743f" stroke="#6e4620" stroke-width="2"/><path d="M1236 741h40" stroke="#e0b88a" stroke-width="1.5"/>`);
+// the sewing tin: a blue biscuit tin with spools, a pincushion and pins inside
+const sewFront = `<path d="M1238 726V738Q1262 745 1286 738V726Q1262 733 1238 726Z" fill="#3f6fa6" stroke="#22456f" stroke-width="2"/><path d="M1239 731Q1262 738 1285 731" stroke="#f2d9a0" stroke-width="1.6" fill="none"/>`;
+add(`<ellipse cx="1262" cy="726" rx="24" ry="5.5" fill="#22456f" stroke="#22456f" stroke-width="2"/>`);
+for (const [x, col, h] of [[1246, C.red, 13], [1256, '#f6efd8', 10], [1278, C.sage, 12]]) add(`<rect x="${x - 4.5}" y="${729 - h}" width="9" height="${h}" rx="1.5" fill="${col}" stroke="${dk(col)}" stroke-width="1.3"/><path d="M${x - 5.5} ${729 - h}h11M${x - 5.5} 729h11" stroke="#a8743f" stroke-width="2.2"/><path d="M${x - 3} ${732 - h}h6M${x - 3} ${735 - h}h6" stroke="${lt(col, 0.4)}" stroke-width="1"/>`);
+add(`<circle cx="1268" cy="721" r="6" fill="#d9573f" stroke="#8f1f1a" stroke-width="1.5"/><path d="M1268 715v12M1262 721h12" stroke="#8f1f1a" stroke-width="1" opacity=".6"/><path d="M1265 716l-3 -6M1271 717l4 -5" stroke="#9aa3a8" stroke-width="1.2"/><circle cx="1262" cy="710" r="1.4" fill="${C.sky}"/><circle cx="1275" cy="712" r="1.4" fill="${C.mustard}"/>`);
+add(sewFront);
+
+// a tied stack of old magazines on the floor next to the stool
+add(shadow(1352, 815, 46, 4, 0.22));
+for (const [i, col] of [[0, '#e9e2d3'], [1, '#c9694a'], [2, '#efeadf'], [3, '#8fc0e0'], [4, '#efeadf']]) {
+  const y = 806 - i * 5, dx = [0, 3, -2, 2, -1][i];
+  add(`<rect x="${1312 + dx}" y="${y}" width="80" height="6" rx="1" fill="${col}" stroke="${dk(col, 0.45)}" stroke-width="1.4"/>`);
+}
+add(`<path d="M1315 783H1393L1392 787H1314Z" fill="#f6f2e8" stroke="#9a9384" stroke-width="1.2"/><path d="M1352 783V812M1314 796H1394" stroke="#a8865a" stroke-width="1.8"/>`);
+
 const background = `<g>${B.join('')}</g>`;
 
 // ---------------------------------------------------------------- foreground
@@ -781,6 +826,20 @@ F.push(`<path d="M1278 892Q1300 880 1330 896L1340 986Q1316 996 1290 988Q1282 940
   F.push(`<path class="keuken-steam keuken-steam-b" ${wisp} opacity="0"/>`);
   F.push(`<path class="keuken-steam keuken-steam-c" ${wisp} opacity="0"/>`);
 }
+// Round 2 occluders: copies of background pieces drawn again ABOVE the objects, so an object at one
+// of the new spots sits inside a crock, a crate or a tin instead of floating in front of it. Each is
+// pixel-identical to the background piece it repeats, so with no object behind it nothing changes.
+F.push(`<path d="M564 551H598V566H564Z" fill="#6f7a82"/><path d="M564 551H598M564 566H598" stroke="#4d565c" stroke-width="2"/><path d="M564 556H598" stroke="#c9ced2" stroke-width="2"/>`); // sink lip (duck), stopping short of the soap bottle
+F.push(`<path d="M312 488H368L364 560H316Z" fill="${C.terra}" stroke="${dk(C.terra)}" stroke-width="2.2"/><path d="M314 506H366M315 540H365" stroke="${C.cream}" stroke-width="3"/>`); // utensil crock (scissors)
+F.push(`<path d="M1106 534H1154Q1152 560 1130 560Q1108 560 1106 534Z" fill="#fbf8f0" stroke="#9a9384" stroke-width="2"/><path d="M1108 543H1152" stroke="#3f6fa6" stroke-width="3"/>`); // sugar bowl (spoon)
+F.push(`<path d="M1152 826H1188L1184 848Q1170 854 1156 848Z" fill="#fbf8f0" stroke="#9a9384" stroke-width="2"/><ellipse cx="1170" cy="826" rx="18" ry="4" fill="#a86a3a" stroke="#9a9384" stroke-width="1.5"/><path d="M1154 836H1186" stroke="${C.red}" stroke-width="2.5"/>`); // tea cup (spoon)
+F.push(`<path d="M36 878H262L256 992H42Z" fill="#c99a62" stroke="#7a5524" stroke-width="3"/><rect x="40" y="906" width="218" height="6" fill="#7a5524" opacity=".5"/><rect x="40" y="948" width="218" height="6" fill="#7a5524" opacity=".5"/><rect x="110" y="890" width="70" height="40" rx="3" fill="#f6efd8" stroke="#7a5524" stroke-width="1.5"/><path d="M118 904h54M118 914h40" stroke="${C.red}" stroke-width="2.5"/><rect x="34" y="874" width="232" height="10" rx="2" fill="#d9ae76" stroke="#7a5524" stroke-width="2"/>`); // vegetable crate (mouse, mushroom)
+F.push(`<path d="M1504 800H1608L1598 850H1514Z" fill="url(#keuken-wicker)" stroke="#5e3f18" stroke-width="2.5"/><rect x="1500" y="796" width="110" height="8" rx="3" fill="#b5864a" stroke="#5e3f18" stroke-width="2"/>`); // market basket (mushroom)
+F.push(trommelFront); // cookie tin (heart, sweet)
+F.push(sewFront); // sewing tin (thimble)
+F.push(stoolFront); // stool legs + rail (mouse)
+F.push(keyPlate(1406.5)); // the drawer lock the key is pushed into
+F.push(`<g transform="rotate(-3 222 318)"><circle cx="222" cy="273" r="6.5" fill="${C.sky}" stroke="${dk(C.sky)}" stroke-width="1.8"/><circle cx="220" cy="271" r="2" fill="#fff" opacity=".5"/></g>`); // shopping-list magnet (pencil)
 // warm vignette
 F.push(`<rect width="1600" height="1000" fill="url(#keuken-vig)"/>`);
 const foreground = `<g>${F.join('')}</g>`;
@@ -803,26 +862,42 @@ const OBJ = {
   dobbelsteen: `<g ${ST}><path d="M-18 -12L-8 -22H22L12 -12Z" fill="#f4f1ea" stroke="#6d6d6d" stroke-width="2.2"/><path d="M12 -12L22 -22V8L12 18Z" fill="#d9d5cc" stroke="#6d6d6d" stroke-width="2.2"/><rect x="-18" y="-12" width="30" height="30" rx="3" fill="#fff" stroke="#6d6d6d" stroke-width="2.2"/>${[[-11, -5], [5, -5], [-3, 3], [-11, 11], [5, 11]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#c0392b"/>`).join('')}<ellipse cx="2" cy="-17" rx="3.2" ry="1.8" fill="#c0392b"/><ellipse cx="15" cy="-6" rx="1.4" ry="2.4" fill="#c0392b"/><ellipse cx="19" cy="4" rx="1.4" ry="2.4" fill="#c0392b"/></g>`,
   theezakje: `<g ${ST}><path d="M0 -20Q8 -36 24 -36Q36 -36 38 -26" stroke="#8a8578" stroke-width="1.8" fill="none"/><rect x="-16" y="-20" width="32" height="42" rx="3" fill="#efe1c2" stroke="#a08458" stroke-width="2.5"/><path d="M-16 -12H16" stroke="#a08458" stroke-width="2"/><rect x="-12" y="-6" width="24" height="24" rx="2" fill="#8a5a2c" opacity=".35"/>${Array.from({ length: 10 }, (_, i) => `<circle cx="${-8 + (i % 4) * 5.5}" cy="${-1 + Math.floor(i / 4) * 6}" r="1.4" fill="#6e4620" opacity=".6"/>`).join('')}<rect x="-3" y="-22" width="6" height="4" fill="#c9ced2" stroke="#6d7880" stroke-width="1"/><rect x="30" y="-32" width="22" height="18" rx="2" fill="#5f8f4a" stroke="#35542a" stroke-width="2.2"/><path d="M35 -23h12" stroke="#fff" stroke-width="2"/></g>`,
   hartje: `<g ${ST}><path d="M0 24C-36 0 -32 -32 -12 -30C-5 -29 0 -23 0 -16C0 -23 5 -29 12 -30C32 -32 36 0 0 24Z" fill="#d4a062" stroke="#8a5a2c" stroke-width="2.5"/><path d="M0 16C-26 -2 -23 -24 -11 -23C-5 -22 0 -17 0 -11C0 -17 5 -22 11 -23C23 -24 26 -2 0 16Z" fill="#e0405a" stroke="#9a1f34" stroke-width="1.8"/><path d="M-16 -14a7 7 0 0 1 6 -4" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/></g>`,
+  // round 2 (since 2026-12-22)
+  wasknijper: `<g ${ST}><path d="M-3 -38L-10.5 -36Q-9.5 -20 -6.5 -6L-6 36Q-3.5 38.5 -1 36L-.6 -6Q-1.2 -22 -3 -38Z" fill="#dcb07a" stroke="#8a6238" stroke-width="2.2"/><path d="M3 -38L10.5 -36Q9.5 -20 6.5 -6L6 36Q3.5 38.5 1 36L.6 -6Q1.2 -22 3 -38Z" fill="#e9c592" stroke="#8a6238" stroke-width="2.2"/><path d="M-1.2 15Q0 11 1.2 15V24Q0 27 -1.2 24Z" fill="#5a3a1c"/><path d="M-5.5 -30Q-5 -20 -4 -12M4 6V30M-4 8V28" stroke="#b58a52" stroke-width="1" opacity=".7"/><rect x="-10.5" y="-11" width="21" height="9" rx="3" fill="#c9ced2" stroke="#5f6a72" stroke-width="2"/><path d="M-6.5 -11v9M-2.5 -11v9M1.5 -11v9M5.5 -11v9" stroke="#7d878d" stroke-width="1.3"/><path d="M10 -7Q14 -10 11 -16" stroke="#5f6a72" stroke-width="1.8" fill="none"/></g>`,
+  lieveheersbeestje: `<g ${ST}><path d="M-10 -3l-7 -4M-12 4l-8 0M-10 11l-6 5M10 -3l7 -4M12 4l8 0M10 11l6 5" stroke="#1d1d22" stroke-width="2.2"/><path d="M-3 -17Q-6 -23 -10 -24M3 -17Q6 -23 10 -24" stroke="#1d1d22" stroke-width="1.8" fill="none"/><circle cx="0" cy="-12" r="7" fill="#1d1d22"/><circle cx="-3.4" cy="-14.5" r="1.6" fill="#fff"/><circle cx="3.4" cy="-14.5" r="1.6" fill="#fff"/><ellipse cx="0" cy="3" rx="13.5" ry="14.5" fill="#d8312a" stroke="#6a1410" stroke-width="2.2"/><path d="M0 -11V17.5" stroke="#3a0e0a" stroke-width="1.8"/>${[[-6.5, -3, 3.2], [6.5, -3, 3.2], [-7.5, 7, 2.8], [7.5, 7, 2.8], [-3.5, 13, 2.2], [3.5, 13, 2.2]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#1d1d22"/>`).join('')}<path d="M-9 -5a11 11 0 0 1 5 -5" stroke="#fff" stroke-width="2.2" fill="none" opacity=".65"/></g>`,
+  paddenstoel: `<g ${ST}><path d="M-8 2Q-9 16 -10.5 22Q0 26.5 10.5 22Q9 16 8 2Z" fill="#f3e6cc" stroke="#9a8060" stroke-width="2.2"/><path d="M-8.5 9Q0 12.5 8.5 9" stroke="#c9b48c" stroke-width="2.2" fill="none"/><path d="M-3 13Q-4 18 -5 21" stroke="#fff" stroke-width="2" opacity=".7"/><path d="M-24 2Q0 11 24 2Q0 -3 -24 2Z" fill="#e2c9a0" stroke="#8a6238" stroke-width="1.8"/><path d="M-16 4.5l-1 2.5M-9 6l-.5 3M-2 6.8V9.6M5 6.5l.5 3M12 5.4l1 2.6M18 3.8l1.2 2.4" stroke="#a8865a" stroke-width="1.2"/><path d="M-25 2Q-25 -24 0 -24Q25 -24 25 2Q0 -4 -25 2Z" fill="#b07a4a" stroke="#6e4620" stroke-width="2.5"/><path d="M-16 -11Q-11 -19 -2 -20" stroke="#dcaa7c" stroke-width="3" fill="none" opacity=".8"/><ellipse cx="8" cy="-13" rx="3" ry="1.8" fill="#c99668"/><ellipse cx="14" cy="-6" rx="2.2" ry="1.4" fill="#c99668"/><ellipse cx="-6" cy="-7" rx="2.4" ry="1.4" fill="#c99668"/></g>`,
+  snoepje: `<g ${ST}><path d="M-11 -3.5L-30 -13Q-26.5 0 -30 13L-11 3.5Z" fill="#f6c6d4" stroke="#b0606e" stroke-width="2"/><path d="M11 -3.5L30 -13Q26.5 0 30 13L11 3.5Z" fill="#f6c6d4" stroke="#b0606e" stroke-width="2"/><path d="M-26 -6l7 2.5M-26 6l7 -2.5M26 -6l-7 2.5M26 6l-7 -2.5" stroke="#d98aa0" stroke-width="1.4"/><circle cx="0" cy="0" r="13" fill="#e8577a" stroke="#9a2a48" stroke-width="2.2"/><path d="M-9.5 -8.5Q-1 -5 -5 11.5M1 -12.8Q8.5 -2 3 12.6M9 -8.5Q12.5 -1 10.2 6" stroke="#fff" stroke-width="2.6" fill="none"/><path d="M-8 -6.5a9 9 0 0 1 5 -3.5" stroke="#fff" stroke-width="1.6" fill="none" opacity=".7"/></g>`,
   muis: `<g ${ST}><path d="M-26 12C-46 16 -54 -2 -42 -10" stroke="#c98e96" stroke-width="3" fill="none"/><path d="M-28 14C-32 -8 -6 -18 12 -10C22 -6 30 0 35 8C30 14 20 16 6 16L-24 16Z" fill="#9a9aa3" stroke="#55555f" stroke-width="2.5"/><circle cx="8" cy="-11" r="10" fill="#9a9aa3" stroke="#55555f" stroke-width="2.5"/><circle cx="8" cy="-11" r="5.5" fill="#f0b3bd"/><circle cx="22" cy="0" r="2.6" fill="#1d1d22"/><circle cx="23" cy="-1" r=".9" fill="#fff"/><circle cx="35" cy="7" r="3" fill="#e88a9b" stroke="#a5455f" stroke-width="1"/><path d="M30 8l12 -4M30 9l13 3M30 10l10 8" stroke="#55555f" stroke-width="1"/><ellipse cx="-14" cy="17" rx="5" ry="2.5" fill="#f0b3bd"/><ellipse cx="10" cy="17" rx="5" ry="2.5" fill="#f0b3bd"/></g>`,
 };
 
+// Spot 0 (x/y/scale/rotate) is the round-1 placement and never changes. Round 2 adds harder spots —
+// smaller, colour-matched, inside crocks and tins (see the occluders in the foreground), among
+// look-alikes — each with `since`, so every daily puzzle before 2026-12-22 stays exactly what it was.
+const S2 = '2026-12-22';
+const sp = (x, y, scale, rotate) => ({ x, y, scale, rotate, since: S2 });
+
 const objects = [
-  { id: 'sleutel', name: 'Sleutel', svg: OBJ.sleutel, x: 184, y: 630, scale: 0.55, rotate: 18 },
-  { id: 'wekker', name: 'Wekker', svg: OBJ.wekker, x: 202, y: 140, scale: 0.55, rotate: 0 },
-  { id: 'vlinder', name: 'Vlinder', svg: OBJ.vlinder, x: 404, y: 178, scale: 0.5, rotate: 18 },
-  { id: 'eendje', name: 'Badeendje', svg: OBJ.eendje, x: 662, y: 360, scale: 0.48, rotate: 0 },
-  { id: 'muis', name: 'Muis', svg: OBJ.muis, x: 386, y: 806, scale: 0.55, rotate: 0 },
-  { id: 'vingerhoed', name: 'Vingerhoed', svg: OBJ.vingerhoed, x: 893, y: 308, scale: 0.55, rotate: 0 },
-  { id: 'kaars', name: 'Kaars', svg: OBJ.kaars, x: 1136, y: 148, scale: 0.6, rotate: 0 },
-  { id: 'schaar', name: 'Schaar', svg: OBJ.schaar, x: 1010, y: 462, scale: 0.7, rotate: 90 },
-  { id: 'dobbelsteen', name: 'Dobbelsteen', svg: OBJ.dobbelsteen, x: 1166, y: 551, scale: 0.5, rotate: 0 },
-  { id: 'potlood', name: 'Potlood', svg: OBJ.potlood, x: 1499, y: 401, scale: 0.62, rotate: 80 },
-  { id: 'ring', name: 'Ring', svg: OBJ.ring, x: 1472, y: 551, scale: 0.52, rotate: 0 },
-  { id: 'bril', name: 'Bril', svg: OBJ.bril, x: 726, y: 852, scale: 0.6, rotate: -8 },
-  { id: 'hartje', name: 'Hartje', svg: OBJ.hartje, x: 912, y: 832, scale: 0.42, rotate: 0 },
-  { id: 'theezakje', name: 'Theezakje', svg: OBJ.theezakje, x: 1112, y: 872, scale: 0.55, rotate: 14 },
-  { id: 'munt', name: 'Munt', svg: OBJ.munt, x: 1280, y: 968, scale: 0.6, rotate: 0 },
-  { id: 'lepel', name: 'Lepel', svg: OBJ.lepel, x: 640, y: 980, scale: 0.6, rotate: -8 },
+  { id: 'sleutel', name: 'Sleutel', svg: OBJ.sleutel, x: 184, y: 630, scale: 0.55, rotate: 18, spots: [sp(1406.5, 630, 0.4, -90), sp(300, 987, 0.42, -8)] },
+  { id: 'wekker', name: 'Wekker', svg: OBJ.wekker, x: 202, y: 140, scale: 0.55, rotate: 0, spots: [sp(1574, 473, 0.36, 0), sp(722, 806, 0.4, 0)] },
+  { id: 'vlinder', name: 'Vlinder', svg: OBJ.vlinder, x: 404, y: 178, scale: 0.5, rotate: 18, spots: [sp(690, 290, 0.38, -20), sp(402, 318, 0.34, 10)] },
+  { id: 'eendje', name: 'Badeendje', svg: OBJ.eendje, x: 662, y: 360, scale: 0.48, rotate: 0, spots: [sp(584, 541, 0.4, 0), sp(1018, 258, 0.36, 0)] },
+  { id: 'muis', name: 'Muis', svg: OBJ.muis, x: 386, y: 806, scale: 0.55, rotate: 0, spots: [sp(150, 864, 0.45, 0), sp(1262, 800, 0.42, 0)] },
+  { id: 'vingerhoed', name: 'Vingerhoed', svg: OBJ.vingerhoed, x: 893, y: 308, scale: 0.55, rotate: 0, spots: [sp(510, 368, 0.45, 0), sp(1270, 724, 0.4, 0)] },
+  { id: 'kaars', name: 'Kaars', svg: OBJ.kaars, x: 1136, y: 148, scale: 0.6, rotate: 0, spots: [sp(900, 789, 0.42, 0), sp(361, 358, 0.38, 0)] },
+  { id: 'schaar', name: 'Schaar', svg: OBJ.schaar, x: 1010, y: 462, scale: 0.7, rotate: 90, spots: [sp(348, 478, 0.55, 90), sp(434, 868, 0.5, -8)] },
+  { id: 'dobbelsteen', name: 'Dobbelsteen', svg: OBJ.dobbelsteen, x: 1166, y: 551, scale: 0.5, rotate: 0, spots: [sp(430, 553, 0.42, 0), sp(474, 381, 0.4, 0)] },
+  { id: 'potlood', name: 'Potlood', svg: OBJ.potlood, x: 1499, y: 401, scale: 0.62, rotate: 80, spots: [sp(790, 858, 0.4, -15), sp(222, 297, 0.42, 87)] },
+  { id: 'ring', name: 'Ring', svg: OBJ.ring, x: 1472, y: 551, scale: 0.52, rotate: 0, spots: [sp(639, 539, 0.42, 0), sp(1018, 312, 0.4, 0)] },
+  { id: 'bril', name: 'Bril', svg: OBJ.bril, x: 726, y: 852, scale: 0.6, rotate: -8, spots: [sp(1133, 283, 0.4, 0), sp(1352, 786, 0.42, 0)] },
+  { id: 'hartje', name: 'Hartje', svg: OBJ.hartje, x: 912, y: 832, scale: 0.42, rotate: 0, spots: [sp(712, 530, 0.36, -10), sp(1194, 852, 0.34, 0)] },
+  { id: 'theezakje', name: 'Theezakje', svg: OBJ.theezakje, x: 1112, y: 872, scale: 0.55, rotate: 14, spots: [sp(978, 306, 0.4, 0), sp(1086, 806, 0.4, 0)] },
+  { id: 'munt', name: 'Munt', svg: OBJ.munt, x: 1280, y: 968, scale: 0.6, rotate: 0, spots: [sp(838, 311, 0.42, 0), sp(540, 381, 0.4, 0)] },
+  { id: 'lepel', name: 'Lepel', svg: OBJ.lepel, x: 640, y: 980, scale: 0.6, rotate: -8, spots: [sp(1128, 524, 0.5, -60), sp(1180, 816, 0.42, -60)] },
+  // round 2 (since 2026-12-22): four new things to find
+  { id: 'wasknijper', name: 'Wasknijper', svg: OBJ.wasknijper, x: 488, y: 740, scale: 0.55, rotate: 6, since: S2, spots: [sp(1052, 488, 0.5, 70), sp(1062, 604, 0.5, 0)] },
+  { id: 'lieveheersbeestje', name: 'Lieveheersbeestje', svg: OBJ.lieveheersbeestje, x: 820, y: 735, scale: 0.55, rotate: 20, since: S2, spots: [sp(203, 507, 0.45, -30), sp(1556, 784, 0.5, 15)] },
+  { id: 'paddenstoel', name: 'Paddenstoel', svg: OBJ.paddenstoel, x: 82, y: 860, scale: 0.5, rotate: 0, since: S2, spots: [sp(1028, 540, 0.45, 0), sp(1522, 798, 0.45, -10)] },
+  { id: 'snoepje', name: 'Snoepje', svg: OBJ.snoepje, x: 958, y: 824, scale: 0.45, rotate: -15, since: S2, spots: [sp(270, 117, 0.4, 10), sp(740, 530, 0.38, 8)] },
 ];
 
 // ---------------------------------------------------------------- ambient animation
