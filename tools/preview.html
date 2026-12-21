@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><title>Scene preview</title>
+<style>html,body{margin:0;background:#222}svg{display:block;width:1600px;height:1000px}
+.dbg rect{fill:none;stroke:red;stroke-width:3}.dbg text{fill:#fff;font:bold 16px sans-serif;paint-order:stroke;stroke:#c00;stroke-width:4}</style>
+</head><body><div id="root"></div>
+<script type="module">
+const p = new URLSearchParams(location.search);
+const id = p.get('scene'), debug = p.has('debug');
+const s = (await import(`../js/scenes/${id}.js?v=${Date.now()}`)).default;
+const ns = 'http://www.w3.org/2000/svg';
+const objs = s.objects.map(o =>
+  `<g class="obj" data-id="${o.id}" transform="translate(${o.x} ${o.y}) rotate(${o.rotate||0}) scale(${o.scale||1})">${o.svg}</g>`).join('');
+document.getElementById('root').innerHTML =
+  `<svg xmlns="${ns}" viewBox="0 0 ${s.width} ${s.height}"><defs>${s.defs||''}</defs>${s.background}${objs}<g style="pointer-events:none">${s.foreground||''}</g><g class="dbg"></g></svg>`;
+const svg = document.querySelector('svg');
+const errors = [];
+const ids = new Set();
+for (const o of s.objects) { if (ids.has(o.id)) errors.push('duplicate id ' + o.id); ids.add(o.id); }
+if (debug) {
+  const dbg = svg.querySelector('.dbg');
+  for (const g of svg.querySelectorAll('.obj')) {
+    const b = g.getBoundingClientRect(), r = svg.getBoundingClientRect();
+    const k = s.width / r.width;
+    const x = (b.left - r.left) * k, y = (b.top - r.top) * k, w = b.width * k, h = b.height * k;
+    if (w < 1 || h < 1) errors.push('empty object ' + g.dataset.id);
+    dbg.insertAdjacentHTML('beforeend', `<rect x="${x}" y="${y}" width="${w}" height="${h}"/><text x="${x}" y="${y - 4}">${g.dataset.id} ${Math.round(w)}×${Math.round(h)}</text>`);
+  }
+}
+window.__preview = { ok: true, objects: s.objects.length, errors };
+</script></body></html>

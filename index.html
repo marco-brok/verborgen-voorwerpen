@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2e231e">
+  <meta name="description" content="Verborgen Voorwerpen — speur in gezellige kamers naar verstopte voorwerpen. Gratis in je browser, op telefoon en computer.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Verborgen Voorwerpen</title>
+  <meta name="claude:search" content="Een zoekspel voor in de browser: vind verstopte voorwerpen in drukke, getekende scènes zoals een studeerkamer, een strand, een keuken en een zolder. Tik of klik op voorwerpen uit de lijst, zoom in, gebruik hints en speel tegen de klok voor sterren. Een hidden object game in warme, handgetekende stijl.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f6b92b'/%3E%3Ccircle cx='27' cy='27' r='14' fill='%23fff6e4' stroke='%233b2a20' stroke-width='6'/%3E%3Cpath d='M37 37l13 13' stroke='%233b2a20' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Icon sprite (inline so there are no extra requests). -->
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></symbol>
+    <symbol id="i-glass" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15 15l5.5 5.5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+  </svg>
+
+  <div id="app">
+    <!-- ============================== MENU ============================== -->
+    <section id="menu" class="screen active" aria-labelledby="menu-title">
+      <div class="menu-inner">
+        <header class="hero">
+          <div class="hero-badge" aria-hidden="true"><svg><use href="#i-glass"/></svg></div>
+          <h1 id="menu-title">Verborgen Voorwerpen</h1>
+          <p class="hero-sub">Speur in gezellige kamers naar acht verstopte voorwerpen. Hoe sneller je ze vindt, hoe meer sterren.</p>
+        </header>
+
+        <div class="cards" id="cards" aria-label="Kies een kamer"></div>
+
+        <div class="menu-options">
+          <label class="switch">
+            <input type="checkbox" id="opt-zen">
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="switch-label">Zen-modus <small>zonder klok en strafseconden</small></span>
+          </label>
+          <button class="btn ghost" id="menu-mute" type="button" aria-pressed="false">
+            <svg class="ico"><use href="#i-sound"/></svg><span>Geluid aan</span>
+          </button>
+        </div>
+
+        <details class="howto">
+          <summary>Hoe speel je?</summary>
+          <ul>
+            <li>Tik op een voorwerp uit de lijst zodra je het ziet.</li>
+            <li>Zoom met twee vingers, het scrollwiel of dubbeltikken; sleep om te verschuiven.</li>
+            <li>Mis je? Dat kost <b>10 seconden</b>. Een hint kost <b>15 seconden</b> (3 per ronde).</li>
+            <li>Wild rondtikken? Dan moet je even wachten.</li>
+          </ul>
+        </details>
+        <p class="menu-foot">Alles is met de hand getekend in SVG. Veel zoekplezier!</p>
+      </div>
+    </section>
+
+    <!-- ============================== PLAY ============================== -->
+    <section id="play" class="screen" aria-label="Spel">
+      <header class="topbar">
+        <button class="icon-btn" id="btn-back" type="button" aria-label="Terug naar menu"><svg><use href="#i-back"/></svg></button>
+        <div class="title-wrap">
+          <span class="play-title" id="play-title"></span>
+          <span class="play-count" id="play-count">0 / 8</span>
+        </div>
+        <div class="timer" id="timer" aria-live="off" title="Tijd inclusief strafseconden">0:00</div>
+        <button class="icon-btn" id="btn-pause" type="button" aria-label="Pauze"><svg><use href="#i-pause"/></svg></button>
+        <button class="icon-btn" id="btn-mute" type="button" aria-label="Geluid uit" aria-pressed="false"><svg><use href="#i-sound"/></svg></button>
+      </header>
+
+      <div class="stage" id="stage">
+        <div class="frame" id="frame">
+          <svg id="scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-label="Zoekplaat"></svg>
+          <div class="frame-fx" id="frame-fx" aria-hidden="true"></div>
+          <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        </div>
+        <div class="pause-cover" id="pause-cover" hidden>
+          <div class="pause-card">
+            <h2>Gepauzeerd</h2>
+            <p>De klok staat stil. Niet stiekem verder zoeken!</p>
+            <button class="btn primary big" id="btn-resume" type="button"><svg class="ico"><use href="#i-play"/></svg>Verder spelen</button>
+            <button class="btn ghost" id="btn-pause-menu" type="button">Naar het menu</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel" aria-label="Te zoeken voorwerpen">
+        <div class="tools">
+          <button class="tool hint-btn" id="btn-hint" type="button" aria-label="Hint gebruiken">
+            <svg class="ico"><use href="#i-bulb"/></svg><span class="tool-label">Hint</span><span class="badge" id="hint-count">3</span>
+          </button>
+          <div class="zoom-group" role="group" aria-label="Zoomen">
+            <button class="tool sq" id="btn-zoom-out" type="button" aria-label="Uitzoomen"><svg class="ico"><use href="#i-minus"/></svg></button>
+            <button class="tool sq" id="btn-zoom-in" type="button" aria-label="Inzoomen"><svg class="ico"><use href="#i-plus"/></svg></button>
+            <button class="tool sq" id="btn-zoom-reset" type="button" aria-label="Hele plaat tonen"><svg class="ico"><use href="#i-fit"/></svg></button>
+          </div>
+        </div>
+        <p class="panel-head">Zoek deze voorwerpen</p>
+        <ul class="find-list" id="find-list" aria-live="polite"></ul>
+      </aside>
+    </section>
+
+    <!-- ============================== WIN =============================== -->
+    <div class="overlay" id="win" hidden role="dialog" aria-modal="true" aria-labelledby="win-title">
+      <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+      <div class="win-card">
+        <p class="win-scene" id="win-scene"></p>
+        <h2 id="win-title">Alles gevonden!</h2>
+        <div class="stars" id="win-stars" aria-label="">
+          <svg class="star"><use href="#i-star"/></svg><svg class="star"><use href="#i-star"/></svg><svg class="star"><use href="#i-star"/></svg>
+        </div>
+        <p class="record" id="win-record" hidden>Nieuw record!</p>
+        <dl class="stats">
+          <div><dt>Tijd</dt><dd id="win-time">0:00</dd></div>
+          <div><dt>Missers</dt><dd id="win-misses">0</dd></div>
+          <div><dt>Hints</dt><dd id="win-hints">0</dd></div>
+          <div><dt>Beste tijd</dt><dd id="win-best">–</dd></div>
+        </dl>
+        <p class="win-penalty" id="win-penalty"></p>
+        <p class="rule" id="win-rule"></p>
+        <div class="win-actions">
+          <button class="btn primary big" id="btn-again" type="button">Opnieuw</button>
+          <button class="btn big" id="btn-menu" type="button">Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <noscript><p class="noscript">Dit spel heeft JavaScript nodig.</p></noscript>
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# Verborgen Voorwerpen
+
+Een zoekspel voor in de browser: vind de verborgen voorwerpen in drukke, getekende scènes.
+Werkt op telefoon, tablet en computer. Er is niets te installeren.
+
+**Spelen:** https://marco-brok.github.io/verborgen-voorwerpen/
+
+## Hoe het werkt
+
+- Elke ronde kiest het spel 8 willekeurige voorwerpen uit een scène, dus elke ronde is anders.
+- Tik of klik op een voorwerp om het te vinden. Een misser kost 10 seconden.
+- Zoom in met knijpen, het muiswiel of dubbeltikken, en sleep om rond te kijken.
+- Je hebt 3 hints per ronde. Een hint kost 15 seconden.
+- Je beste tijd en sterren worden in je browser bewaard.
+
+## Techniek
+
+Gewone HTML, CSS en JavaScript-modules zonder build-stap en zonder afhankelijkheden. Alle tekeningen
+zijn SVG die in code is getekend (`js/scenes/*.js`), dus er zijn geen afbeeldingsbestanden.
+De workflow in `.github/workflows/pages.yml` zet de repo bij elke push naar `main` op GitHub Pages.
+
+Lokaal draaien (ES-modules hebben een server nodig, `file://` werkt niet):
+
+```bash
+python3 -m http.server 8000
+# open http://localhost:8000
+```
+
+Een nieuwe scène toevoegen: zie [`CONTRACT.md`](CONTRACT.md) en zet de id in `js/scenes/index.js`.
+`tools/preview.html?scene=<id>&debug=1` laat alle verborgen voorwerpen zien.

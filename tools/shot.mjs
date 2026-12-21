@@ -1,0 +1,20 @@
+// Usage: node tools/shot.mjs <sceneId> [debug]  → screenshot of the scene preview.
+import { createRequire } from 'node:module';
+import { mkdirSync } from 'node:fs';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const [id, mode] = process.argv.slice(2);
+const dir = '/tmp/claude-0/s/168170653390/scratchpad/shots';
+mkdirSync(dir, { recursive: true });
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+const logs = [];
+page.on('console', m => m.type() === 'error' && logs.push(m.text()));
+page.on('pageerror', e => logs.push(String(e)));
+await page.goto(`http://localhost:8765/tools/preview.html?scene=${id}${mode === 'debug' ? '&debug=1' : ''}`);
+await page.waitForFunction(() => window.__preview, null, { timeout: 10000 }).catch(() => {});
+const info = await page.evaluate(() => window.__preview);
+const out = `${dir}/${id}${mode === 'debug' ? '-debug' : ''}.png`;
+await page.screenshot({ path: out });
+await browser.close();
+console.log(JSON.stringify({ out, info, errors: logs }, null, 1));
