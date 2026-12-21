@@ -71,3 +71,22 @@ needs no options) — see `tools/shot.mjs`:
 node tools/shot.mjs keuken            # → /tmp/claude-0/s/168170653390/scratchpad/shots/keuken.png
 node tools/shot.mjs keuken debug      # → /tmp/claude-0/s/168170653390/scratchpad/shots/keuken-debug.png
 ```
+
+## Ambient animation (living scenes)
+
+Scenes may animate their **background and foreground** to feel alive (fire flickers, waves roll,
+dust drifts, a cat breathes, curtains sway). Rules:
+
+- **Hidden objects never move.** Nothing inside `objects[].svg` animates, and no animated element
+  may cover a hidden object — tap targets and hint positions must stay where they are.
+- Put the CSS in an optional `style` string on the scene export (plain CSS, no `<style>` tag). The
+  engine injects it once. **Every selector and every `@keyframes` name starts with `.<sceneId>-` /
+  `<sceneId>-`** so scenes never collide. Mark animated elements with those classes in the markup.
+- Animate only `transform` and `opacity` (GPU-cheap). Never animate filters, blur, paths, gradients or
+  layout. Use `transform-box: fill-box; transform-origin: …` for SVG elements. Keep it to roughly
+  ≤ 60 animated elements per scene; long, slow, eased loops (2–12 s) with staggered
+  `animation-delay` so it never looks mechanical. Subtle beats busy: motion must not distract from
+  searching or look like a hint.
+- Wrap everything in `@media (prefers-reduced-motion: no-preference) { … }` so reduced-motion users get
+  a still scene. The engine pauses all animation while the game is paused (`.is-paused`).
+- No SMIL (`<animate>`), no JS — CSS only.

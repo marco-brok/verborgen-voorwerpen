@@ -45,6 +45,9 @@ const path = (d, fill, stroke, sw = 2, ex = '') => `<path d="${d}" fill="${fill}
 const line = (x1, y1, x2, y2, stroke, sw = 2, ex = '') =>
   `<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"${st(stroke, sw)}${ex ? ' ' + ex : ''}/>`;
 const g = (tr, inner, ex = '') => `<g${tr ? ` transform="${tr}"` : ''}${ex ? ' ' + ex : ''}>${inner}</g>`;
+// Ambient animation (see `style` at the bottom): wraps markup in a group carrying a `zolder-…` class.
+// Only background/foreground clutter is ever wrapped — never anything in objects[].svg.
+const anim = (cls, inner, ex = '') => `<g class="${cls}"${ex ? ' ' + ex : ''}>${inner}</g>`;
 const shadow = (cx, cy, rx, ry, op = 0.25) => ell(cx, cy, rx, ry, '#1e0f05', null, 0, `opacity="${op}"`);
 
 // One-point perspective. Moving a point a fraction t towards VP pushes it "deeper" into the room.
@@ -130,6 +133,7 @@ const defs = `
 <radialGradient id="zolder-mote" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffbe6" stop-opacity="1"/><stop offset="1" stop-color="#fffbe6" stop-opacity="0"/></radialGradient>
 <radialGradient id="zolder-shine" cx=".33" cy=".3" r=".65"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".35" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
 <linearGradient id="zolder-sheet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6ecd6"/><stop offset="1" stop-color="#d6c6a6"/></linearGradient>
+<linearGradient id="zolder-breath" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4" stop-opacity="0"/><stop offset=".5" stop-color="#fff3c4" stop-opacity=".22"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></linearGradient>
 <clipPath id="zolder-winclip"><circle cx="800" cy="300" r="70"/></clipPath>
 `;
 
@@ -187,7 +191,8 @@ function windowRound() {
   s += circ(800, 300, 70, 'url(#zolder-sky)');
   // the view outside: hazy rooftops, a church spire and a tree
   let v = '';
-  v += ell(770, 262, 36, 9, '#fff6dc', null, 0, 'opacity=".7"') + ell(838, 248, 26, 7, '#fff6dc', null, 0, 'opacity=".6"');
+  // the two wisps of cloud drift slowly past (ANIMATION); they stay well above the pocket watch on the sill
+  v += anim('zolder-cloud zolder-cloud-a', ell(770, 262, 36, 9, '#fff6dc', null, 0, 'opacity=".7"')) + anim('zolder-cloud zolder-cloud-b', ell(838, 248, 26, 7, '#fff6dc', null, 0, 'opacity=".6"'));
   v += circ(760, 300, 16, '#fff2c0', null, 0, 'opacity=".9"');
   v += poly([[730, 372], [730, 330], [752, 312], [774, 330], [774, 372]], '#b97a62', null);
   v += poly([[770, 372], [770, 336], [800, 318], [830, 336], [830, 372]], '#a5675a', null);
@@ -567,7 +572,7 @@ function birdcage(cx, top) {
   s += ell(cx, y0 + 78, 48, 7, 'none', d, 1.5);
   // a little toy bird on the perch
   s += line(cx - 40, y1 - 34, cx + 40, y1 - 34, C.woodD, 3);
-  s += path(`M${cx - 10},${y1 - 36} q-4,-18 10,-20 q8,-8 14,0 l8,2 l-8,3 q2,12 -10,15 Z`, C.ochreL, '#8a6416', 1.5) + circ(cx + 10, y1 - 54, 1.5, '#222');
+  s += anim('zolder-bird', path(`M${cx - 10},${y1 - 36} q-4,-18 10,-20 q8,-8 14,0 l8,2 l-8,3 q2,12 -10,15 Z`, C.ochreL, '#8a6416', 1.5) + circ(cx + 10, y1 - 54, 1.5, '#222'));
   s += rect(cx - 54, y1, 108, 12, c, d, 2) + ell(cx, y1 + 12, 54, 5, d);
   s += rect(cx + 6, y0 + 70, 26, 40, 'none', d, 2);
   return s;
@@ -775,18 +780,25 @@ function paperRolls(cx, yb) {
   return s;
 }
 
-function stringLights(p0, p1, sag, n, fg = false) {
+// `twinkle(k)` (optional) returns a group key per bulb, or null to leave that bulb still. Each bulb in a
+// group gets a soft glow + bright core that is INVISIBLE in the still image (group opacity 0) and only
+// fades in through the `zolder-twinkle` animation — reduced-motion players see the unchanged drawing.
+function stringLights(p0, p1, sag, n, fg = false, twinkle = null) {
   const [x0, y0] = p0, [x1, y1] = p1;
   const mx = (x0 + x1) / 2, my = (y0 + y1) / 2 + sag;
   let s = path(`M${f(x0)},${f(y0)} Q${f(mx)},${f(my + sag)} ${f(x1)},${f(y1)}`, 'none', '#3c4a36', 2);
   const cs = ['#e3c35a', '#c9706a', '#7fa7a2', '#e9dcbc', '#d68f4a'];
+  const glow = {};
   for (let k = 1; k < n; k++) {
     const t = k / n, u = 1 - t;
     const bx = u * u * x0 + 2 * u * t * mx + t * t * x1, by = u * u * y0 + 2 * u * t * (my + sag) + t * t * y1;
     const c = cs[k % cs.length];
     s += rect(bx - 2, by, 4, 4, '#3c4a36') + ell(bx, by + 9, 3.6, 6, c, dk(c), 1);
     if (!fg) s += circ(bx, by + 9, 8, c, null, 0, 'opacity=".15"');
+    const key = twinkle ? twinkle(k) : null;
+    if (key != null) glow[key] = (glow[key] || '') + circ(bx, by + 9, 9, shade(c, 0.35), null, 0, 'opacity=".45"') + circ(bx - 1, by + 7, 2.2, '#fffbe6', null, 0, 'opacity=".9"');
   }
+  for (const key of Object.keys(glow)) s += anim(`zolder-twinkle zolder-twinkle-${key}`, glow[key], 'opacity="0"');
   return s;
 }
 
@@ -852,7 +864,7 @@ function racket(cx, cy, rot) {
   let s = ell(0, 0, 26, 34, 'none', '#8a5a36', 6);
   for (let k = -3; k <= 3; k++) s += line(k * 7, -Math.sqrt(1 - (k * 7 / 26) ** 2) * 33, k * 7, Math.sqrt(1 - (k * 7 / 26) ** 2) * 33, '#e9dcbc', 1) + line(-Math.sqrt(1 - (k * 9 / 34) ** 2) * 25, k * 9, Math.sqrt(1 - (k * 9 / 34) ** 2) * 25, k * 9, '#e9dcbc', 1);
   s += ell(0, 0, 26, 34, 'none', '#5a3b24', 2) + path('M-6,32 L-5,78 L5,78 L6,32', '#8a5a36', '#4f3220', 2) + rect(-6, 64, 12, 18, '#6a5a4a', '#3e342a', 1.5);
-  return circ(cx, cy - 40, 3, '#3a2416') + line(cx, cy - 40, cx, cy - 34, '#555', 1.5) + g(`translate(${cx} ${cy}) rotate(${rot})`, s);
+  return circ(cx, cy - 40, 3, '#3a2416') + anim('zolder-racket', line(cx, cy - 40, cx, cy - 34, '#555', 1.5) + g(`translate(${cx} ${cy}) rotate(${rot})`, s));
 }
 
 function skates(cx, top) {
@@ -874,8 +886,10 @@ function kite(cx, cy, rot) {
   let k = poly([[0, -50], [32, -6], [0, 54], [-32, -6]], C.roseL, C.roseD, 2.5);
   k += poly([[0, -50], [32, -6], [0, -6]], C.tealL, null, 0) + poly([[0, -6], [-32, -6], [0, 54]], C.tealL, null, 0);
   k += line(0, -50, 0, 54, C.woodD, 2) + line(-32, -6, 32, -6, C.woodD, 2);
-  k += path('M0,54 q-14,20 4,38 t-4,40 t6,40', 'none', '#e9dcbc', 1.6);
-  for (const [tx, ty] of [[-2, 78], [2, 116], [0, 152]]) k += path(`M${tx},${ty} l-9,-5 l0,10 Z M${tx},${ty} l9,-5 l0,10 Z`, pick([C.ochre, C.rose, C.teal]), '#6b5a44', 1);
+  // the tail flutters from where it is tied on (ANIMATION); same draw order as the still drawing
+  let tail = path('M0,54 q-14,20 4,38 t-4,40 t6,40', 'none', '#e9dcbc', 1.6);
+  for (const [tx, ty] of [[-2, 78], [2, 116], [0, 152]]) tail += path(`M${tx},${ty} l-9,-5 l0,10 Z M${tx},${ty} l9,-5 l0,10 Z`, pick([C.ochre, C.rose, C.teal]), '#6b5a44', 1);
+  k += anim('zolder-tail', tail);
   return g(`translate(${cx} ${cy}) rotate(${rot})`, k);
 }
 
@@ -1088,17 +1102,23 @@ function buildBackground() {
   s += floor();
   s += rafters();
   // hanging from the collar tie
-  s += lantern(520, 201) + driedFlowers(700, 201, 110) + driedFlowers(904, 201, 96) + birdcage(1092, 201);
-  s += stringLights([395, 196], [1205, 196], 30, 26);
+  // ...and they all sway a little on their strings (ANIMATION; pivots in SWING below)
+  s += anim('zolder-swing zolder-lantern', lantern(520, 201)) + anim('zolder-swing zolder-flowers-a', driedFlowers(700, 201, 110));
+  s += anim('zolder-swing zolder-flowers-b', driedFlowers(904, 201, 96)) + anim('zolder-swing zolder-cage', birdcage(1092, 201));
+  // the bulbs twinkle in four staggered sets (k mod 4), so neighbours never light up together
+  s += stringLights([395, 196], [1205, 196], 30, 26, false, (k) => k % 4);
   // things lying on the tie beam (the harmonica hides among them)
   s += cyl(560, 160, 14, 18, '#7c8a8c', { ry: 4, stripes: '#5e6a6c' }) + rect(596, 146, 26, 14, '#9a6a3a', '#5a3b24', 1.5) + path('M680,160 q2,-16 14,-18 l14,0 q8,2 8,18 Z', '#5e4a3a', '#3a2a1e', 1.5) + cyl(740, 160, 10, 12, C.creamD, { ry: 3 });
   s += rect(1010, 140, 40, 20, '#6a5a7a', '#3e3448', 1.5) + cyl(1140, 160, 12, 22, C.teal, { ry: 3 });
   // cobwebs
-  s += cobweb(380, 522, 120, 180, 265, 0.42) + cobweb(1220, 522, 110, 275, 360, 0.4) + cobweb(800, 124, 70, 20, 160, 0.35);
+  // Two webs tremble in the draught (ANIMATION). The left corner web and the round one stay still:
+  // the spider (a hidden object) hangs from them, and nothing animated may cover it.
+  s += cobweb(380, 522, 120, 180, 265, 0.42) + anim('zolder-web zolder-web-r', cobweb(1220, 522, 110, 275, 360, 0.4)) + anim('zolder-web zolder-web-t', cobweb(800, 124, 70, 20, 160, 0.35));
   s += cobweb(300, 330, 80, 0, 360, 0.38);
   // dried flowers on the right roof near the butterfly
-  s += circ(1500, 158, 3, '#3a2416') + driedFlowers(1500, 158, 120) + circ(1336, 300, 3, '#3a2416') + driedFlowers(1336, 300, 90);
-  s += racket(150, 210, 12) + skates(340, 70) + kite(560, 66, 18) + sled(1150, 86, -24);
+  // (the 1500 bunch stays still: its blooms touch the butterfly's box)
+  s += circ(1500, 158, 3, '#3a2416') + driedFlowers(1500, 158, 120) + circ(1336, 300, 3, '#3a2416') + anim('zolder-swing zolder-flowers-c', driedFlowers(1336, 300, 90));
+  s += racket(150, 210, 12) + anim('zolder-swing zolder-skates', skates(340, 70)) + kite(560, 66, 18) + sled(1150, 86, -24);
   // left: rolled carpets, coat, clock, box stack
   s += carpetRoll(400, 664, 230, 18, '#8b3f36', '#c8963e', -6) + carpetRoll(438, 662, 200, 15, C.teal, C.roseL, -3) + carpetRoll(470, 660, 168, 13, C.ochre, '#8b3f36', 4);
   s += hangingCoat(330, 548);
@@ -1150,6 +1170,78 @@ function buildBackground() {
   return `<g>${s}</g>`;
 }
 
+// ---------------------------------------------------------------- ambient animation helpers
+// Keep-out boxes around every hidden object, derived from objects[] (each is drawn within roughly ±60
+// units of its origin; 72 covers rotation). Used to keep the drifting dust clear of them.
+const KEEP_OUT = objects.map((o) => { const h = 72 * (o.scale || 1); return [o.x - h, o.y - h, o.x + h, o.y + h]; });
+const DRIFT = 12; // the largest offset any mote keyframe reaches (see zolder-mote-* in `style`)
+const hitsObject = (b) => KEEP_OUT.some((k) => b[0] < k[2] && b[2] > k[0] && b[1] < k[3] && b[3] > k[1]);
+
+function moteGroups(motes) {
+  let still = '', groups = '', n = 0;
+  const boxOf = (ms) => ms.reduce((b, m) => [Math.min(b[0], m.x - m.r - DRIFT), Math.min(b[1], m.y - m.r - DRIFT), Math.max(b[2], m.x + m.r + DRIFT), Math.max(b[3], m.y + m.r + DRIFT)], [1e9, 1e9, -1e9, -1e9]);
+  // a group whose box touches a keep-out is halved (alternately across/along the beam) up to twice;
+  // whatever still touches one stays still
+  const place = (ms, depth) => {
+    if (!ms.length) return;
+    if (!hitsObject(boxOf(ms))) {
+      const v = 'abc'[n % 3];
+      groups += anim(`zolder-mote zolder-mote-${v} zolder-mote-${n % 7}`, ms.map((m) => m.svg).join(''));
+      n++;
+      return;
+    }
+    if (depth >= 2 || ms.length < 2) { still += ms.map((m) => m.svg).join(''); return; }
+    const by = depth % 2 ? 'y' : 'x';
+    const sorted = [...ms].sort((a, b) => a[by] - b[by]);
+    const h = Math.ceil(sorted.length / 2);
+    place(sorted.slice(0, h), depth + 1);
+    place(sorted.slice(h), depth + 1);
+  };
+  // cells: 5 bands down the beam × 3 lanes across it (→ ~22 groups holding ~116 of the 150 motes)
+  const cells = {};
+  for (const m of motes) {
+    const key = Math.min(4, Math.floor((m.y - 290) / 140)) * 3 + Math.min(2, Math.floor(m.u * 3));
+    (cells[key] = cells[key] || []).push(m);
+  }
+  for (const key of Object.keys(cells).sort((a, b) => a - b)) place(cells[key], 0);
+  return still + groups;
+}
+
+// A few brighter glints that catch the light now and then: 8 tiny clusters of 3, drawn from their OWN
+// seeded generator (so the scene's rand() sequence — and with it the still image — is untouched),
+// invisible at rest (opacity 0) and only faded in by `zolder-glint`. A cluster is placed only where
+// its whole drift box (GLINT_DRIFT) stays inside the beam band and clear of every keep-out.
+const GLINT_DRIFT = 18;
+function glintGroups() {
+  const gr = mulberry32(20261221);
+  let s = '', n = 0;
+  for (let tries = 0; n < 8 && tries < 400; tries++) {
+    const v = 0.08 + gr() * 0.88, y = 290 + v * 700;
+    const xl = 738 + (650 - 738) * v, xr = 866 + (1090 - 866) * v;
+    const cx = xl + 30 + (xr - xl - 60) * gr();
+    const pts3 = [0, 1, 2].map(() => [cx + (gr() - 0.5) * 70, y + (gr() - 0.5) * 70]);
+    const b = pts3.reduce((a, [x, yy]) => [Math.min(a[0], x - 4 - GLINT_DRIFT), Math.min(a[1], yy - 4 - GLINT_DRIFT), Math.max(a[2], x + 4 + GLINT_DRIFT), Math.max(a[3], yy + 4 + GLINT_DRIFT)], [1e9, 1e9, -1e9, -1e9]);
+    if (hitsObject(b)) continue;
+    const inner = pts3.map(([x, yy], j) => circ(x, yy, 4.4 - j * 0.7, 'url(#zolder-mote)') + circ(x, yy, 1.2, '#fff')).join('');
+    s += anim(`zolder-glint zolder-glint-${n}`, inner, 'opacity="0"');
+    n++;
+  }
+  return s;
+}
+
+// The light "breathes": a bloom on the window pane and two soft bands further down the beam brighten
+// and dim in turn, as if thin clouds pass the sun. Each piece is cut to a stretch of the beam where no
+// hidden object sits (the pane above the pocket watch; y 400–580; y 760–856), and all are invisible in
+// the still image (opacity 0) — only the animation fades them in.
+function beamBreath() {
+  const L = (y) => 738 + ((650 - 738) * (y - 268)) / 732, R = (y) => 866 + ((1090 - 866) * (y - 326)) / 674;
+  const slice = (y0, y1) => poly([[L(y0), y0], [R(y0), y0], [R(y1), y1], [L(y1), y1]], 'url(#zolder-breath)');
+  let s = anim('zolder-breath zolder-breath-0', path('M746.4,345 A70,70 0 1 1 853.6,345 Z', '#fff6d6', null, 0, 'opacity=".3"'), 'opacity="0"');
+  s += anim('zolder-breath zolder-breath-1', slice(400, 580), 'opacity="0"');
+  s += anim('zolder-breath zolder-breath-2', slice(760, 856), 'opacity="0"');
+  return s;
+}
+
 function buildForeground() {
   let s = '';
   // the Christmas box front (the crown sits inside it)
@@ -1169,20 +1261,82 @@ function buildForeground() {
   s += cobweb(1600, 120, 230, 90, 180, 0.32);
   // fir garland draped along the nearest left rafter, string lights on the right one
   s += garland([0, 250], [300, -10], 24, 26);
-  s += stringLights([1600, 300], [1300, -10], 18, 14, true);
+  // Its bulbs twinkle too, but in two separate runs either side of the butterfly: each animated group's
+  // box must stay clear of every hidden object, so bulb 6 (just above the butterfly) never lights up.
+  s += stringLights([1600, 300], [1300, -10], 18, 14, true, (k) => (k === 6 ? null : (k < 6 ? 'lo' : 'hi') + (k % 2)));
   // light beam from the round window, dust motes, a few brighter rays
   s += poly([[738, 268], [866, 326], [1090, 1000], [650, 1000]], 'url(#zolder-beam)');
   s += poly([[770, 280], [790, 288], [900, 1000], [840, 1000]], 'url(#zolder-ray)') + poly([[820, 300], [836, 308], [1010, 1000], [970, 1000]], 'url(#zolder-ray)');
+  s += beamBreath();
+  // Dust motes. Generated exactly as before (same rand() calls, same order, same markup per mote) — only
+  // the grouping is new: motes are bucketed into small cells of the beam and each cell that is clear of
+  // every hidden object drifts and twinkles as ONE group (ANIMATION). Motes in cells near an object stay
+  // still, so the scene keeps ~150 motes but only a couple of dozen animated elements.
+  const motes = [];
   for (let k = 0; k < 150; k++) {
     const v = rand();
     const y = 290 + v * 700;
     const xl = 738 + (650 - 738) * v, xr = 866 + (1090 - 866) * v;
-    const x = xl + (xr - xl) * rand();
-    s += circ(x, y, rr(0.8, 2.6), 'url(#zolder-mote)', null, 0, `opacity="${f(rr(0.35, 0.95))}"`);
+    const u = rand(), x = xl + (xr - xl) * u;
+    const r = rr(0.8, 2.6);
+    motes.push({ x, y, u, r, svg: circ(x, y, r, 'url(#zolder-mote)', null, 0, `opacity="${f(rr(0.35, 0.95))}"`) });
   }
+  s += moteGroups(motes) + glintGroups();
   s += rect(0, 0, 1600, 1000, 'url(#zolder-vignette)');
   return `<g>${s}</g>`;
 }
+
+// ---------------------------------------------------------------- ambient animation (CSS)
+// Contract: transform/opacity only, every selector/keyframe prefixed `zolder-`, all of it inside the
+// reduced-motion query, nothing in objects[] animated and no animated box over a hidden object (the
+// wrappers above say why each one is clear). The still image is the drawing exactly as before: every
+// added glow sits at opacity 0 and only the animation fades it in.
+// Pendulum pivots in user units (transform-box: view-box) — the nail or string each thing hangs from.
+// The kite tail's pivot is in the kite's own coordinates (its tie-on point), since it lives inside it.
+const SWING = {
+  lantern: [520, 201, 2.2, 6.4, 0], 'flowers-a': [700, 201, 1.6, 7.6, -2.1], 'flowers-b': [904, 201, 1.8, 6.9, -4.4],
+  'flowers-c': [1336, 300, 2, 8.3, -1.3], cage: [1092, 201, 1, 9.2, -3.2], skates: [340, 70, 1.4, 7.1, -5.5],
+};
+const rule = (sel, body) => `${sel}{${body}}`;
+const style = `@media (prefers-reduced-motion: no-preference){
+${Object.entries(SWING).map(([k, [x, y, deg, dur, del]]) =>
+    rule(`.zolder-${k}`, `transform-box:view-box;transform-origin:${x}px ${y}px;animation:zolder-swing-${k} ${dur}s ease-in-out ${del}s infinite alternate`) +
+    `@keyframes zolder-swing-${k}{from{transform:rotate(${-deg}deg)}to{transform:rotate(${deg}deg)}}`).join('\n')}
+${rule('.zolder-racket', 'transform-box:view-box;transform-origin:150px 170px;animation:zolder-racket 8.8s ease-in-out -2.7s infinite alternate')}
+@keyframes zolder-racket{from{transform:rotate(-1.2deg)}to{transform:rotate(1.4deg)}}
+${rule('.zolder-tail', 'transform-box:view-box;transform-origin:0px 54px;animation:zolder-tail 3.4s ease-in-out infinite')}
+@keyframes zolder-tail{0%,100%{transform:rotate(0deg)}22%{transform:rotate(4deg)}48%{transform:rotate(-2.5deg)}74%{transform:rotate(3deg)}}
+${rule('.zolder-bird', 'transform-box:fill-box;transform-origin:50% 100%;animation:zolder-bird 5.2s ease-in-out -1.1s infinite')}
+@keyframes zolder-bird{0%,40%,100%{transform:translateY(0) rotate(0deg)}46%{transform:translateY(-2.5px) rotate(-5deg)}52%{transform:translateY(0) rotate(0deg)}58%{transform:translateY(-1.5px) rotate(-3deg)}64%{transform:translateY(0) rotate(0deg)}82%{transform:translateY(0) rotate(4deg)}}
+.zolder-web{transform-box:view-box;animation:zolder-web 5.8s ease-in-out infinite}
+.zolder-web-r{transform-origin:1220px 522px;animation-delay:-1.7s}
+.zolder-web-t{transform-origin:800px 124px;animation-duration:7.3s;animation-delay:-4.2s}
+@keyframes zolder-web{0%,100%{transform:rotate(0deg) scale(1)}30%{transform:rotate(.7deg) scale(1.008)}55%{transform:rotate(-.4deg) scale(.995)}80%{transform:rotate(.3deg) scale(1.004)}}
+.zolder-cloud{animation:zolder-cloud 22s ease-in-out infinite alternate}
+.zolder-cloud-b{animation-duration:17s;animation-delay:-9s}
+@keyframes zolder-cloud{from{transform:translateX(-12px)}to{transform:translateX(14px)}}
+.zolder-twinkle{animation:zolder-twinkle 4.6s ease-in-out infinite}
+.zolder-twinkle-0{animation-delay:-.4s}.zolder-twinkle-1{animation-duration:5.3s;animation-delay:-2.1s}
+.zolder-twinkle-2{animation-duration:3.9s;animation-delay:-3.3s}.zolder-twinkle-3{animation-duration:6.1s;animation-delay:-1.2s}
+.zolder-twinkle-lo0{animation-duration:5.6s;animation-delay:-3.8s}.zolder-twinkle-lo1{animation-duration:4.2s;animation-delay:-.9s}
+.zolder-twinkle-hi0{animation-duration:4.9s;animation-delay:-2.6s}.zolder-twinkle-hi1{animation-duration:6.4s;animation-delay:-4.7s}
+@keyframes zolder-twinkle{0%,100%{opacity:0}18%{opacity:0}42%{opacity:1}58%{opacity:.85}82%{opacity:0}}
+.zolder-breath{animation:zolder-breath 9s ease-in-out infinite}
+.zolder-breath-1{animation-delay:.9s}.zolder-breath-2{animation-delay:1.8s}
+@keyframes zolder-breath{0%,100%{opacity:0}45%{opacity:1}60%{opacity:.9}}
+.zolder-glint{animation:zolder-glint 7s ease-in-out infinite}
+${Array.from({ length: 8 }, (_, k) => `.zolder-glint-${k}{animation-duration:${(6 + ((k * 7) % 5) * 0.9).toFixed(1)}s;animation-delay:${(-k * 1.7).toFixed(1)}s}`).join('')}
+@keyframes zolder-glint{0%,15%{opacity:0;transform:translate(0,0)}40%{opacity:1;transform:translate(5px,-7px)}55%{opacity:.7;transform:translate(8px,-10px)}75%,100%{opacity:0;transform:translate(12px,-16px)}}
+.zolder-mote{animation:zolder-mote-a 11s ease-in-out infinite}
+.zolder-mote-b{animation-name:zolder-mote-b}.zolder-mote-c{animation-name:zolder-mote-c}
+.zolder-mote-0{animation-duration:10.5s;animation-delay:-1.3s}.zolder-mote-1{animation-duration:13s;animation-delay:-6.2s}
+.zolder-mote-2{animation-duration:9.2s;animation-delay:-3.7s}.zolder-mote-3{animation-duration:14.4s;animation-delay:-9.1s}
+.zolder-mote-4{animation-duration:11.8s;animation-delay:-4.6s}.zolder-mote-5{animation-duration:12.6s;animation-delay:-.6s}
+.zolder-mote-6{animation-duration:10.1s;animation-delay:-7.8s}
+@keyframes zolder-mote-a{0%,100%{transform:translate(0,0);opacity:1}20%{transform:translate(4px,-6px);opacity:.5}45%{transform:translate(9px,-11px);opacity:1}70%{transform:translate(3px,-5px);opacity:.65}85%{transform:translate(-3px,2px);opacity:.9}}
+@keyframes zolder-mote-b{0%,100%{transform:translate(0,0);opacity:.85}25%{transform:translate(-6px,-4px);opacity:1}50%{transform:translate(-10px,-12px);opacity:.45}75%{transform:translate(-2px,-7px);opacity:1}}
+@keyframes zolder-mote-c{0%,100%{transform:translate(0,0);opacity:1}30%{transform:translate(6px,5px);opacity:.55}55%{transform:translate(2px,-9px);opacity:.95}80%{transform:translate(-7px,-3px);opacity:.6}}
+}`;
 
 export default {
   id: ID,
@@ -1195,4 +1349,5 @@ export default {
   background: buildBackground(),
   foreground: buildForeground(),
   objects,
+  style,
 };

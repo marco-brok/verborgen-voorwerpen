@@ -237,7 +237,8 @@ for (let i = 0; i < 5; i++) add(`<circle cx="${110 + i * 25}" cy="92" r="3" fill
   }
   add(`<path d="M${cx} ${cy}L${cx - 14} ${cy - 22}" stroke="#2b2018" stroke-width="4.5" stroke-linecap="round"/>`);
   add(`<path d="M${cx} ${cy}L${cx + 30} ${cy + 12}" stroke="#2b2018" stroke-width="3" stroke-linecap="round"/>`);
-  add(`<path d="M${cx} ${cy + 8}L${cx} ${cy - 38}" stroke="${C.red}" stroke-width="1.5"/>`);
+  // second hand: ticks round once a minute (ambient animation, see `style`)
+  add(`<path class="keuken-second" d="M${cx} ${cy + 8}L${cx} ${cy - 38}" stroke="${C.red}" stroke-width="1.5"/>`);
   add(`<circle cx="${cx}" cy="${cy}" r="4" fill="#2b2018"/>`);
   add(`<path d="M${cx - 34} ${cy - 30}a50 50 0 0 1 30 -16" stroke="#fff" stroke-width="5" opacity=".5" fill="none" stroke-linecap="round"/>`);
 }
@@ -282,11 +283,12 @@ add(`<path d="M1238 278v-6M1330 288v-6" stroke="#6e4620" stroke-width="3"/>`);
   add(`<rect x="${X - 6}" y="${Y - 6}" width="${W + 12}" height="${H + 12}" fill="#e8dcc3"/>`);
   add(`<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="url(#keuken-sky)"/>`);
   // clouds
-  for (const [cx, cy, s] of [[440, 115, 1], [600, 140, 0.8], [520, 95, 0.6]]) {
-    add(`<g opacity=".9"><ellipse cx="${cx}" cy="${cy}" rx="${30 * s}" ry="${11 * s}" fill="#fff"/><ellipse cx="${cx + 14 * s}" cy="${cy - 8 * s}" rx="${16 * s}" ry="${11 * s}" fill="#fff"/><ellipse cx="${cx - 12 * s}" cy="${cy - 5 * s}" rx="${12 * s}" ry="${9 * s}" fill="#fff"/></g>`);
+  // the two visible clouds drift slowly (the first sits behind the curtain and stays put)
+  for (const [cx, cy, s, cls] of [[440, 115, 1, ''], [600, 140, 0.8, ' class="keuken-cloud keuken-cloud-a"'], [520, 95, 0.6, ' class="keuken-cloud keuken-cloud-b"']]) {
+    add(`<g${cls} opacity=".9"><ellipse cx="${cx}" cy="${cy}" rx="${30 * s}" ry="${11 * s}" fill="#fff"/><ellipse cx="${cx + 14 * s}" cy="${cy - 8 * s}" rx="${16 * s}" ry="${11 * s}" fill="#fff"/><ellipse cx="${cx - 12 * s}" cy="${cy - 5 * s}" rx="${12 * s}" ry="${9 * s}" fill="#fff"/></g>`);
   }
   // distant windmill
-  add(`<path d="M612 300L620 236H632L640 300Z" fill="#9fa8b3"/><path d="M598 214L654 262M654 214L598 262" stroke="#b4bcc5" stroke-width="5"/><circle cx="626" cy="238" r="3.5" fill="#7d8792"/>`);
+  add(`<path d="M612 300L620 236H632L640 300Z" fill="#9fa8b3"/><path class="keuken-sails" d="M598 214L654 262M654 214L598 262" stroke="#b4bcc5" stroke-width="5"/><circle cx="626" cy="238" r="3.5" fill="#7d8792"/>`);
   // tree
   add(`<rect x="424" y="262" width="8" height="50" fill="#6d5a45"/><circle cx="428" cy="250" r="26" fill="#8db36a"/><circle cx="412" cy="262" r="16" fill="#7aa35a"/><circle cx="446" cy="262" r="17" fill="#7aa35a"/>`);
   // gabled houses (Dutch step gables)
@@ -663,6 +665,15 @@ add(shadow(792, 818, 24, 5, 0.22));
   });
   add(`<path d="M776 818Q768 790 778 772L776 762H808L806 772Q816 790 808 818Z" fill="#f7f3ea" stroke="#9a9384" stroke-width="2.2"/><path d="M806 776Q822 782 810 800" stroke="#9a9384" stroke-width="3" fill="none"/><circle cx="792" cy="796" r="7" fill="none" stroke="#3f6fa6" stroke-width="2"/><path d="M784 796h16M792 788v16" stroke="#3f6fa6" stroke-width="1.5"/>`);
 }
+// a bee pottering about above the tulips: two nested groups drift on x and y with different
+// periods, which traces a lazy figure-of-eight while the bee itself stays upright
+add(`<g transform="translate(792 634)"><g class="keuken-bee-x"><g class="keuken-bee-y"><g transform="scale(.9)">`
+  + `<ellipse cx="-2" cy="-5" rx="4.5" ry="2.8" fill="#fff" opacity=".85" stroke="#8fa3ad" stroke-width=".8" transform="rotate(-25 -2 -5)"/>`
+  + `<ellipse cx="2.5" cy="-5.5" rx="4.5" ry="2.8" fill="#fff" opacity=".85" stroke="#8fa3ad" stroke-width=".8" transform="rotate(20 2.5 -5.5)"/>`
+  + `<ellipse cx="0" cy="0" rx="6.5" ry="4.4" fill="#f2c425" stroke="#5a3a10" stroke-width="1.2"/>`
+  + `<path d="M-2.2 -4V4M1.6 -4.2V4.2" stroke="#3a2a10" stroke-width="1.7"/>`
+  + `<circle cx="6.4" cy="-.6" r="2.6" fill="#3a2a10"/><path d="M-6.5 0h-2" stroke="#3a2a10" stroke-width="1.2"/>`
+  + `</g></g></g></g>`);
 // newspaper (glasses lie on it)
 add(`<g transform="rotate(-4 744 850)"><rect x="670" y="822" width="152" height="54" fill="#3a1d0c" opacity=".12" transform="translate(4 4)"/><rect x="670" y="822" width="152" height="54" fill="#efeadf" stroke="#9a9384" stroke-width="2"/><path d="M746 822V876" stroke="#c9c2b2" stroke-width="1.5"/><rect x="676" y="827" width="64" height="8" fill="#6b6b6b"/><rect x="752" y="828" width="30" height="22" fill="#b9b2a2"/>`);
 for (let i = 0; i < 4; i++) B.push(`<path d="M676 ${842 + i * 8}h${ri(50, 64)}M788 ${830 + i * 6}h${ri(22, 30)}M752 ${856 + i * 5}h${ri(50, 64)}" stroke="#8a8578" stroke-width="2"/>`);
@@ -710,13 +721,15 @@ for (let i = 0; i < 5; i++) add(`<ellipse cx="${562 + i * 21}" cy="852" rx="9" r
   add(`<ellipse cx="1430" cy="900" rx="148" ry="44" fill="#8e6630" stroke="#5e3f18" stroke-width="3"/>`);
   add(`<ellipse cx="1430" cy="902" rx="128" ry="34" fill="${C.mustard}" stroke="${dk(C.mustard)}" stroke-width="2"/>`);
   // cat: body, tail, head
-  add(`<ellipse cx="1446" cy="884" rx="92" ry="38" fill="#e8964a" stroke="#9a5420" stroke-width="2.5"/>`);
+  // body + stripes breathe together (keuken-cat-body)
+  add(`<g class="keuken-cat-body"><ellipse cx="1446" cy="884" rx="92" ry="38" fill="#e8964a" stroke="#9a5420" stroke-width="2.5"/>`);
   for (const [x, w] of [[1410, 18], [1440, 20], [1470, 18], [1500, 14]]) add(`<path d="M${x} 850q-8 ${w} 0 ${w * 2}" stroke="#b8682a" stroke-width="5" fill="none" stroke-linecap="round"/>`);
-  add(`<path d="M1530 880Q1550 920 1480 926Q1420 930 1380 914" stroke="#9a5420" stroke-width="18" fill="none" stroke-linecap="round"/><path d="M1530 880Q1550 920 1480 926Q1420 930 1380 914" stroke="#e8964a" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M1384 916l-6 -2" stroke="#fff4e4" stroke-width="12" stroke-linecap="round"/>`);
-  add(`<path d="M1346 862L1340 832L1362 848Z" fill="#e8964a" stroke="#9a5420" stroke-width="2.2"/><path d="M1388 848L1392 822L1372 842Z" fill="#e8964a" stroke="#9a5420" stroke-width="2.2"/><path d="M1346 856L1344 840L1356 850Z" fill="#f2b0a0"/>`);
+  add(`</g>`);
+  add(`<g class="keuken-cat-tail"><path d="M1530 880Q1550 920 1480 926Q1420 930 1380 914" stroke="#9a5420" stroke-width="18" fill="none" stroke-linecap="round"/><path d="M1530 880Q1550 920 1480 926Q1420 930 1380 914" stroke="#e8964a" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M1384 916l-6 -2" stroke="#fff4e4" stroke-width="12" stroke-linecap="round"/></g>`);
+  add(`<path d="M1346 862L1340 832L1362 848Z" fill="#e8964a" stroke="#9a5420" stroke-width="2.2"/><path class="keuken-cat-ear" d="M1388 848L1392 822L1372 842Z" fill="#e8964a" stroke="#9a5420" stroke-width="2.2"/><path d="M1346 856L1344 840L1356 850Z" fill="#f2b0a0"/>`);
   add(`<ellipse cx="1366" cy="876" rx="34" ry="28" fill="#e8964a" stroke="#9a5420" stroke-width="2.5"/><ellipse cx="1360" cy="890" rx="16" ry="10" fill="#fff4e4"/>`);
   add(`<path d="M1346 872q5 5 10 0M1370 870q5 5 10 0" stroke="#5a2e10" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M1360 884l3 3 3 -3z" fill="#d46a6a"/><path d="M1346 886h-18M1346 890l-16 4M1376 886h18M1376 890l16 4" stroke="#7a4a2a" stroke-width="1" opacity=".7"/><path d="M1356 856l4 -8M1366 854v-8M1376 856l-3 -8" stroke="#b8682a" stroke-width="2.5"/>`);
-  add(`<text x="1468" y="836" font-family="Verdana,sans-serif" font-size="14" font-weight="bold" fill="#7a5a44" opacity=".7">z</text><text x="1482" y="818" font-family="Verdana,sans-serif" font-size="11" font-weight="bold" fill="#7a5a44" opacity=".6">z</text>`);
+  add(`<text class="keuken-z keuken-z-a" x="1468" y="836" font-family="Verdana,sans-serif" font-size="14" font-weight="bold" fill="#7a5a44" opacity=".7">z</text><text class="keuken-z keuken-z-b" x="1482" y="818" font-family="Verdana,sans-serif" font-size="11" font-weight="bold" fill="#7a5a44" opacity=".6">z</text>`);
   // front of the basket
   add(`<path d="M1282 900Q1284 990 1430 992Q1576 990 1578 900Q1560 940 1430 944Q1300 940 1282 900Z" fill="url(#keuken-wicker)" stroke="#5e3f18" stroke-width="3"/><path d="M1284 902Q1300 942 1430 946Q1560 942 1576 902" stroke="#b5864a" stroke-width="7" fill="none"/>`);
 }
@@ -760,8 +773,14 @@ for (const [x, y, r, s] of [[676, 352, -40, 1.1], [690, 336, -10, 1.2], [708, 34
 F.push(`<path d="M332 822Q318 786 336 760Q330 748 340 742Q352 750 366 742Q372 752 366 762Q384 790 372 822Z" fill="#c9a874" stroke="#7a5a30" stroke-width="2.5"/><path d="M336 760Q352 768 366 762" stroke="#7a5a30" stroke-width="2" fill="none"/><path d="M340 780l26 30M366 780l-24 30" stroke="#a8865a" stroke-width="1.2" opacity=".7"/><ellipse cx="352" cy="824" rx="26" ry="4" fill="#3a1d0c" opacity=".2"/>`);
 // knitted blanket draped over the basket's front-left rim (covers part of the coin)
 F.push(`<path d="M1278 892Q1300 880 1330 896L1340 986Q1316 996 1290 988Q1282 940 1278 892Z" fill="url(#keuken-knit)" stroke="#5f7a4e" stroke-width="2.5"/><path d="M1290 988l-2 6M1300 990l-1 6M1310 991v6M1320 990l1 6M1330 989l2 6" stroke="#7d966a" stroke-width="2.5"/>`);
-// kettle steam
-F.push(`<path d="M904 486Q896 466 908 452Q920 438 910 420M918 482Q914 466 924 456" stroke="#fff" stroke-width="6" fill="none" opacity=".45" stroke-linecap="round"/>`);
+// kettle steam: the original wisp plus two copies that are invisible in the still image;
+// animated, the three rise and fade in turn so the kettle keeps puffing.
+{
+  const wisp = 'd="M904 486Q896 466 908 452Q920 438 910 420M918 482Q914 466 924 456" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"';
+  F.push(`<path class="keuken-steam keuken-steam-a" ${wisp} opacity=".45"/>`);
+  F.push(`<path class="keuken-steam keuken-steam-b" ${wisp} opacity="0"/>`);
+  F.push(`<path class="keuken-steam keuken-steam-c" ${wisp} opacity="0"/>`);
+}
 // warm vignette
 F.push(`<rect width="1600" height="1000" fill="url(#keuken-vig)"/>`);
 const foreground = `<g>${F.join('')}</g>`;
@@ -806,6 +825,92 @@ const objects = [
   { id: 'lepel', name: 'Lepel', svg: OBJ.lepel, x: 640, y: 980, scale: 0.6, rotate: -8 },
 ];
 
+// ---------------------------------------------------------------- ambient animation
+// CONTRACT "Ambient animation": transform/opacity only, every selector and keyframe prefixed
+// keuken-, all inside prefers-reduced-motion: no-preference. Nothing here touches a hidden
+// object or passes over one — each effect sits clear of every object box (checked in debug mode).
+const style = `
+@media (prefers-reduced-motion: no-preference) {
+  /* kettle steam: three wisps rise and fade, a third of the cycle apart */
+  .keuken-steam { transform-box: fill-box; transform-origin: 50% 100%;
+    animation: keuken-steam 4.8s ease-out infinite; }
+  .keuken-steam-a { animation-delay: -1.2s; }
+  .keuken-steam-b { animation-delay: -2.8s; }
+  .keuken-steam-c { animation-delay: -4.4s; }
+  @keyframes keuken-steam {
+    0%   { opacity: 0;   transform: translate(-2px, 12px) scale(.85, .8); }
+    25%  { opacity: .5; }
+    65%  { opacity: .3; }
+    100% { opacity: 0;   transform: translate(4px, -26px) scale(1.1, 1.05); }
+  }
+
+  /* the sleeping cat breathes slowly, flicks an ear now and then, twitches its tail */
+  .keuken-cat-body { transform-box: fill-box; transform-origin: 50% 100%;
+    animation: keuken-breathe 4.2s ease-in-out infinite; }
+  @keyframes keuken-breathe {
+    0%, 100% { transform: scale(1, 1); }
+    45%      { transform: scale(1.012, 1.05); }
+  }
+  .keuken-cat-ear { transform-box: fill-box; transform-origin: 40% 88%;
+    animation: keuken-ear 9s ease-in-out infinite 2s; }
+  @keyframes keuken-ear {
+    0%, 86%, 100% { transform: rotate(0); }
+    88% { transform: rotate(-16deg); }
+    90% { transform: rotate(5deg); }
+    92% { transform: rotate(-9deg); }
+    95% { transform: rotate(0); }
+  }
+  .keuken-cat-tail { transform-box: fill-box; transform-origin: 97% 0%;
+    animation: keuken-tail 11s ease-in-out infinite 5s; }
+  @keyframes keuken-tail {
+    0%, 78%, 100% { transform: rotate(0); }
+    82% { transform: rotate(-2.4deg); }
+    86% { transform: rotate(.8deg); }
+    90% { transform: rotate(-1.4deg); }
+    94% { transform: rotate(0); }
+  }
+  .keuken-z { transform-box: fill-box; transform-origin: 50% 50%;
+    animation: keuken-z 5s ease-in-out infinite; }
+  .keuken-z-b { animation-delay: -2.5s; }
+  @keyframes keuken-z {
+    0%   { opacity: 0;  transform: translate(-4px, 8px) scale(.8); }
+    30%  { opacity: .7; }
+    70%  { opacity: .6; }
+    100% { opacity: 0;  transform: translate(5px, -12px) scale(1.1); }
+  }
+
+  /* wall clock: the second hand ticks once round a minute */
+  .keuken-second { transform-box: fill-box; transform-origin: 50% 82.6087%;
+    animation: keuken-tick 60s steps(60, end) infinite; }
+  @keyframes keuken-tick { to { transform: rotate(360deg); } }
+
+  /* outside: the windmill turns (anticlockwise, as Dutch mills do) and two clouds drift */
+  .keuken-sails { transform-box: fill-box; transform-origin: 50% 50%;
+    animation: keuken-sails 18s linear infinite; }
+  @keyframes keuken-sails { to { transform: rotate(-360deg); } }
+  .keuken-cloud { animation: keuken-drift 12s ease-in-out infinite alternate; }
+  .keuken-cloud-b { animation-duration: 9s; animation-delay: -4s; }
+  @keyframes keuken-drift {
+    from { transform: translateX(-10px); }
+    to   { transform: translateX(12px); }
+  }
+
+  /* a bee pottering above the tulips: different x / y periods make a lazy figure-of-eight */
+  .keuken-bee-x { transform-box: fill-box; transform-origin: 50% 50%;
+    animation: keuken-bee-x 12s ease-in-out infinite; }
+  .keuken-bee-y { animation: keuken-bee-y 3s ease-in-out infinite alternate; }
+  /* the brief scaleX flip at each end is the bee turning round */
+  @keyframes keuken-bee-x {
+    0%   { transform: translateX(-26px) scaleX(1); }
+    46%  { transform: translateX(24px) scaleX(1); }
+    50%  { transform: translateX(26px) scaleX(-1); }
+    96%  { transform: translateX(-24px) scaleX(-1); }
+    100% { transform: translateX(-26px) scaleX(1); }
+  }
+  @keyframes keuken-bee-y { from { transform: translateY(-7px); } to { transform: translateY(7px); } }
+}
+`;
+
 export default {
   id: 'keuken',
   title: 'De Keuken',
@@ -817,4 +922,5 @@ export default {
   background,
   foreground,
   objects,
+  style,
 };

@@ -256,18 +256,28 @@ function windowArea() {
   s += `<path d="M445,590 V180 A100,100 0 0 1 645,180 V590 Z" fill="url(#${ID}-sky)"/>`;
   // sky contents
   s += `<g clip-path="url(#${ID}-win)">`;
-  s += `<circle cx="598" cy="150" r="70" fill="url(#${ID}-moonglow)"/>`;
+  s += `<circle class="${ID}-moonhalo" cx="598" cy="150" r="70" fill="url(#${ID}-moonglow)"/>`;
   s += `<circle cx="598" cy="150" r="24" fill="#f6eecb"/><circle cx="609" cy="143" r="21" fill="url(#${ID}-sky)" opacity="0"/>`;
   s += `<circle cx="590" cy="144" r="5" fill="#e2d8b0"/><circle cx="604" cy="160" r="3.5" fill="#e2d8b0"/><circle cx="607" cy="141" r="2.5" fill="#e2d8b0"/>`;
+  // Every 6th star twinkles (ANIMATION, see `style`). The class is chosen from the loop index,
+  // never from rnd(): an extra rnd() call here would reshuffle every bit of clutter drawn after
+  // it and move hidden objects relative to their decoys. Stars near the owl's perch stay still,
+  // so nothing that changes ever sits beside a hidden object.
+  let tw = 0;
   for (let i = 0; i < 70; i++) {
     const x = R(448, 642), y = R(80, 560), r = R(0.6, 1.9);
-    s += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="#fff8de" opacity="${f1(R(0.5, 1))}"/>`;
+    const nearOwl = x > 470 && x < 550 && y > 325 && y < 415;
+    const cls = i % 6 === 0 && !nearOwl ? ` class="${ID}-twinkle ${ID}-tw${tw++ % 4}"` : '';
+    s += `<circle${cls} cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="#fff8de" opacity="${f1(R(0.5, 1))}"/>`;
   }
   // two twinkle stars
-  s += `<path d="M500,120 l3,9 9,3 -9,3 -3,9 -3,-9 -9,-3 9,-3z" fill="#fff6c8"/><path d="M530,470 l2,6 6,2 -6,2 -2,6 -2,-6 -6,-2 6,-2z" fill="#fff6c8"/>`;
+  s += `<path class="${ID}-sparkle" d="M500,120 l3,9 9,3 -9,3 -3,9 -3,-9 -9,-3 9,-3z" fill="#fff6c8"/><path class="${ID}-sparkle ${ID}-sparkle-b" d="M530,470 l2,6 6,2 -6,2 -2,6 -2,-6 -6,-2 6,-2z" fill="#fff6c8"/>`;
+  // a thin wisp of cloud that drifts across the moon (ANIMATION). Inside the window clip, so it
+  // only ever shows through the glass; its rest position sits just right of the moon.
+  s += `<g class="${ID}-cloud"><path d="M560,176 q10,-9 26,-7 q10,-8 26,-3 q16,-3 24,5 q8,1 8,5 q-40,5 -84,0z" fill="#c9d2f2" opacity=".2"/><path d="M572,168 q18,-5 40,-1" stroke="#e8ecff" stroke-width="1.5" fill="none" opacity=".18"/></g>`;
   // distant rooftops & a tree branch outside
   s += `<path d="M445,560 l30,-30 25,0 0,-20 12,0 0,20 20,0 30,-28 32,28 20,0 0,-40 40,0 0,90 -209,0z" fill="#101a30"/>`;
-  s += `<rect x="498" y="545" width="7" height="9" fill="#f2c860" opacity=".8"/><rect x="590" y="530" width="6" height="8" fill="#f2c860" opacity=".7"/>`;
+  s += `<rect x="498" y="545" width="7" height="9" fill="#f2c860" opacity=".8"/><rect class="${ID}-houselight" x="590" y="530" width="6" height="8" fill="#f2c860" opacity=".7"/>`;
   s += `<path d="M440,395 q40,-8 70,0 q30,6 60,-14 l4,4 q-30,22 -64,18 q-34,-6 -70,2z" fill="#1a1426"/>`;
   s += `<path d="M560,382 q14,-22 34,-26 l2,3 q-20,6 -32,26z M530,397 q-6,-20 4,-34 l3,1 q-8,14 -3,33z" fill="#1a1426"/>`;
   for (let i = 0; i < 10; i++) {
@@ -287,13 +297,18 @@ function windowArea() {
   s += `<rect x="392" y="40" width="318" height="8" rx="4" fill="url(#${ID}-gold)" stroke="#6a4a14" stroke-width="1.5"/><circle cx="392" cy="44" r="9" fill="url(#${ID}-gold)" stroke="#6a4a14"/><circle cx="710" cy="44" r="9" fill="url(#${ID}-gold)" stroke="#6a4a14"/>`;
   for (let x = 405; x < 700; x += 18) s += `<circle cx="${x}" cy="48" r="5" fill="none" stroke="${BRASS}" stroke-width="2"/>`;
   // curtains (left gathered with a tie-back, right one too)
+  // The LEFT curtain sways in a draught (ANIMATION: a skew hinged at the rod, ≤ 3 units at the
+  // hem). Only the left one: the right curtain's hem sits beside the compass on the sill.
+  s += `<g class="${ID}-curtain">`;
   s += `<path d="M398,50 h82 q-6,180 -10,330 q-10,30 0,60 q-8,170 -30,350 h-60 z" fill="url(#${ID}-curtain)" stroke="#3a0a12" stroke-width="2"/>`;
   s += `<path d="M416,60 q6,180 22,330 M442,60 q4,180 20,330 M432,440 q-4,150 -14,340 M456,440 q-10,160 -26,340" stroke="#4a0c16" stroke-width="2" fill="none" opacity=".7"/>`;
+  s += `<path d="M396,404 q40,8 78,-4" stroke="${BRASS}" stroke-width="7" fill="none"/><path d="M470,402 l-6,40 h14z" fill="#c9a24a" stroke="#6a4a14" stroke-width="1.5"/>`;
+  s += `</g>`;
   s += `<path d="M622,50 h88 v730 h-60 q-22,-180 -28,-340 q10,-30 0,-60 q-4,-150 0,-330z" fill="url(#${ID}-curtain)" stroke="#3a0a12" stroke-width="2"/>`;
   s += `<path d="M648,60 q-2,180 -12,330 M676,60 v720 M664,440 q4,160 10,340 M694,60 v720" stroke="#4a0c16" stroke-width="2" fill="none" opacity=".7"/>`;
   // tie-backs with tassels
-  s += `<path d="M396,404 q40,8 78,-4" stroke="${BRASS}" stroke-width="7" fill="none"/><path d="M630,400 q40,10 82,2" stroke="${BRASS}" stroke-width="7" fill="none"/>`;
-  s += `<path d="M470,402 l-6,40 h14z M714,404 l-6,40 h14z" fill="#c9a24a" stroke="#6a4a14" stroke-width="1.5"/>`;
+  s += `<path d="M630,400 q40,10 82,2" stroke="${BRASS}" stroke-width="7" fill="none"/>`;
+  s += `<path d="M714,404 l-6,40 h14z" fill="#c9a24a" stroke="#6a4a14" stroke-width="1.5"/>`;
   // moonlight pooling on the floor
   s += `<path d="M470,610 L640,610 L760,1000 L380,1000 Z" fill="#b8c8ff" opacity=".06"/>`;
   return s;
@@ -350,12 +365,24 @@ function fireplace() {
     for (let x = 770 + off; x < 950; x += 36) s += `<rect x="${x}" y="${y}" width="34" height="14" fill="#4a1e14" opacity=".9"/>`;
   }
   s += `<ellipse cx="860" cy="700" rx="110" ry="90" fill="url(#${ID}-fireglow)"/>`;
+  // The fire is the scene's signature motion (ANIMATION, see `style`): the brick glow pulses,
+  // each flame layer flickers on its own clock, two loose tongues lick up, embers rise. All of
+  // it lives inside the firebox clip and well right of the magnifying glass on the hearth.
+  s += `<ellipse class="${ID}-hearthglow" cx="862" cy="690" rx="56" ry="58" fill="url(#${ID}-fireglow)" opacity=".5"/>`;
   // flames
-  s += `<path d="M800,725 q-6,-40 14,-62 q-2,24 12,30 q-4,-44 22,-78 q0,40 18,52 q6,-30 26,-44 q-8,34 8,56 q10,-14 24,-18 q-10,26 -2,64z" fill="url(#${ID}-fire)"/>`;
-  s += `<path d="M826,725 q-2,-26 14,-38 q2,20 12,22 q2,-28 20,-44 q-4,30 10,42 q8,-10 16,-12 q-6,16 -2,30z" fill="#ffe680" opacity=".9"/>`;
+  s += `<path class="${ID}-flame" d="M800,725 q-6,-40 14,-62 q-2,24 12,30 q-4,-44 22,-78 q0,40 18,52 q6,-30 26,-44 q-8,34 8,56 q10,-14 24,-18 q-10,26 -2,64z" fill="url(#${ID}-fire)"/>`;
+  s += `<path class="${ID}-tongue" d="M818,718 q-6,-26 2,-48 q8,22 14,48z" fill="#ff9a32" opacity=".8"/>`;
+  s += `<path class="${ID}-tongue ${ID}-tongue-b" d="M896,718 q2,-30 12,-48 q4,26 -2,48z" fill="#ff9a32" opacity=".8"/>`;
+  s += `<path class="${ID}-flame-inner" d="M826,725 q-2,-26 14,-38 q2,20 12,22 q2,-28 20,-44 q-4,30 10,42 q8,-10 16,-12 q-6,16 -2,30z" fill="#ffe680" opacity=".9"/>`;
   // logs + grate
   s += `<rect x="790" y="722" width="140" height="18" rx="9" fill="#5a3420" stroke="#2a160c" stroke-width="2" transform="rotate(-4 860 730)"/><rect x="800" y="732" width="120" height="16" rx="8" fill="#6a3e26" stroke="#2a160c" stroke-width="2" transform="rotate(5 860 740)"/>`;
   s += `<path d="M786,750 h148 M796,750 v-14 M820,750 v-16 M844,750 v-16 M868,750 v-16 M892,750 v-16 M916,750 v-14" stroke="#1a1410" stroke-width="4"/>`;
+  // embers: fixed start points (no rnd() — see the stars), each rises ≤ 115 units and fades out
+  // long before the arch, so none ever leaves the firebox toward the mantel objects.
+  const EMBERS = [[826, 708, 1.8], [842, 700, 1.4], [851, 712, 2.2], [864, 704, 1.6], [873, 710, 2], [884, 702, 1.5], [895, 709, 1.9], [858, 716, 1.3]];
+  EMBERS.forEach(([x, y, r], i) => {
+    s += `<circle class="${ID}-ember ${ID}-ember${i}" cx="${x}" cy="${y}" r="${r}" fill="${i % 3 ? '#ffc45a' : '#ff8a2a'}" opacity="0"/>`;
+  });
   s += `</g>`;
   // mantel shelf
   s += `<rect x="694" y="452" width="342" height="20" fill="#6a3420" stroke="#3a1a0e" stroke-width="2"/><rect x="694" y="452" width="342" height="4" fill="#a05a34"/><rect x="704" y="472" width="322" height="10" fill="#4a2416"/>`;
@@ -371,13 +398,18 @@ function fireplace() {
     const a = (i * Math.PI) / 6;
     s += `<line x1="${f1(865 + Math.sin(a) * 18)}" y1="${f1(404 - Math.cos(a) * 18)}" x2="${f1(865 + Math.sin(a) * 21)}" y2="${f1(404 - Math.cos(a) * 21)}" stroke="#2a2018" stroke-width="2"/>`;
   }
-  s += `<path d="M865,404 L865,388 M865,404 L878,410" stroke="#1a1410" stroke-width="2.5" stroke-linecap="round"/><circle cx="865" cy="404" r="2.5" fill="#1a1410"/>`;
+  s += `<path d="M865,404 L865,388 M865,404 L878,410" stroke="#1a1410" stroke-width="2.5" stroke-linecap="round"/>`;
+  // second hand (ANIMATION: ticks once a second). The unpainted r=19 circle makes the group's
+  // fill-box symmetric about the pivot, so transform-origin "center" is the clock's arbor.
+  s += `<g class="${ID}-second"><circle cx="865" cy="404" r="19" fill="none"/><path d="M865,409 V386" stroke="#9a2a1e" stroke-width="1.2" stroke-linecap="round"/></g>`;
+  s += `<circle cx="865" cy="404" r="2.5" fill="#1a1410"/>`;
   s += `<circle cx="865" cy="352" r="6" fill="url(#${ID}-gold)" stroke="#6a4a14"/>`;
   // candles (lit) in brass sticks
-  for (const cx of [728, 1002]) {
+  // ANIMATION: each flame flickers and its halo breathes, on different clocks per candle.
+  for (const [ci, cx] of [728, 1002].entries()) {
     s += `<path d="M${cx - 14},452 h28 l-6,-8 h-16z M${cx - 3},444 h6 v-34 h-6z M${cx - 10},410 h20 v-4 h-20z" fill="url(#${ID}-gold)" stroke="#6a4a14" stroke-width="1.5"/>`;
     s += `<rect x="${cx - 5}" y="366" width="10" height="40" fill="#f2e8d0" stroke="#b8a888" stroke-width="1.5"/><path d="M${cx - 5},372 q4,4 2,12" stroke="#d8ccb0" stroke-width="2" fill="none"/>`;
-    s += `<circle cx="${cx}" cy="352" r="22" fill="url(#${ID}-lampglow)"/><path d="M${cx},348 q-6,8 0,16 q6,-8 0,-16z" fill="#ffd25a" stroke="#ff9a2a" stroke-width="1"/><line x1="${cx}" y1="362" x2="${cx}" y2="366" stroke="#2a1a10" stroke-width="1.5"/>`;
+    s += `<circle class="${ID}-candleglow ${ID}-cg${ci}" cx="${cx}" cy="352" r="22" fill="url(#${ID}-lampglow)"/><path class="${ID}-candle ${ID}-cf${ci}" d="M${cx},348 q-6,8 0,16 q6,-8 0,-16z" fill="#ffd25a" stroke="#ff9a2a" stroke-width="1"/><line x1="${cx}" y1="362" x2="${cx}" y2="366" stroke="#2a1a10" stroke-width="1.5"/>`;
   }
   // books + small objects
   s += `<rect x="752" y="440" width="50" height="12" fill="#2f5a46" stroke="#1a3426" stroke-width="1.5"/><rect x="756" y="430" width="44" height="10" fill="#7a2430" stroke="#4a1018" stroke-width="1.5"/><rect x="760" y="422" width="36" height="8" fill="#b5863a" stroke="#6a4a14" stroke-width="1.5"/>`;
@@ -550,7 +582,9 @@ function sideTable() {
   let s = '';
   s += `<ellipse cx="1240" cy="845" rx="46" ry="12" fill="#6a3420" stroke="#3a1a0e" stroke-width="2"/><rect x="1235" y="851" width="10" height="70" fill="#5a2a1a"/><path d="M1210,930 q30,-14 60,0" stroke="#5a2a1a" stroke-width="7" fill="none"/>`;
   s += `<ellipse cx="1226" cy="838" rx="16" ry="5" fill="#efe6d4" stroke="#8a7a5a" stroke-width="1.5"/><path d="M1216,836 v-12 h20 v12z" fill="#f2ead8" stroke="#8a7a5a" stroke-width="1.5"/><path d="M1236,826 q8,0 6,7 q-2,4 -6,3" stroke="#8a7a5a" stroke-width="2" fill="none"/><path d="M1216,826 h20" stroke="#7a2430" stroke-width="2"/>`;
-  s += `<path d="M1222,816 q-4,-8 2,-14 M1230,816 q4,-8 -2,-14" stroke="#fff" stroke-width="1.5" fill="none" opacity=".35"/>`;
+  // steam off the tea (ANIMATION: two wisps rise and fade in turn)
+  s += `<g class="${ID}-steam"><path d="M1222,816 q-4,-8 2,-14" stroke="#fff" stroke-width="1.5" fill="none" opacity=".35"/></g>`;
+  s += `<g class="${ID}-steam ${ID}-steam-b"><path d="M1230,816 q4,-8 -2,-14" stroke="#fff" stroke-width="1.5" fill="none" opacity=".35"/></g>`;
   s += `<path d="M1250,838 q14,2 20,-4 l4,-10 h8 l-2,12 q-6,8 -30,8z" fill="#4a2a18" stroke="#1e0e06" stroke-width="1.5"/>`;
   return s;
 }
@@ -693,9 +727,11 @@ function catOnBooks() {
   }
   // sleeping ginger cat (top of stack ≈ 864)
   s += `<ellipse cx="420" cy="862" rx="70" ry="6" fill="#000" opacity=".25"/>`;
-  s += `<path d="M362,864 q-8,-46 46,-52 q52,-2 62,40 q2,12 -6,12z" fill="#d9822e" stroke="#7a3e10" stroke-width="2.5"/>`;
-  s += `<path d="M380,826 q8,10 4,24 M402,816 q8,14 2,30 M426,816 q6,14 0,32 M448,826 q4,10 -2,22" stroke="#a85a1a" stroke-width="5" fill="none" stroke-linecap="round"/>`;
-  s += `<path d="M362,864 q-20,0 -16,-16 q2,-6 10,-4" stroke="#d9822e" stroke-width="10" fill="none" stroke-linecap="round"/>`;
+  // ANIMATION: the body breathes (a 2–3 % rise from the books, the head stays put) and the tail
+  // tip twitches now and then.
+  s += `<g class="${ID}-catbody"><path d="M362,864 q-8,-46 46,-52 q52,-2 62,40 q2,12 -6,12z" fill="#d9822e" stroke="#7a3e10" stroke-width="2.5"/>`;
+  s += `<path d="M380,826 q8,10 4,24 M402,816 q8,14 2,30 M426,816 q6,14 0,32 M448,826 q4,10 -2,22" stroke="#a85a1a" stroke-width="5" fill="none" stroke-linecap="round"/></g>`;
+  s += `<path class="${ID}-cattail" d="M362,864 q-20,0 -16,-16 q2,-6 10,-4" stroke="#d9822e" stroke-width="10" fill="none" stroke-linecap="round"/>`;
   // head resting on paws
   s += `<ellipse cx="462" cy="846" rx="26" ry="20" fill="#e08e3a" stroke="#7a3e10" stroke-width="2.5"/>`;
   s += `<path d="M444,834 l-4,-22 16,12z M474,830 l10,-20 4,24z" fill="#e08e3a" stroke="#7a3e10" stroke-width="2.5" stroke-linejoin="round"/><path d="M446,830 l-1,-10 6,6z M478,828 l4,-9 1,10z" fill="#f2b0a0"/>`;
@@ -734,7 +770,7 @@ ${fireplace()}
 ${cabinet()}
 ${rightWall()}
 <circle cx="1112" cy="640" r="420" fill="url(#${ID}-lampglow)"/>
-<circle cx="860" cy="680" r="260" fill="url(#${ID}-fireglow)" opacity=".7"/>
+<circle class="${ID}-roomglow" cx="860" cy="680" r="260" fill="url(#${ID}-fireglow)" opacity=".7"/>
 ${rug()}
 ${floorClutter()}
 ${telescope()}
@@ -911,6 +947,171 @@ const objects = [
   { id: 'muis', name: 'Muis', svg: OBJ.muis, x: 942, y: 978, scale: 0.5 },
 ];
 
+// ---------------------------------------------------------------- ambient animation
+// CSS only, transform/opacity only, every selector and keyframe prefixed with the scene id.
+// Nothing here touches a hidden object: each animated element was placed (and verified with
+// bounding boxes) clear of all 16 of them. The one wide element, `roomglow`, is the firelight
+// wash in the BACKGROUND layer — it sits under the objects and only changes opacity.
+// Negative delays start every loop mid-cycle, so the first frame already looks lived-in.
+const style = `
+@media (prefers-reduced-motion: no-preference) {
+  .${ID}-flame, .${ID}-flame-inner, .${ID}-tongue, .${ID}-candle {
+    transform-box: fill-box; transform-origin: 50% 100%;
+  }
+  .${ID}-flame { animation: ${ID}-flicker 2.3s ease-in-out infinite; }
+  .${ID}-flame-inner { animation: ${ID}-flicker-in 1.7s ease-in-out -0.6s infinite; }
+  .${ID}-tongue { animation: ${ID}-lick 1.4s ease-in-out -0.3s infinite; }
+  .${ID}-tongue-b { animation-duration: 1.9s; animation-delay: -1.1s; }
+  .${ID}-hearthglow { animation: ${ID}-glow 2.9s ease-in-out -1s infinite; }
+  .${ID}-roomglow { animation: ${ID}-roomglow 5.3s ease-in-out -2s infinite; }
+
+  .${ID}-ember { animation: ${ID}-rise 4.2s ease-out infinite; }
+  .${ID}-ember1 { animation-name: ${ID}-rise-l; animation-duration: 5.1s; animation-delay: -1.7s; }
+  .${ID}-ember2 { animation-name: ${ID}-rise-r; animation-duration: 4.6s; animation-delay: -3.4s; }
+  .${ID}-ember3 { animation-duration: 5.8s; animation-delay: -0.8s; }
+  .${ID}-ember4 { animation-name: ${ID}-rise-l; animation-duration: 4.4s; animation-delay: -2.6s; }
+  .${ID}-ember5 { animation-name: ${ID}-rise-r; animation-duration: 6.2s; animation-delay: -4.9s; }
+  .${ID}-ember6 { animation-name: ${ID}-rise-l; animation-duration: 5.4s; animation-delay: -0.2s; }
+  .${ID}-ember7 { animation-name: ${ID}-rise-r; animation-duration: 3.9s; animation-delay: -2.1s; }
+
+  .${ID}-candle { animation: ${ID}-candle 1.9s ease-in-out infinite; }
+  .${ID}-cf1 { animation-duration: 2.4s; animation-delay: -0.9s; }
+  .${ID}-candleglow { transform-box: fill-box; transform-origin: center;
+    animation: ${ID}-halo 2.7s ease-in-out infinite; }
+  .${ID}-cg1 { animation-duration: 3.3s; animation-delay: -1.4s; }
+
+  .${ID}-second { transform-box: fill-box; transform-origin: center;
+    animation: ${ID}-tick 60s steps(60, end) -17s infinite; }
+
+  .${ID}-moonhalo { animation: ${ID}-moon 9s ease-in-out infinite; }
+  .${ID}-cloud { animation: ${ID}-drift 26s linear -9s infinite; }
+  .${ID}-sparkle { transform-box: fill-box; transform-origin: center;
+    animation: ${ID}-sparkle 4.6s ease-in-out infinite; }
+  .${ID}-sparkle-b { animation-duration: 6.1s; animation-delay: -2.5s; }
+  .${ID}-twinkle { animation: ${ID}-twinkle 5s ease-in-out infinite; }
+  .${ID}-tw1 { animation-duration: 6.3s; animation-delay: -2.1s; }
+  .${ID}-tw2 { animation-duration: 7.4s; animation-delay: -4.6s; }
+  .${ID}-tw3 { animation-duration: 4.1s; animation-delay: -1.3s; }
+  .${ID}-houselight { animation: ${ID}-house 12s ease-in-out -3s infinite; }
+
+  .${ID}-curtain { transform-box: fill-box; transform-origin: 50% 0;
+    animation: ${ID}-sway 11s ease-in-out -4s infinite; }
+
+  .${ID}-catbody { transform-box: fill-box; transform-origin: 50% 100%;
+    animation: ${ID}-breathe 4.2s ease-in-out infinite; }
+  .${ID}-cattail { transform-box: fill-box; transform-origin: 100% 100%;
+    animation: ${ID}-tail 9s ease-in-out -2s infinite; }
+
+  .${ID}-steam { animation: ${ID}-steam 4s ease-out infinite; }
+  .${ID}-steam-b { animation-delay: -2s; }
+}
+@keyframes ${ID}-flicker {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  20% { transform: scale(1.02, 1.07) skewX(-2deg); }
+  45% { transform: scale(0.98, 0.95) skewX(1.5deg); }
+  70% { transform: scale(1.01, 1.05) skewX(2.5deg); }
+  85% { transform: scale(0.99, 0.97) skewX(-1deg); }
+}
+@keyframes ${ID}-flicker-in {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); opacity: .9; }
+  30% { transform: scale(0.96, 1.1) skewX(3deg); opacity: 1; }
+  60% { transform: scale(1.03, 0.92) skewX(-2deg); opacity: .8; }
+  80% { transform: scale(1, 1.06) skewX(1deg); opacity: .95; }
+}
+@keyframes ${ID}-lick {
+  0%, 100% { transform: scale(0.9, 0.7); opacity: .35; }
+  40% { transform: scale(1, 1.18) skewX(-4deg); opacity: .9; }
+  65% { transform: scale(0.95, 0.95) skewX(3deg); opacity: .65; }
+}
+@keyframes ${ID}-glow {
+  0%, 100% { opacity: .45; }
+  35% { opacity: .8; }
+  60% { opacity: .55; }
+  80% { opacity: .72; }
+}
+@keyframes ${ID}-roomglow {
+  0%, 100% { opacity: .7; }
+  30% { opacity: .58; }
+  55% { opacity: .76; }
+  80% { opacity: .62; }
+}
+@keyframes ${ID}-rise {
+  0% { transform: translate(0, 0); opacity: 0; }
+  12% { opacity: 1; }
+  70% { opacity: .7; }
+  100% { transform: translate(4px, -110px); opacity: 0; }
+}
+@keyframes ${ID}-rise-l {
+  0% { transform: translate(0, 0); opacity: 0; }
+  12% { opacity: 1; }
+  50% { transform: translate(-7px, -52px); }
+  75% { opacity: .6; }
+  100% { transform: translate(-3px, -100px); opacity: 0; }
+}
+@keyframes ${ID}-rise-r {
+  0% { transform: translate(0, 0); opacity: 0; }
+  15% { opacity: 1; }
+  50% { transform: translate(8px, -56px); }
+  75% { opacity: .6; }
+  100% { transform: translate(3px, -108px); opacity: 0; }
+}
+@keyframes ${ID}-candle {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  25% { transform: scale(0.94, 1.12) skewX(-4deg); }
+  50% { transform: scale(1.04, 0.94) skewX(2deg); }
+  75% { transform: scale(0.97, 1.06) skewX(4deg); }
+}
+@keyframes ${ID}-halo {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.12); opacity: .75; }
+}
+@keyframes ${ID}-tick { to { transform: rotate(360deg); } }
+@keyframes ${ID}-moon {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .78; }
+}
+@keyframes ${ID}-drift {
+  0% { transform: translateX(-150px); opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translateX(110px); opacity: 0; }
+}
+@keyframes ${ID}-sparkle {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  50% { transform: scale(0.6) rotate(20deg); opacity: .45; }
+}
+@keyframes ${ID}-twinkle {
+  0%, 100% { opacity: .9; }
+  45% { opacity: .2; }
+  60% { opacity: .5; }
+}
+@keyframes ${ID}-house {
+  0%, 40%, 100% { opacity: .7; }
+  50%, 78% { opacity: .12; }
+}
+@keyframes ${ID}-sway {
+  0%, 100% { transform: skewX(0deg); }
+  30% { transform: skewX(0.3deg); }
+  70% { transform: skewX(-0.2deg); }
+}
+@keyframes ${ID}-breathe {
+  0%, 100% { transform: scale(1, 1); }
+  45% { transform: scale(1.012, 1.035); }
+}
+@keyframes ${ID}-tail {
+  0%, 78%, 100% { transform: rotate(0deg); }
+  82% { transform: rotate(-9deg); }
+  86% { transform: rotate(3deg); }
+  90% { transform: rotate(-5deg); }
+  95% { transform: rotate(0deg); }
+}
+@keyframes ${ID}-steam {
+  0% { transform: translate(0, 2px); opacity: 0; }
+  35% { opacity: 1; }
+  100% { transform: translate(1px, -12px); opacity: 0; }
+}
+`;
+
 export default {
   id: ID,
   title: 'De Studeerkamer',
@@ -919,6 +1120,7 @@ export default {
   width: 1600,
   height: 1000,
   defs,
+  style,
   background,
   foreground,
   objects,

@@ -27,6 +27,10 @@ const r = (a, b) => a + R() * (b - a);
 const ri = (a, b) => Math.floor(r(a, b + 1));
 const pick = (arr) => arr[Math.floor(R() * arr.length)];
 const n = (v) => Math.round(v * 10) / 10;
+// Ambient animation: wrap markup in a classed <g> so the CSS in `style` can move it. Always a NEW
+// group — a CSS transform on an element replaces its own transform attribute, so never animate
+// an element that is already positioned with one. Purely additive: the still picture is unchanged.
+const live = (cls, inner) => `<g class="${cls}">${inner}</g>`;
 
 // ---------- palette ----------
 const C = {
@@ -317,11 +321,11 @@ function sailboat(x, y, s, sail = '#fff', hull = '#2f5d86') {
     `<path d="M-36 12 Q-20 8 -6 12 M8 12 Q22 8 36 12" stroke="#fff" stroke-width="1.6" fill="none" opacity="0.7"/></g>`;
 }
 
-function turbine(x, y, s, rot) {
+function turbine(x, y, s, rot, spin = '') {
   const blades = [0, 120, 240].map((a) => `<path transform="rotate(${a + rot})" d="M0 0 L-1.4 -22 L0 -24 L1.4 -22 Z" fill="#e9f1f6"/>`).join('');
   return `<g transform="translate(${n(x)} ${n(y)}) scale(${n(s)})" opacity="0.85">` +
     `<path d="M-1 0 L1 0 L0.6 30 L-0.6 30 Z" transform="translate(0 0)" fill="#e9f1f6"/>` +
-    `<g>${blades}</g><circle r="1.6" fill="#dbe5ec"/></g>`;
+    `<g${spin ? ` class="strand-rotor ${spin}"` : ''}>${blades}</g><circle r="1.6" fill="#dbe5ec"/></g>`;
 }
 
 function footprint(x, y, s, rot) {
@@ -430,23 +434,33 @@ const B = [];
 B.push(`<rect width="1600" height="320" fill="url(#${ID}-sky)"/>`);
 B.push(`<circle cx="1250" cy="92" r="170" fill="url(#${ID}-sunglow)"/>`);
 B.push(`<circle cx="1250" cy="92" r="46" fill="#fff4bf" stroke="#ffe27a" stroke-width="4"/>`);
+const RAYS = [];
 for (let i = 0; i < 16; i++) {
   const a = (i / 16) * Math.PI * 2;
-  B.push(`<line x1="${n(1250 + Math.cos(a) * 58)}" y1="${n(92 + Math.sin(a) * 58)}" x2="${n(1250 + Math.cos(a) * (i % 2 ? 72 : 82))}" y2="${n(92 + Math.sin(a) * (i % 2 ? 72 : 82))}" stroke="#fff0a6" stroke-width="4" stroke-linecap="round" opacity="0.8"/>`);
+  RAYS.push(`<line x1="${n(1250 + Math.cos(a) * 58)}" y1="${n(92 + Math.sin(a) * 58)}" x2="${n(1250 + Math.cos(a) * (i % 2 ? 72 : 82))}" y2="${n(92 + Math.sin(a) * (i % 2 ? 72 : 82))}" stroke="#fff0a6" stroke-width="4" stroke-linecap="round" opacity="0.8"/>`);
 }
-B.push(cloud(230, 66, 1.05), cloud(700, 112, 0.75), cloud(990, 52, 0.9), cloud(1500, 168, 0.65), cloud(470, 196, 0.45), cloud(1110, 196, 0.42), cloud(1590, 40, 0.7));
+B.push(live('strand-rays', RAYS.join('')));
+[[230, 66, 1.05], [700, 112, 0.75], [990, 52, 0.9], [1500, 168, 0.65], [470, 196, 0.45], [1110, 196, 0.42], [1590, 40, 0.7]]
+  .forEach(([x, y, s], i) => B.push(live(`strand-cloud strand-cloud-${i + 1}`, cloud(x, y, s))));
 
 // kite strings first so they sit behind kites
 B.push(`<path d="M640 158 Q760 360 905 468" fill="none" stroke="#5b4630" stroke-width="1" opacity="0.55"/>`);
 B.push(`<path d="M1062 168 Q1120 380 1118 476" fill="none" stroke="#5b4630" stroke-width="1" opacity="0.55"/>`);
 B.push(`<path d="M820 70 Q930 300 974 478" fill="none" stroke="#5b4630" stroke-width="0.8" opacity="0.45"/>`);
-B.push(kite(640, 120, 0.95, '#e8604f', '#ffcf3f', -14, 1));
-B.push(deltaKite(1062, 150, 0.9, '#2aa3a6', '#ffffff', 10));
-B.push(kite(820, 52, 0.5, '#7b5bd6', '#ffffff', 18, -1));
-B.push(gullFly(380, 120, 1.1, -5), gullFly(420, 96, 0.8, 8), gullFly(905, 210, 0.9, 0), gullFly(1360, 220, 1.2, -8), gullFly(1400, 200, 0.8, 4), gullFly(560, 240, 0.6, 0), gullFly(1180, 250, 0.7, 6), gullFly(1540, 92, 0.9, -4));
+// each kite swings about the point where its string is tied on, so the string stays attached
+B.push(live('strand-kite strand-kite-1', kite(640, 120, 0.95, '#e8604f', '#ffcf3f', -14, 1)));
+B.push(live('strand-kite strand-kite-2', deltaKite(1062, 150, 0.9, '#2aa3a6', '#ffffff', 10)));
+B.push(live('strand-kite strand-kite-3', kite(820, 52, 0.5, '#7b5bd6', '#ffffff', 18, -1)));
+B.push(live('strand-gull strand-gull-1', gullFly(380, 120, 1.1, -5) + gullFly(420, 96, 0.8, 8)),
+  live('strand-gull strand-gull-2', gullFly(905, 210, 0.9, 0)),
+  live('strand-gull strand-gull-3', gullFly(1360, 220, 1.2, -8) + gullFly(1400, 200, 0.8, 4)),
+  live('strand-gull strand-gull-4', gullFly(560, 240, 0.6, 0)),
+  live('strand-gull strand-gull-5', gullFly(1180, 250, 0.7, 6)),
+  live('strand-gull strand-gull-6', gullFly(1540, 92, 0.9, -4)));
 
 // --- horizon: wind farm & ships ---
-for (let i = 0; i < 9; i++) B.push(turbine(1280 + i * 36 + (i % 2) * 8, 268 + (i % 3), 0.95 - (i % 3) * 0.1, i * 37));
+// turbines 4–6 stand behind the lifeguard cabin, so only the visible ones turn
+for (let i = 0; i < 9; i++) B.push(turbine(1280 + i * 36 + (i % 2) * 8, 268 + (i % 3), 0.95 - (i % 3) * 0.1, i * 37, i >= 4 && i <= 6 ? '' : `strand-rotor-${i + 1}`));
 B.push(`<path d="M560 299 L640 299 L636 292 L622 292 L622 284 L612 284 L612 292 L566 292 Z" fill="#7d8fa0" opacity="0.8"/>`);
 B.push(`<g opacity="0.75"><rect x="572" y="286" width="10" height="6" fill="#d06a5a"/><rect x="584" y="286" width="10" height="6" fill="#5c87b0"/><rect x="596" y="286" width="10" height="6" fill="#e7b94a"/></g>`);
 B.push(`<path d="M1150 300 L1200 300 L1196 295 L1185 295 L1185 289 L1179 289 L1179 295 L1154 295 Z" fill="#8a9bab" opacity="0.7"/>`);
@@ -454,12 +468,25 @@ B.push(`<path d="M1150 300 L1200 300 L1196 295 L1185 295 L1185 289 L1179 289 L11
 // --- sea ---
 B.push(`<rect y="298" width="1600" height="300" fill="url(#${ID}-sea)"/>`);
 B.push(`<rect y="298" width="1600" height="3" fill="#ffffff" opacity="0.35"/>`);
-// sun glitter column
+// sun glitter column — the upper part twinkles in three groups; the lowest glints stay still
+// because they reach down to where the fish lies
+const GLINT = [[], [], []];
 for (let i = 0; i < 60; i++) {
   const y = r(304, 470), w = r(4, 18) * (0.4 + (y - 300) / 200);
-  B.push(`<rect x="${n(1250 + r(-40, 40) * (0.5 + (y - 300) / 150) - w / 2)}" y="${n(y)}" width="${n(w)}" height="1.6" rx="0.8" fill="#fffbe0" opacity="${n(r(0.4, 0.85))}"/>`);
+  (y < 440 ? GLINT[i % 3] : B).push(`<rect x="${n(1250 + r(-40, 40) * (0.5 + (y - 300) / 150) - w / 2)}" y="${n(y)}" width="${n(w)}" height="1.6" rx="0.8" fill="#fffbe0" opacity="${n(r(0.4, 0.85))}"/>`);
 }
-// wave strokes, denser and bigger towards the shore
+GLINT.forEach((g, i) => B.push(live(`strand-glint strand-glint-${i + 1}`, g.join(''))));
+// wave strokes, denser and bigger towards the shore. Five patches of open water drift gently;
+// their rectangles are chosen to stay clear of the fish, the bottle, the duck, the cap and the
+// ice cream (whatever lies behind the pavilion and the dunes is left alone).
+const SWELL = [[], [], [], [], []];
+const swell = (x, y) => {
+  if (y < 372) return x >= 790 && x < 1360 ? SWELL[0] : B;
+  if (x >= 1370) return SWELL[1];
+  if (y < 440) return x >= 790 && x < 1250 ? SWELL[2] : B;
+  if (x >= 1040 && x < 1230) return SWELL[3];
+  return x >= 790 && x < 955 ? SWELL[4] : B;
+};
 for (let y = 304; y < 560; y += 4 + (y - 300) * 0.05) {
   const p = (y - 298) / 260;
   const step = 30 + p * 70;
@@ -467,16 +494,20 @@ for (let y = 304; y < 560; y += 4 + (y - 300) * 0.05) {
     if (y > shoreY(x) - 6) continue;
     const w = (6 + p * 26) * r(0.6, 1.3);
     const hgt = 1 + p * 4;
-    B.push(`<path d="M${n(x)} ${n(y)} q${n(w / 2)} ${n(-hgt)} ${n(w)} 0" fill="none" stroke="#ffffff" stroke-width="${n(0.8 + p * 1.6)}" stroke-linecap="round" opacity="${n(0.25 + p * 0.45)}"/>`);
-    if (R() < 0.3) B.push(`<path d="M${n(x + w * 0.2)} ${n(y + hgt + 1)} q${n(w / 2)} ${n(-hgt * 0.6)} ${n(w)} 0" fill="none" stroke="#1f6c8f" stroke-width="${n(0.6 + p)}" opacity="0.3"/>`);
+    const into = swell(x, y);
+    into.push(`<path d="M${n(x)} ${n(y)} q${n(w / 2)} ${n(-hgt)} ${n(w)} 0" fill="none" stroke="#ffffff" stroke-width="${n(0.8 + p * 1.6)}" stroke-linecap="round" opacity="${n(0.25 + p * 0.45)}"/>`);
+    if (R() < 0.3) into.push(`<path d="M${n(x + w * 0.2)} ${n(y + hgt + 1)} q${n(w / 2)} ${n(-hgt * 0.6)} ${n(w)} 0" fill="none" stroke="#1f6c8f" stroke-width="${n(0.6 + p)}" opacity="0.3"/>`);
   }
 }
+SWELL.forEach((g, i) => B.push(live(`strand-swell strand-swell-${i + 1}`, g.join(''))));
 
 // sailboats
-B.push(sailboat(880, 352, 0.95), sailboat(1520, 318, 0.42, '#fff6d8', '#a8352a'), sailboat(1210, 330, 0.35, '#ffffff', '#24476b'));
-// a swimmer and a buoy
-B.push(`<g><circle cx="1335" cy="412" r="7" fill="#e8604f" stroke="#a8352a" stroke-width="1.5"/><path d="M1325 415 q10 -6 20 0" stroke="#fff" fill="none" stroke-width="1.5"/></g>`);
-B.push(`<g><circle cx="1010" cy="398" r="4.5" fill="#d9a27a"/><path d="M1001 402 q9 -5 18 0" stroke="#fff" fill="none" stroke-width="1.5" opacity="0.8"/></g>`);
+B.push(live('strand-boat strand-boat-1', sailboat(880, 352, 0.95)),
+  live('strand-boat strand-boat-2', sailboat(1520, 318, 0.42, '#fff6d8', '#a8352a')),
+  live('strand-boat strand-boat-3', sailboat(1210, 330, 0.35, '#ffffff', '#24476b')));
+// a swimmer and a buoy (both bob; the buoy behind the pavilion stays put)
+B.push(`<g class="strand-bob strand-bob-1"><circle cx="1335" cy="412" r="7" fill="#e8604f" stroke="#a8352a" stroke-width="1.5"/><path d="M1325 415 q10 -6 20 0" stroke="#fff" fill="none" stroke-width="1.5"/></g>`);
+B.push(`<g class="strand-bob strand-bob-2"><circle cx="1010" cy="398" r="4.5" fill="#d9a27a"/><path d="M1001 402 q9 -5 18 0" stroke="#fff" fill="none" stroke-width="1.5" opacity="0.8"/></g>`);
 B.push(`<g><ellipse cx="680" cy="385" rx="5" ry="3" fill="#ffcf3f" stroke="#c8961a"/><line x1="680" y1="382" x2="680" y2="370" stroke="#555" stroke-width="1.2"/><path d="M680 370 l7 3 l-7 3 Z" fill="#e8604f"/></g>`);
 
 // shallow water glow over the last stretch before the shore
@@ -497,15 +528,22 @@ B.push(`<g><ellipse cx="680" cy="385" rx="5" ry="3" fill="#ffcf3f" stroke="#c896
   for (let x = 0; x <= 1600; x += 20) w += ` L${x} ${n(shoreY(x))}`;
   for (let x = 1600; x >= 0; x -= 20) w += ` L${x} ${n(shoreY(x) + 16 + 8 * Math.sin(x / 60))}`;
   B.push(`<path d="${w} Z" fill="${C.wet}" opacity="0.55"/>`);
-  // foam lines
+  // foam lines. The two outer lines are cut into pieces so four stretches of surf can wash up the
+  // beach and back; the cuts fall where a hidden object is near (ice cream, bottle, fish) and those
+  // pieces stay still. The opacity sits on the row's group so the overlapping round caps at a cut
+  // don't show as brighter dots.
+  const CUTS = [0, 540, 680, 720, 950, 1040, 1250, 1370, 1600];
   for (let row = 0; row < 3; row++) {
-    let f = '';
     const off = [-2, -14, -26][row];
-    for (let x = 0; x <= 1600; x += 10) {
-      const y = shoreY(x) + off + 2.5 * Math.sin(x / 13 + row * 2);
-      f += (x === 0 ? 'M' : ' L') + x + ' ' + n(y);
+    const pts = [];
+    for (let x = 0; x <= 1600; x += 10) pts.push([x, n(shoreY(x) + off + 2.5 * Math.sin(x / 13 + row * 2))]);
+    const seg = (a, b) => `<path d="${pts.filter(([x]) => x >= a && x <= b).map(([x, y], j) => (j ? 'L' : 'M') + x + ' ' + y).join(' ')}"/>`;
+    let f = '';
+    for (let c = 0; c < CUTS.length - 1; c++) {
+      const piece = seg(CUTS[c], CUTS[c + 1]);
+      f += row && c % 2 ? live(`strand-surf strand-surf-${row}${(c + 1) / 2}`, piece) : piece;
     }
-    B.push(`<path d="${f}" fill="none" stroke="#ffffff" stroke-width="${[4, 2.6, 1.8][row]}" stroke-linecap="round" stroke-linejoin="round" opacity="${[0.95, 0.75, 0.55][row]}"/>`);
+    B.push(`<g fill="none" stroke="#ffffff" stroke-width="${[4, 2.6, 1.8][row]}" stroke-linecap="round" stroke-linejoin="round" opacity="${[0.95, 0.75, 0.55][row]}">${f}</g>`);
   }
   for (let i = 0; i < 90; i++) {
     const x = r(300, 1600), y = shoreY(x) + r(-6, 2);
@@ -639,11 +677,12 @@ for (let i = 0; i < 70; i++) {
   B.push(`<text x="590" y="246" font-family="Trebuchet MS, Verdana, sans-serif" font-size="14" font-weight="700" fill="#24476b" text-anchor="middle">PAVILJOEN ZEEZICHT</text>`);
   [[440, '#e8604f', '#fff'], [700, '#2aa3a6', '#ffcf3f'], [752, '#ffcf3f', '#e8604f']].forEach(([fx, a, b], i) => {
     B.push(`<line x1="${fx}" y1="266" x2="${fx}" y2="196" stroke="#7d8a8c" stroke-width="2.5"/>`);
-    B.push(`<path d="M${fx} 198 q16 -4 30 4 q-14 6 -30 10 Z" fill="${a}"/><path d="M${fx} 204 q14 -1 24 3 l-24 3 Z" fill="${b}"/>`);
+    let flag = `<path d="M${fx} 198 q16 -4 30 4 q-14 6 -30 10 Z" fill="${a}"/><path d="M${fx} 204 q14 -1 24 3 l-24 3 Z" fill="${b}"/>`;
     if (i === 0) {
       // NL flag on the first pole
-      B.push(`<rect x="${fx}" y="198" width="30" height="6" fill="#ae1c28"/><rect x="${fx}" y="204" width="30" height="6" fill="#fff"/><rect x="${fx}" y="210" width="30" height="6" fill="#21468b"/>`);
+      flag += `<rect x="${fx}" y="198" width="30" height="6" fill="#ae1c28"/><rect x="${fx}" y="204" width="30" height="6" fill="#fff"/><rect x="${fx}" y="210" width="30" height="6" fill="#21468b"/>`;
     }
+    B.push(live(`strand-flag strand-flag-${i + 1}`, flag));
   });
   // string lights over the terrace
   B.push(`<path d="M414 300 Q480 330 540 304 Q600 330 660 304 Q720 330 770 300" fill="none" stroke="#5a4028" stroke-width="1"/>`);
@@ -657,9 +696,11 @@ for (let i = 0; i < 70; i++) {
   B.push(`<rect x="${X0 - 20}" y="426" width="${X1 - X0 + 40}" height="18" fill="#c79a6a" stroke="#6e4f30" stroke-width="2"/>`);
   for (let x = X0 - 16; x < X1 + 20; x += 14) B.push(`<line x1="${x}" y1="427" x2="${x}" y2="443" stroke="#9a7148" stroke-width="1"/>`);
   // potted plants
-  [[436, 426], [744, 426]].forEach(([px, py]) => {
+  // (only the left plant sways: the right one's leaves reach towards the ice cream)
+  [[436, 426], [744, 426]].forEach(([px, py], i) => {
     B.push(`<path d="M${px - 10} ${py} L${px - 12} ${py - 18} L${px + 12} ${py - 18} L${px + 10} ${py} Z" fill="#d17b4c" stroke="#8d4b2a" stroke-width="1.5"/>`);
-    B.push(tuft(px, py - 18, 0.8, '#5f8a3a', false));
+    const plant = tuft(px, py - 18, 0.8, '#5f8a3a', false);
+    B.push(i ? plant : live('strand-sway strand-sway-1', plant));
   });
   // terrace tables with parasols, chairs and drinks (decoys around the ice cream)
   [[486, '#e8604f'], [596, '#2aa3a6'], [700, '#ffcf3f']].forEach(([tx, pc], ti) => {
@@ -707,7 +748,9 @@ for (let i = 0; i < 190; i++) {
   const y = crest + r(6, x < 300 ? 210 : 70);
   if (y > 540) continue;
   if (Math.abs(y - (238 + (x - 30) * 0.62)) < 14 && x < 380) continue; // keep the path clear
-  B.push(tuft(x, y, r(0.6, 1.15) * (0.7 + (y - 220) / 600), pick([C.grass, '#b4c071', '#8aa553', '#a9b96a']), R() < 0.3));
+  const grass = tuft(x, y, r(0.6, 1.15) * (0.7 + (y - 220) / 600), pick([C.grass, '#b4c071', '#8aa553', '#a9b96a']), R() < 0.3);
+  // every few low tufts (well below the butterfly) sway in the sea breeze
+  B.push(y > 440 && i % 6 === 0 ? live(`strand-sway strand-sway-${2 + (i % 4)}`, grass) : grass);
 }
 for (let i = 0; i < 26; i++) {
   const x = r(10, 330), y = r(300, 500);
@@ -737,14 +780,14 @@ B.push(`<text x="372" y="489" font-family="Verdana, sans-serif" font-size="9" fo
   B.push(`<rect x="${cx - 38}" y="260" width="76" height="24" fill="url(#${ID}-glass)" stroke="${C.coralDark}" stroke-width="2.5"/>`);
   B.push(`<path d="M${cx - 64} 254 L${cx} 222 L${cx + 64} 254 Z" fill="#f6f1e6" stroke="#8b7f74" stroke-width="2.5" stroke-linejoin="round"/>`);
   B.push(`<line x1="${cx}" y1="222" x2="${cx}" y2="168" stroke="#7d8a8c" stroke-width="3"/>`);
-  B.push(`<path d="M${cx} 170 L${cx + 34} 174 L${cx + 34} 196 L${cx} 192 Z" fill="${C.yellow}"/><path d="M${cx} 170 L${cx + 34} 196 L${cx} 192 Z" fill="${C.coral}"/>`);
+  B.push(live('strand-flag strand-flag-4', `<path d="M${cx} 170 L${cx + 34} 174 L${cx + 34} 196 L${cx} 192 Z" fill="${C.yellow}"/><path d="M${cx} 170 L${cx + 34} 196 L${cx} 192 Z" fill="${C.coral}"/>`));
   B.push(`<path d="M${cx - 74} 306 L${cx + 74} 306" stroke="#f6f1e6" stroke-width="4"/>`);
   for (let x = cx - 72; x <= cx + 72; x += 18) B.push(`<line x1="${x}" y1="306" x2="${x}" y2="328" stroke="#f6f1e6" stroke-width="3"/>`);
   // lifebuoy hanging on the railing (round red/white decoy)
   B.push(`<g transform="translate(${cx + 58} 318)"><path d="M-12 0 A12 12 0 1 0 12 0 A12 12 0 1 0 -12 0 Z M-6 0 A6 6 0 1 1 6 0 A6 6 0 1 1 -6 0 Z" fill="${C.coral}" fill-rule="evenodd" stroke="${C.coralDark}" stroke-width="1.5"/><path d="M-12 0 h6 M12 0 h-6 M0 -12 v6 M0 12 v-6" stroke="#fff" stroke-width="4"/></g>`);
   // binoculars, red flag at the base and a rescue board
   B.push(`<path d="M${cx - 30} 286 h10 v-6 h-10 Z M${cx - 18} 286 h10 v-6 h-10 Z" fill="#30363c"/>`);
-  B.push(`<line x1="${cx + 92}" y1="620" x2="${cx + 92}" y2="530" stroke="#7d8a8c" stroke-width="3"/><path d="M${cx + 92} 532 L${cx + 124} 540 L${cx + 92} 550 Z" fill="${C.coral}"/>`);
+  B.push(`<line x1="${cx + 92}" y1="620" x2="${cx + 92}" y2="530" stroke="#7d8a8c" stroke-width="3"/>` + live('strand-flag strand-flag-5', `<path d="M${cx + 92} 532 L${cx + 124} 540 L${cx + 92} 550 Z" fill="${C.coral}"/>`));
   B.push(`<g transform="rotate(-72 ${cx + 30} 580)"><rect x="${cx - 10}" y="566" width="84" height="22" rx="11" fill="${C.yellow}" stroke="${C.yellowDark}" stroke-width="2"/><rect x="${cx + 10}" y="574" width="44" height="6" fill="${C.coral}"/></g>`);
 }
 
@@ -1112,7 +1155,122 @@ F.push(`<path d="M1352 830 Q1388 842 1436 836 L1446 862 Q1400 870 1356 856 Z" fi
 // a strand of seaweed across the anchor
 F.push(seaweed(1306, 690, 0.9, -30));
 // framing: big marram tufts in the bottom-left and a gull feather/shell in front
-F.push(tuft(14, 1000, 1.6, '#8aa553', true), tuft(60, 1004, 1.3, '#a9b96a', false), tuft(1590, 1004, 1.5, '#8aa553', true));
+F.push(live('strand-sway strand-sway-2', tuft(14, 1000, 1.6, '#8aa553', true)), live('strand-sway strand-sway-4', tuft(60, 1004, 1.3, '#a9b96a', false)),
+  live('strand-sway strand-sway-3', tuft(1590, 1004, 1.5, '#8aa553', true)));
+
+// ================================================================
+// AMBIENT ANIMATION — a breezy summer day. CSS only, transform/opacity only, every rule behind
+// prefers-reduced-motion. Every loop starts from (and returns to) the drawn pose, so the still
+// picture is the resting frame. Nothing here touches a hidden object or passes over one.
+// ================================================================
+const style = `
+@media (prefers-reduced-motion: no-preference) {
+  .strand-rays { transform-box: view-box; transform-origin: 1250px 92px; animation: strand-rays 7s ease-in-out infinite; }
+  @keyframes strand-rays { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.07); opacity: 0.55; } }
+
+  .strand-cloud { animation: strand-cloud 11s ease-in-out infinite alternate; }
+  .strand-cloud-2 { animation-duration: 13s; animation-delay: 1.2s; }
+  .strand-cloud-3 { animation-duration: 12s; animation-delay: 0.4s; animation-direction: alternate-reverse; }
+  .strand-cloud-4 { animation-duration: 10s; animation-delay: 2s; }
+  .strand-cloud-5 { animation-duration: 9s; animation-delay: 0.8s; animation-direction: alternate-reverse; }
+  .strand-cloud-6 { animation-duration: 9.5s; animation-delay: 1.6s; }
+  .strand-cloud-7 { animation-duration: 12.5s; animation-delay: 0.2s; }
+  @keyframes strand-cloud { from { transform: translateX(0); } to { transform: translateX(18px); } }
+
+  .strand-kite { transform-box: view-box; animation: strand-kite 5s ease-in-out infinite; }
+  .strand-kite-1 { transform-origin: 640px 158px; }
+  .strand-kite-2 { transform-origin: 1062px 168px; animation-duration: 6.2s; animation-delay: 0.7s; }
+  .strand-kite-3 { transform-origin: 820px 70px; animation-duration: 4.4s; animation-delay: 1.4s; }
+  @keyframes strand-kite {
+    0%, 100% { transform: rotate(0deg); }
+    30% { transform: rotate(3.5deg); }
+    65% { transform: rotate(-2.5deg); }
+  }
+
+  .strand-gull { transform-box: fill-box; transform-origin: center; animation: strand-gull 9s ease-in-out infinite alternate; }
+  .strand-gull-2 { animation-duration: 11s; animation-delay: 0.6s; }
+  .strand-gull-3 { animation-duration: 10s; animation-delay: 1.3s; animation-name: strand-gull-b; }
+  .strand-gull-4 { animation-duration: 8s; animation-delay: 0.3s; animation-name: strand-gull-b; }
+  .strand-gull-5 { animation-duration: 12s; animation-delay: 1.9s; }
+  .strand-gull-6 { animation-duration: 9.5s; animation-delay: 0.9s; animation-name: strand-gull-b; }
+  @keyframes strand-gull {
+    0% { transform: translate(0, 0) rotate(0deg); }
+    35% { transform: translate(9px, -5px) rotate(-4deg); }
+    70% { transform: translate(18px, -2px) rotate(3deg); }
+    100% { transform: translate(24px, 2px) rotate(0deg); }
+  }
+  @keyframes strand-gull-b {
+    0% { transform: translate(0, 0) rotate(0deg); }
+    40% { transform: translate(-10px, 4px) rotate(4deg); }
+    100% { transform: translate(-22px, -3px) rotate(-2deg); }
+  }
+
+  .strand-rotor { transform-box: view-box; transform-origin: 0 0; animation: strand-spin 11s linear infinite; }
+  .strand-rotor-2 { animation-duration: 12.5s; }
+  .strand-rotor-3 { animation-duration: 10s; }
+  .strand-rotor-4 { animation-duration: 11.8s; }
+  .strand-rotor-8 { animation-duration: 10.6s; }
+  .strand-rotor-9 { animation-duration: 12s; }
+  @keyframes strand-spin { to { transform: rotate(360deg); } }
+
+  .strand-glint { animation: strand-glint 3.2s ease-in-out infinite; }
+  .strand-glint-2 { animation-duration: 2.7s; animation-delay: 0.9s; }
+  .strand-glint-3 { animation-duration: 3.8s; animation-delay: 1.7s; }
+  @keyframes strand-glint { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+  .strand-swell { animation: strand-swell 8s ease-in-out infinite; }
+  .strand-swell-2 { animation-duration: 9s; animation-delay: 1.1s; }
+  .strand-swell-3 { animation-duration: 7.4s; animation-delay: 2.2s; }
+  .strand-swell-4 { animation-duration: 8.6s; animation-delay: 0.5s; }
+  .strand-swell-5 { animation-duration: 7.8s; animation-delay: 1.6s; }
+  @keyframes strand-swell { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-6px); } }
+
+  .strand-boat { transform-box: fill-box; transform-origin: 50% 88%; animation: strand-boat 4.6s ease-in-out infinite; }
+  .strand-boat-2 { animation-duration: 5.4s; animation-delay: 0.8s; }
+  .strand-boat-3 { animation-duration: 5s; animation-delay: 1.9s; }
+  @keyframes strand-boat {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    30% { transform: translateY(1.2px) rotate(2deg); }
+    70% { transform: translateY(-0.6px) rotate(-1.6deg); }
+  }
+
+  .strand-bob { animation: strand-bob 3.4s ease-in-out infinite; }
+  .strand-bob-2 { animation-duration: 3s; animation-delay: 1.1s; }
+  @keyframes strand-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2px); } }
+
+  .strand-surf { animation: strand-surf 6s ease-in-out infinite; }
+  .strand-surf-12, .strand-surf-14 { animation-delay: 0.6s; }
+  .strand-surf-21, .strand-surf-23 { animation-delay: 1.8s; }
+  .strand-surf-22, .strand-surf-24 { animation-delay: 2.4s; }
+  @keyframes strand-surf {
+    0%, 100% { transform: translateY(0); opacity: 1; }
+    45% { transform: translateY(4px); opacity: 0.6; }
+  }
+
+  .strand-flag { transform-box: view-box; animation: strand-flag 2.6s ease-in-out infinite; }
+  .strand-flag-1 { transform-origin: 440px 205px; }
+  .strand-flag-2 { transform-origin: 700px 205px; animation-duration: 2.9s; animation-delay: 0.4s; }
+  .strand-flag-3 { transform-origin: 752px 205px; animation-duration: 2.4s; animation-delay: 0.9s; }
+  .strand-flag-4 { transform-origin: 1475px 183px; animation-duration: 3.1s; animation-delay: 0.2s; }
+  .strand-flag-5 { transform-origin: 1567px 541px; animation-duration: 2.7s; animation-delay: 1.3s; }
+  @keyframes strand-flag {
+    0%, 100% { transform: scaleX(1) skewY(0deg); }
+    30% { transform: scaleX(0.93) skewY(4deg); }
+    60% { transform: scaleX(0.97) skewY(-2.5deg); }
+  }
+
+  .strand-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: strand-sway 4.8s ease-in-out infinite; }
+  .strand-sway-2 { animation-duration: 5.4s; animation-delay: 0.7s; }
+  .strand-sway-3 { animation-duration: 4.2s; animation-delay: 1.5s; }
+  .strand-sway-4 { animation-duration: 6s; animation-delay: 2.1s; }
+  .strand-sway-5 { animation-duration: 5s; animation-delay: 0.3s; }
+  @keyframes strand-sway {
+    0%, 100% { transform: skewX(0deg); }
+    35% { transform: skewX(-5deg); }
+    70% { transform: skewX(2deg); }
+  }
+}
+`;
 
 export default {
   id: ID,
@@ -1122,6 +1280,7 @@ export default {
   width: 1600,
   height: 1000,
   defs,
+  style,
   background: `<g>${B.join('\n')}</g>`,
   foreground: `<g>${F.join('\n')}</g>`,
   objects,

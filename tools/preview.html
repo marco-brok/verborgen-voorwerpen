@@ -1,13 +1,15 @@
 <!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><title>Scene preview</title>
 <style>html,body{margin:0;background:#222}svg{display:block;width:1600px;height:1000px}
-.dbg rect{fill:none;stroke:red;stroke-width:3}.dbg text{fill:#fff;font:bold 16px sans-serif;paint-order:stroke;stroke:#c00;stroke-width:4}</style>
+.dbg rect{fill:none;stroke:red;stroke-width:3}.dbg text{fill:#fff;font:bold 16px sans-serif;paint-order:stroke;stroke:#c00;stroke-width:4}html.is-paused svg *{animation-play-state:paused!important}</style>
 </head><body><div id="root"></div>
 <script type="module">
 const p = new URLSearchParams(location.search);
 const id = p.get('scene'), debug = p.has('debug');
 const s = (await import(`../js/scenes/${id}.js?v=${Date.now()}`)).default;
 const ns = 'http://www.w3.org/2000/svg';
+if (s.style) { const st = document.createElement('style'); st.textContent = s.style; document.head.appendChild(st); }
+if (p.has('still')) document.documentElement.classList.add('is-paused');
 const objs = s.objects.map(o =>
   `<g class="obj" data-id="${o.id}" transform="translate(${o.x} ${o.y}) rotate(${o.rotate||0}) scale(${o.scale||1})">${o.svg}</g>`).join('');
 document.getElementById('root').innerHTML =
