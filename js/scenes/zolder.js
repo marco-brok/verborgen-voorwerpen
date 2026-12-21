@@ -423,11 +423,11 @@ function trunkBack() {
   let s = shadow(x + w / 2 + 14, yb + 4, w * 0.62, 18, 0.35);
   const bl = B(fl), br = B(fr);
   // lid: domed, lined in faded rose damask
-  s += path(`M${f(bl[0] - 6)},${f(bl[1])} L${f(bl[0] - 12)},${f(bl[1] - 112)} Q${f((bl[0] + br[0]) / 2)},${f(bl[1] - 150)} ${f(br[0] + 12)},${f(br[1] - 112)} L${f(br[0] + 6)},${f(br[1])} Z`, '#4f7a78', '#2c4645', 3);
-  s += path(`M${f(bl[0] + 6)},${f(bl[1] - 4)} L${f(bl[0])},${f(bl[1] - 102)} Q${f((bl[0] + br[0]) / 2)},${f(bl[1] - 136)} ${f(br[0])},${f(br[1] - 102)} L${f(br[0] - 6)},${f(br[1] - 4)} Z`, C.roseL, C.roseD, 2);
-  for (let k = 0; k < 12; k++) {
-    const px = bl[0] + 20 + (k % 4) * 64 + (Math.floor(k / 4) % 2) * 32, py = bl[1] - 26 - Math.floor(k / 4) * 30;
-    s += path(`M${f(px)},${f(py - 7)} l5,7 l-5,7 l-5,-7 Z`, C.rose, null, 0, 'opacity=".8"');
+  s += path(`M${f(bl[0] - 6)},${f(bl[1])} L${f(bl[0] - 10)},${f(bl[1] - 78)} Q${f((bl[0] + br[0]) / 2)},${f(bl[1] - 108)} ${f(br[0] + 10)},${f(br[1] - 78)} L${f(br[0] + 6)},${f(br[1])} Z`, '#4f7a78', '#2c4645', 3);
+  s += path(`M${f(bl[0] + 6)},${f(bl[1] - 4)} L${f(bl[0])},${f(bl[1] - 68)} Q${f((bl[0] + br[0]) / 2)},${f(bl[1] - 94)} ${f(br[0])},${f(br[1] - 68)} L${f(br[0] - 6)},${f(br[1] - 4)} Z`, '#c9ae7e', '#8a6e44', 2);
+  for (let k = 0; k < 8; k++) {
+    const px = bl[0] + 20 + (k % 4) * 64 + (Math.floor(k / 4) % 2) * 32, py = bl[1] - 22 - Math.floor(k / 4) * 26;
+    s += path(`M${f(px)},${f(py - 7)} l5,7 l-5,7 l-5,-7 Z`, C.roseD, null, 0, 'opacity=".7"') + circ(px + 32, py, 2.5, C.tealD, null, 0, 'opacity=".6"');
   }
   s += line(bl[0] + 30, bl[1] - 40, bl[0] + 30, bl[1] + 2, '#2c4645', 2) + line(br[0] - 30, br[1] - 40, br[0] - 30, br[1] + 2, '#2c4645', 2);
   // inside
@@ -437,6 +437,10 @@ function trunkBack() {
   // clothes heap
   s += path(`M${x + 8},${yb - h} C${x + 10},${yb - h - 60} ${x + 70},${yb - h - 70} ${x + 110},${yb - h - 40} C${x + 140},${yb - h - 80} ${x + 200},${yb - h - 76} ${x + 230},${yb - h - 40} C${x + 260},${yb - h - 60} ${x + 300},${yb - h - 40} ${x + w - 4},${yb - h} Z`, C.rose, C.roseD, 2.5);
   s += path(`M${x + 120},${yb - h - 40} q20,30 10,40 M${x + 60},${yb - h - 52} q10,20 30,30 M${x + 200},${yb - h - 60} q-6,30 14,50`, 'none', C.roseD, 2);
+  s += path(`M${x + 6},${yb - h} C${x + 4},${yb - h - 40} ${x + 50},${yb - h - 54} ${x + 96},${yb - h - 30} C${x + 110},${yb - h - 20} ${x + 120},${yb - h - 8} ${x + 124},${yb - h} Z`, C.teal, C.tealD, 2.5);
+  for (let k = 0; k < 6; k++) s += path(`M${x + 14 + k * 17},${yb - h - 4} q4,-14 0,-${26 + (k % 3) * 6}`, 'none', C.tealL, 2.2, 'stroke-dasharray="3 3"');
+  s += path(`M${x + 236},${yb - h} C${x + 240},${yb - h - 30} ${x + 280},${yb - h - 34} ${x + w - 4},${yb - h} Z`, C.ochre, '#8a6416', 2.5);
+  for (let k = 0; k < 5; k++) s += line(x + 246 + k * 10, yb - h - 4, x + 250 + k * 9, yb - h - 22, '#e0b866', 1.6);
   // lace collar / cream blouse
   s += path(`M${x + 150},${yb - h - 4} C${x + 150},${yb - h - 50} ${x + 230},${yb - h - 58} ${x + 250},${yb - h - 18} Z`, C.cream, C.creamD, 2);
   for (let k = 0; k < 7; k++) s += circ(x + 160 + k * 13, yb - h - 30 + Math.sin(k) * 6, 4, 'none', C.creamD, 1.2);
@@ -448,6 +452,7 @@ function trunkBack() {
   // a pearl necklace and a glove
   for (let k = 0; k < 16; k++) s += circ(x + 40 + k * 7, yb - h - 40 + Math.sin(k / 2.5) * 10, 3.2, '#f6f0e2', '#b8ab90', 1);
   s += path(`M${x + 30},${yb - h - 10} q6,-30 26,-30 l12,-14 l4,4 l-6,14 l14,-10 l3,4 l-12,12 l12,-4 l1,5 l-14,6 q4,18 -10,24 Z`, '#e9dcc0', '#a8916c', 2);
+  s += compact(x + 92, yb - h - 26) + compact(x + 190, yb - h - 8);
   return s;
 }
 
@@ -740,6 +745,8 @@ function hangingCoat(cx, top) {
   s += path(`M${cx - 20},${top + 14} L${cx - 34},${top + 120} L${cx + 34},${top + 120} L${cx + 20},${top + 14} Z`, '#6a5a4a', '#3e342a', 2.5);
   s += path(`M${cx},${top + 14} L${cx - 6},${top + 40} L${cx},${top + 120} M${cx},${top + 14} L${cx + 8},${top + 38}`, 'none', '#3e342a', 2);
   for (let k = 0; k < 3; k++) s += circ(cx + 6, top + 56 + k * 20, 2.5, '#2b211c');
+  s += path(`M${cx - 20},${top + 14} L${cx - 30},${top + 92} L${cx - 22},${top + 96} L${cx - 14},${top + 30} Z`, '#5e5040', '#3e342a', 2);
+  s += path(`M${cx - 10},${top + 10} L${cx - 2},${top + 34} L${cx + 10},${top + 10} Z`, '#4f4436', '#3e342a', 1.5) + rect(cx - 33, top + 96, 66, 8, '#8b3f36', '#5e2a24', 1.5, 'opacity=".9"');
   return s;
 }
 
@@ -800,6 +807,108 @@ function garland(p0, p1, sag, n) {
     }
   }
   for (let k = 2; k < pts2.length; k += 4) s += bauble(pts2[k][0], pts2[k][1] + 14, 9, pick(['#b9584a', C.ochre, C.teal, C.roseL]));
+  return s;
+}
+
+
+function rug(cx, cy, rx, ry) {
+  let s = shadow(cx + 6, cy + 6, rx + 6, ry + 4, 0.25);
+  const cols = [C.roseD, C.teal, C.ochre, C.cream, C.rose, C.tealL, C.ochreL, C.roseL, C.teal, C.cream];
+  for (let k = 0; k < 10; k++) {
+    const a = rx * (1 - k * 0.095), b = ry * (1 - k * 0.095);
+    s += ell(cx, cy, a, b, cols[k], dk(cols[k]), 1.2);
+    s += ell(cx, cy, a - 3, b - 1.5, 'none', shade(cols[k], 0.25), 1, 'stroke-dasharray="4 3" opacity=".7"');
+  }
+  for (const sx of [-1, 1]) for (let k = -4; k <= 4; k++) s += line(cx + sx * rx, cy + k * ry * 0.18, cx + sx * (rx + 14), cy + k * ry * 0.2, C.creamD, 2);
+  return s;
+}
+
+function gramophone(x, yb) {
+  let s = box(x, yb, 76, 32, 0.06, '#6b4a30', { sw: 2 });
+  s += rect(x + 6, yb - 26, 64, 20, 'none', '#4f3220', 1.5) + circ(x + 70, yb - 16, 4, C.brass, '#7a5a1e', 1);
+  s += ell(x + 38, yb - 36, 30, 6, '#2b211c', '#111', 1.5) + ell(x + 38, yb - 36, 8, 2, '#b9584a');
+  s += path(`M${x + 62},${yb - 36} L${x + 66},${yb - 64} Q${x + 70},${yb - 84} ${x + 86},${yb - 96}`, 'none', '#8a6416', 6);
+  s += path(`M${x + 62},${yb - 36} L${x + 66},${yb - 64} Q${x + 70},${yb - 84} ${x + 86},${yb - 96}`, 'none', C.brass, 3);
+  s += path(`M${x + 80},${yb - 92} Q${x + 100},${yb - 108} ${x + 104},${yb - 146} Q${x + 136},${yb - 150} ${x + 150},${yb - 118} Q${x + 118},${yb - 112} ${x + 92},${yb - 86} Z`, C.ochreL, '#8a6416', 2.5);
+  s += ell(x + 127, yb - 132, 25, 12, '#8a6416', '#6e4f16', 2, `transform="rotate(30 ${x + 127} ${yb - 132})"`);
+  s += path(`M${x + 90},${yb - 92} Q${x + 112},${yb - 112} ${x + 116},${yb - 140}`, 'none', '#f0d68a', 2, 'opacity=".7"');
+  return s;
+}
+
+function newspapers(x, yb) {
+  let s = shadow(x + 50, yb + 2, 60, 7, 0.3), y = yb;
+  for (let k = 0; k < 6; k++) {
+    const h = rr(7, 10), dx = rr(-6, 6);
+    s += rect(x + dx, y - h, 100, h, pick(['#e6dcc4', '#ddd2b6', '#efe6cf']), '#9a8c70', 1.3);
+    y -= h;
+  }
+  s += rect(x - 6, y, 112, 6, '#efe6cf', '#9a8c70', 1.3, `transform="rotate(-4 ${x + 50} ${y})"`);
+  for (let k = 0; k < 4; k++) s += line(x + 8, y + 1.5 + k * 1.2, x + 40 + k * 10, y + 1.5 + k * 1.2, '#7a7060', 0.6);
+  s += line(x + 50, y, x + 50, yb, '#8a6a4a', 2) + path(`M${x + 50},${y} q-10,-10 -4,-14 q8,2 4,14 q10,-12 14,-6 q-4,8 -14,6`, 'none', '#8a6a4a', 1.6);
+  return s;
+}
+
+function racket(cx, cy, rot) {
+  let s = ell(0, 0, 26, 34, 'none', '#8a5a36', 6);
+  for (let k = -3; k <= 3; k++) s += line(k * 7, -Math.sqrt(1 - (k * 7 / 26) ** 2) * 33, k * 7, Math.sqrt(1 - (k * 7 / 26) ** 2) * 33, '#e9dcbc', 1) + line(-Math.sqrt(1 - (k * 9 / 34) ** 2) * 25, k * 9, Math.sqrt(1 - (k * 9 / 34) ** 2) * 25, k * 9, '#e9dcbc', 1);
+  s += ell(0, 0, 26, 34, 'none', '#5a3b24', 2) + path('M-6,32 L-5,78 L5,78 L6,32', '#8a5a36', '#4f3220', 2) + rect(-6, 64, 12, 18, '#6a5a4a', '#3e342a', 1.5);
+  return circ(cx, cy - 40, 3, '#3a2416') + line(cx, cy - 40, cx, cy - 34, '#555', 1.5) + g(`translate(${cx} ${cy}) rotate(${rot})`, s);
+}
+
+function skates(cx, top) {
+  let s = circ(cx, top, 3, '#3a2416') + path(`M${cx},${top} L${cx - 24},${top + 34} M${cx},${top} L${cx + 22},${top + 40}`, 'none', '#e9dcbc', 1.6);
+  for (const [dx, dy, r] of [[-30, 34, -8], [18, 40, 10]]) {
+    let k = path('M-14,-30 L8,-30 L10,0 Q26,2 28,12 L-16,12 Z', '#efe2c8', '#a8916c', 2) + path('M-20,20 L30,20 Q36,20 34,14', 'none', '#9aa0a6', 3) + line(-12, 12, -12, 20, '#9aa0a6', 2.5) + line(18, 12, 18, 20, '#9aa0a6', 2.5);
+    for (let j = 0; j < 4; j++) k += line(-6, -24 + j * 7, 6, -22 + j * 7, '#a8916c', 1.2);
+    s += g(`translate(${cx + dx} ${top + dy + 24}) rotate(${r})`, k);
+  }
+  return s;
+}
+
+function compact(cx, cy) {
+  return circ(cx, cy, 9, C.brass, '#7a5a1e', 1.5) + circ(cx, cy, 5, '#e3c789', '#a7802b', 1) + rect(cx - 2, cy - 11, 4, 3, '#7a5a1e');
+}
+
+
+function kite(cx, cy, rot) {
+  let k = poly([[0, -50], [32, -6], [0, 54], [-32, -6]], C.roseL, C.roseD, 2.5);
+  k += poly([[0, -50], [32, -6], [0, -6]], C.tealL, null, 0) + poly([[0, -6], [-32, -6], [0, 54]], C.tealL, null, 0);
+  k += line(0, -50, 0, 54, C.woodD, 2) + line(-32, -6, 32, -6, C.woodD, 2);
+  k += path('M0,54 q-14,20 4,38 t-4,40 t6,40', 'none', '#e9dcbc', 1.6);
+  for (const [tx, ty] of [[-2, 78], [2, 116], [0, 152]]) k += path(`M${tx},${ty} l-9,-5 l0,10 Z M${tx},${ty} l9,-5 l0,10 Z`, pick([C.ochre, C.rose, C.teal]), '#6b5a44', 1);
+  return g(`translate(${cx} ${cy}) rotate(${rot})`, k);
+}
+
+function sled(cx, cy, rot) {
+  let k = '';
+  for (let j = 0; j < 4; j++) k += rect(-70, -26 + j * 13, 140, 10, pick([C.woodL, '#a8774c', '#9a6c44']), '#4f3220', 1.6);
+  k += path('M-80,30 L70,30 Q92,30 92,10 Q92,-6 80,-6', 'none', '#7a2e28', 5) + path('M-80,36 L70,36', 'none', '#7a2e28', 3);
+  for (const x of [-50, 0, 50]) k += line(x, 20, x, 30, '#7a2e28', 4);
+  k += path('M80,-6 Q110,-30 70,-40', 'none', '#c9b48a', 2);
+  return circ(cx + 70, cy - 46, 3, '#3a2416') + g(`translate(${cx} ${cy}) rotate(${rot})`, k);
+}
+
+
+function oldShoe(cx, yb, rot, col) {
+  const k = path('M-34,0 L-34,-14 Q-34,-22 -24,-22 L-4,-22 Q4,-12 18,-12 Q34,-10 36,0 Z', col, dk(col), 2) +
+    path('M-34,0 L36,0 L36,5 L-34,5 Z', '#2b211c') + path('M-8,-20 l10,4 M-12,-17 l10,4', 'none', '#e9dcbc', 1.5) + ell(-20, -18, 8, 3, shade(col, -0.5));
+  return shadow(cx, yb + 4, 34, 5, 0.3) + g(`translate(${cx} ${yb}) rotate(${rot})`, k);
+}
+
+function floorScatter() {
+  let s = '';
+  const spots = [[560, 860, 640, 900], [950, 800, 1010, 860], [1000, 880, 1060, 930], [600, 960, 660, 995], [330, 975, 420, 998], [1190, 820, 1240, 870], [80, 860, 190, 900]];
+  for (const [x0, y0, x1, y1] of spots) {
+    for (let k = 0; k < 5; k++) {
+      const x = rr(x0, x1), y = rr(y0, y1), r = rand();
+      if (r < 0.35) s += circ(x, y, rr(3, 4.5), pick([C.tealL, C.roseL, C.ochreL, '#9fbcb3']), '#5a4a3a', 1) + circ(x - 1, y - 1, 1.2, '#fff', null, 0, 'opacity=".7"');
+      else if (r < 0.65) s += circ(x, y, rr(3, 5), pick([C.cream, '#8a5a36', C.rose]), '#4a3626', 1) + circ(x - 1, y, 0.8, '#4a3626') + circ(x + 1, y, 0.8, '#4a3626');
+      else if (r < 0.8) s += path(`M${f(x)},${f(y)} l${f(rr(10, 18))},${f(rr(-4, 4))}`, 'none', pick(['#c9b48a', '#e9dcbc', '#8a6a4a']), 1.5);
+      else s += g(`rotate(${f(rr(-40, 40))} ${f(x)} ${f(y)})`, rect(x - 7, y - 9, 14, 18, '#f1e8d8', '#9a8c70', 1) + circ(x, y, 2.5, '#b9584a'));
+    }
+  }
+  // a striped sock
+  s += path('M1010,840 l0,-26 l12,0 l0,22 q12,0 14,8 q-2,8 -14,6 Z', C.cream, C.creamD, 1.8) + line(1010, 820, 1022, 820, C.rose, 3) + line(1010, 828, 1022, 828, C.teal, 3);
   return s;
 }
 
@@ -955,17 +1064,17 @@ const objects = [
   { id: 'harmonica', name: 'Mondharmonica', svg: OBJ.harmonica, x: 640, y: 151, scale: 0.42, rotate: -4 },
   { id: 'sleutel', name: 'Sleutel', svg: OBJ.sleutel, x: 598, y: 401, scale: 0.42, rotate: -6 },
   { id: 'vlinder', name: 'Vlinder', svg: OBJ.vlinder, x: 1430, y: 236, scale: 0.55, rotate: 24 },
-  { id: 'kompas', name: 'Kompas', svg: OBJ.kompas, x: 1530, y: 585, scale: 0.45, rotate: 0 },
+  { id: 'kompas', name: 'Kompas', svg: OBJ.kompas, x: 1548, y: 590, scale: 0.5, rotate: 0 },
   { id: 'kaars', name: 'Kaars', svg: OBJ.kaars, x: 200, y: 540, scale: 0.5, rotate: 0 },
   { id: 'bril', name: 'Bril', svg: OBJ.bril, x: 676, y: 738, scale: 0.46, rotate: -8 },
-  { id: 'zakhorloge', name: 'Zakhorloge', svg: OBJ.zakhorloge, x: 420, y: 792, scale: 0.5, rotate: 18 },
+  { id: 'zakhorloge', name: 'Zakhorloge', svg: OBJ.zakhorloge, x: 793, y: 374, scale: 0.4, rotate: -8 },
   { id: 'dobbelsteen', name: 'Dobbelsteen', svg: OBJ.dobbelsteen, x: 150, y: 944, scale: 0.6, rotate: 0 },
   { id: 'muis', name: 'Muis', svg: OBJ.muis, x: 252, y: 900, scale: 0.55, rotate: 0 },
-  { id: 'tol', name: 'Tol', svg: OBJ.tol, x: 742, y: 878, scale: 0.55, rotate: -12 },
-  { id: 'veer', name: 'Veer', svg: OBJ.veer, x: 966, y: 950, scale: 0.6, rotate: 72 },
-  { id: 'schaar', name: 'Schaar', svg: OBJ.schaar, x: 902, y: 716, scale: 0.45, rotate: 22 },
-  { id: 'trompet', name: 'Trompet', svg: OBJ.trompet, x: 1048, y: 600, scale: 0.55, rotate: -72 },
-  { id: 'teddybeer', name: 'Teddybeer', svg: OBJ.teddybeer, x: 1266, y: 904, scale: 0.62, rotate: -6 },
+  { id: 'tol', name: 'Tol', svg: OBJ.tol, x: 812, y: 900, scale: 0.55, rotate: -12 },
+  { id: 'veer', name: 'Veer', svg: OBJ.veer, x: 842, y: 622, scale: 0.55, rotate: 38 },
+  { id: 'schaar', name: 'Schaar', svg: OBJ.schaar, x: 906, y: 712, scale: 0.56, rotate: 14 },
+  { id: 'trompet', name: 'Trompet', svg: OBJ.trompet, x: 1166, y: 612, scale: 0.55, rotate: -58 },
+  { id: 'teddybeer', name: 'Teddybeer', svg: OBJ.teddybeer, x: 298, y: 668, scale: 0.55, rotate: -6 },
   { id: 'kroon', name: 'Kroon', svg: OBJ.kroon, x: 1440, y: 846, scale: 0.46, rotate: 8 },
 ];
 
@@ -989,7 +1098,7 @@ function buildBackground() {
   s += cobweb(300, 330, 80, 0, 360, 0.38);
   // dried flowers on the right roof near the butterfly
   s += circ(1500, 158, 3, '#3a2416') + driedFlowers(1500, 158, 120) + circ(1336, 300, 3, '#3a2416') + driedFlowers(1336, 300, 90);
-  s += circ(170, 210, 3, '#3a2416') + path('M150,222 L170,210 L190,222 L186,262 Q170,270 154,262 Z', '#b58a4e', '#6e5228', 2) + path('M152,236 l34,0 M153,248 l32,0', 'none', '#8e6a3a', 1.5);
+  s += racket(150, 210, 12) + skates(340, 70) + kite(560, 66, 18) + sled(1150, 86, -24);
   // left: rolled carpets, coat, clock, box stack
   s += carpetRoll(400, 664, 230, 18, '#8b3f36', '#c8963e', -6) + carpetRoll(438, 662, 200, 15, C.teal, C.roseL, -3) + carpetRoll(470, 660, 168, 13, C.ochre, '#8b3f36', 4);
   s += hangingCoat(330, 548);
@@ -1021,15 +1130,21 @@ function buildBackground() {
   for (const [bw, bh, c, dx] of [[96, 16, '#8b3f36', 0], [86, 14, C.teal, 6], [90, 15, C.ochre, 2], [78, 13, '#6a5a7a', 10], [70, 14, '#4f6a4a', 6]]) { s += bookFlat(628 + dx, yy, bw, bh, c); yy -= bh; }
   s += shadow(676, 802, 56, 6, 0.3);
   s += sewingBasket();
-  s += ball(820, 964, 26);
+  s += gramophone(726, 792);
+  s += rug(870, 912, 210, 62);
+  s += ball(690, 972, 24);
+  s += newspapers(1000, 994);
   // left floor: toy blocks
   s += cube(26, 926, 44, '#b9584a', 'star') + cube(74, 930, 40, C.teal, 'ring') + cube(40, 882, 38, C.ochre, 'tri') + cube(196, 990, 46, '#6a5a7a', 'sq');
   s += cube(30, 996, 42, C.rose, 'ring') + cube(86, 986, 36, '#4f6a4a', 'star');
   s += slipper(282, 960, C.rose, -10);
+  s += floorScatter();
+  s += oldShoe(590, 884, -8, '#6b4a30') + oldShoe(612, 900, 6, '#6b4a30');
   s += trunkFront();
   s += toyTrain(432, 996);
   s += rockingHorse();
-  s += drum(1198, 990) + duck(1080, 990);
+  s += drum(1198, 990) + duck(1100, 990);
+  s += cyl(1250, 992, 34, 32, C.tealL, { ry: 9, stripes: C.cream }) + cyl(1246, 958, 26, 24, C.roseL, { ry: 7 });
   s += xmasBack();
   s += cube(1560, 1000, 40, C.teal, 'star');
   return `<g>${s}</g>`;
@@ -1039,6 +1154,17 @@ function buildForeground() {
   let s = '';
   // the Christmas box front (the crown sits inside it)
   s += xmasFront();
+  // tinsel strand dangling across a corner of the crown
+  s += path('M1470,822 q-4,22 8,40 q8,12 -2,30', 'none', '#d8b65a', 6, 'stroke-dasharray="3 2"');
+  // a yarn ball in front of the mouse's back, a fallen block over the die's corner
+  s += circ(222, 908, 13, C.roseL, C.roseD, 2) + path('M212,902 q10,6 20,0 M211,910 q11,6 22,0 M218,896 q6,12 0,24', 'none', C.roseD, 1.2);
+  s += g('rotate(-14 176 962)', box(160, 976, 30, 30, 0.03, C.teal, { sw: 1.6, shadow: false }) + circ(175, 961, 6, 'none', shade(C.teal, 0.55), 3));
+  // a bottle in front of the candlestick's dish
+  s += path('M224,574 L224,548 Q224,542 228,538 L228,526 L234,526 L234,538 Q238,542 238,548 L238,574 Z', '#6f8a62', '#3f5236', 1.5, 'opacity=".95"') + line(228, 550, 228, 570, '#fff', 1.5, 'opacity=".4"');
+  // a rolled poster leaning in front of the teddy on the box
+  s += g('rotate(14 270 708)', rect(262, 618, 16, 92, '#e6d3a0', '#9a8460', 1.8) + ell(270, 618, 8, 3, '#f3e6c2', '#9a8460', 1.2) + line(262, 650, 278, 650, C.roseD, 3));
+  // tape measure ribbon from the basket, across the scissors' blades
+  s += path('M864,744 q10,-30 24,-22 q10,6 12,24', 'none', '#9a7a20', 7) + path('M864,744 q10,-30 24,-22 q10,6 12,24', 'none', '#e3c35a', 5);
   // a thread of web over the spider, a second web in the top-right corner over the butterfly
   s += cobweb(1600, 120, 230, 90, 180, 0.32);
   // fir garland draped along the nearest left rafter, string lights on the right one
