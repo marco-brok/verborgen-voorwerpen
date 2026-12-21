@@ -13,6 +13,19 @@ Werkt op telefoon, tablet en computer. Er is niets te installeren.
 - Je hebt 3 hints per ronde. Een hint kost 15 seconden.
 - Je beste tijd en sterren worden in je browser bewaard.
 
+## Dagpuzzel
+
+Elke dag is er één puzzel, voor iedereen dezelfde: dezelfde scène en dezelfde 8 voorwerpen. Er is geen server
+voor nodig, want de puzzel volgt uit de datum (Nederlandse tijd). Je eerste poging telt. Daarna kun je
+oefenen, maar dat telt niet mee. Je reeks houdt bij hoeveel dagen op rij je hebt gespeeld, en met **Deel**
+kopieer of deel je je uitslag.
+
+## Als app op je telefoon
+
+Op iPhone: deelknop → **Zet op beginscherm**. Het spel opent dan schermvullend, zonder browserbalk.
+Na één bezoek met internet werkt het ook offline, dankzij een service worker (`sw.js`). Die haalt online
+altijd eerst de nieuwste versie op, zodat je nooit op een oude versie blijft hangen.
+
 ## Techniek
 
 Gewone HTML, CSS en JavaScript-modules zonder build-stap en zonder afhankelijkheden. Alle tekeningen
@@ -23,7 +36,7 @@ Lokaal draaien (ES-modules hebben een server nodig, `file://` werkt niet):
 
 ```bash
 python3 -m http.server 8000
-# open http://localhost:8000
+# open http://localhost:8000   (voeg ?sw=1 toe om de offline-modus lokaal te testen)
 ```
 
 Een nieuwe scène toevoegen: zie [`CONTRACT.md`](CONTRACT.md) en zet de id in `js/scenes/index.js`.

@@ -10,6 +10,7 @@ import { SCENES } from './scenes/index.js';
 import { createViewport } from './viewport.js';
 import * as sfx from './audio.js';
 import { confetti } from './confetti.js';
+import * as daily from './daily.js';
 
 // ---- tuning --------------------------------------------------------------------
 const ROUND_SIZE = 8;          // targets per round
@@ -114,7 +115,14 @@ const el = {
   hint: $('#btn-hint'), hintCount: $('#hint-count'),
   pause: $('#btn-pause'), mute: $('#btn-mute'),
   confetti: $('#confetti'),
+  tag: $('#play-tag'), snack: $('#snack'),
+  daily: $('#daily'), dailyThumb: $('#daily-thumb'), dailyFlag: $('#daily-flag'),
+  dailyNum: $('#daily-num'), dailyDate: $('#daily-date'), dailyTitle: $('#daily-title'), dailySub: $('#daily-sub'),
+  dailyResult: $('#daily-result'), dailyStreak: $('#daily-streak'), dailyCountdown: $('#daily-countdown'),
+  dailyPlay: $('#daily-play'), dailyShare: $('#daily-share'), dailyPractice: $('#daily-practice'),
+  shareBox: $('#share-box'), shareText: $('#share-text'),
 };
+const D = daily.createDaily(store);
 
 // ---- overlay bands ---------------------------------------------------------------------
 // The scene runs under every control, so the viewport needs to know how much of
@@ -215,17 +223,21 @@ function fillCard(card, s) {
   $('.card-title', card).textContent = s.title || s.id;
   $('.card-sub', card).textContent = s.subtitle || '';
   card.setAttribute('aria-label', `${s.title || s.id} spelen`);
-  // Thumbnail = the whole scene as an <img> data URI. Being its own document it
-  // cannot clash with the play screen's ids (and display:none gradients).
+  $('.thumb', card).prepend(thumbImg(s));
+  card.onclick = () => { sfx.click(); startScene(s.id); };
+  updateCardBest(card, s.id);
+}
+
+// Thumbnail = the whole scene as an <img> data URI. Being its own document it
+// cannot clash with the play screen's ids (and display:none gradients).
+function thumbImg(s) {
   const svg = `<svg xmlns="${NS}" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${s.width} ${s.height}">${sceneMarkup(s)}</svg>`;
   const img = new Image();
   img.alt = '';
   img.decoding = 'async';
   img.onerror = () => img.remove();
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-  $('.thumb', card).prepend(img);
-  card.onclick = () => { sfx.click(); startScene(s.id); };
-  updateCardBest(card, s.id);
+  return img;
 }
 
 function soonCard(card) {
@@ -251,9 +263,155 @@ function updateCardBest(card, id) {
 function goMenu() {
   endRound();
   closeWin();
+  closeShareBox();
   for (const [id, card] of cardById) if (!card.classList.contains('soon') && !card.classList.contains('loading')) updateCardBest(card, id);
+  renderDaily();
   show(el.menu);
-  if (location.search) history.replaceState(null, '', location.pathname);
+  // Drop ?scene= (a reload should land on the menu) but keep the ?day= test override.
+  const q = new URLSearchParams(location.search);
+  if (q.has('scene')) {
+    q.delete('scene');
+    const rest = q.toString();
+    history.replaceState(null, '', location.pathname + (rest ? '?' + rest : ''));
+  }
+}
+
+// ---- Dagpuzzel (menu card) ---------------------------------------------------------------
+// Which day the card shows. Captured when the card is rendered, so a round started
+// at 23:59 is still that day's puzzle when it ends at 00:02.
+let dailyDay = null;
+let dailyScene = null;      // the loaded scene object for dailyDay, or null
+let dailyRender = 0;        // guards against a slow scene load landing on a newer render
+
+function dailyPuzzle(key) {
+  const id = daily.sceneFor(key, SCENES);
+  return { key, n: daily.puzzleNumber(key), sceneId: id };
+}
+
+function renderDaily() {
+  const key = daily.todayKey();
+  const p = dailyPuzzle(key);
+  const token = ++dailyRender;
+  const res = D.result(key);
+  const st = D.streak(key);
+  dailyDay = key;
+
+  el.dailyNum.textContent = `Dagpuzzel #${p.n}`;
+  el.dailyDate.textContent = daily.dutchDate(key);
+  el.daily.classList.toggle('done', !!res);
+  el.dailyFlag.lastElementChild.textContent = res ? 'Opgelost' : 'Vandaag';
+  $('use', el.dailyFlag).setAttribute('href', res ? '#i-check' : '#i-cal');
+
+  if (res) {
+    el.dailySub.textContent = 'Je uitslag van vandaag:';
+    el.dailyResult.hidden = false;
+    el.dailyResult.innerHTML = `<span class="stars-mini" aria-label="${res.stars} van 3 sterren">${starIcons(res.stars)}</span>`
+      + `<span class="daily-time">${fmt(res.time)}</span>`
+      + `<span class="daily-detail">${res.misses} ${res.misses === 1 ? 'misser' : 'missers'} · ${res.hints} ${res.hints === 1 ? 'hint' : 'hints'}</span>`;
+  } else {
+    el.dailySub.textContent = 'Elke dag nieuw — en voor iedereen dezelfde acht voorwerpen. Altijd met klok.';
+    el.dailyResult.hidden = true;
+  }
+  el.dailyStreak.hidden = st.streak < 1;
+  el.dailyStreak.innerHTML = `<span class="flame" aria-hidden="true">🔥</span>${st.streak} ${st.streak === 1 ? 'dag' : 'dagen'} op rij`
+    + (!res && st.streak > 0 ? '<small>— speel vandaag om hem te houden</small>' : '');
+  el.dailyPlay.hidden = !!res;
+  el.dailyShare.hidden = !res;
+  el.dailyPractice.hidden = !res;
+  el.dailyCountdown.hidden = !res;
+  tickCountdown();
+
+  if (dailyScene?.id === p.sceneId) { fillDaily(dailyScene); return; }
+  el.daily.classList.add('loading');
+  el.dailyPlay.disabled = true;
+  el.dailyTitle.textContent = 'Laden…';
+  if (!p.sceneId) return;
+  loadScene(p.sceneId).then((s) => { if (token === dailyRender) { dailyScene = s; fillDaily(s); } })
+    .catch(() => {
+      if (token !== dailyRender) return;
+      el.daily.classList.remove('loading');
+      el.daily.classList.add('broken');
+      el.dailyTitle.textContent = 'Vandaag even niet';
+      el.dailySub.textContent = 'De kamer van vandaag kon niet geladen worden. Probeer het straks nog eens.';
+    });
+}
+
+function fillDaily(s) {
+  el.daily.classList.remove('loading', 'broken');
+  el.daily.style.setProperty('--accent-card', s.thumbColor || '#e07a3f');
+  el.dailyTitle.textContent = s.title || s.id;
+  el.dailyPlay.disabled = false;
+  const old = $('img', el.dailyThumb);
+  if (old?.dataset.scene !== s.id) {
+    const img = thumbImg(s);
+    img.dataset.scene = s.id;
+    old?.remove();
+    el.dailyThumb.prepend(img);
+  }
+}
+
+// "Nieuwe puzzel over 3:12:45" — to the real midnight in Amsterdam. When it runs
+// out (and no ?day= override pins the date) the card re-renders for the new day.
+function tickCountdown() {
+  const ms = daily.msToMidnight();
+  if (!daily.overrideDay() && dailyDay && daily.todayKey() !== dailyDay) { renderDaily(); return; }
+  if (el.dailyCountdown.hidden) return;
+  const s = Math.ceil(ms / 1000);
+  const hms = `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  el.dailyCountdown.innerHTML = `Nieuwe puzzel over <b>${hms}</b>`;
+}
+setInterval(() => { if (el.menu.classList.contains('active')) tickCountdown(); }, 1000);
+
+async function startDaily() {
+  const key = dailyDay || daily.todayKey();
+  const p = dailyPuzzle(key);
+  try {
+    const s = await loadScene(p.sceneId);
+    const targets = daily.targetsFor(key, s.objects.map((o) => o.id), ROUND_SIZE);
+    startRound(s, { key, n: p.n, targets, practice: !!D.result(key) });
+  } catch (err) {
+    console.warn(err);
+    show(el.menu);
+    flashMenuNotice('De dagpuzzel kon niet geladen worden.');
+  }
+}
+
+// ---- sharing ----------------------------------------------------------------------------------
+// Web Share where there is one (phones), else the clipboard with a "Gekopieerd!",
+// else the text in a box to select by hand. A dismissed share sheet is not an error.
+async function shareResult(key) {
+  const res = D.result(key);
+  if (!res) return;
+  const text = daily.shareText(res);
+  if (navigator.share) {
+    try { await navigator.share({ text }); return; }
+    catch (e) { if (e?.name === 'AbortError') return; /* else fall through */ }
+  }
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error('no clipboard');
+    await navigator.clipboard.writeText(text);
+    showSnack('Gekopieerd! Plak het in een bericht.');
+  } catch {
+    openShareBox(text);
+  }
+}
+function openShareBox(text) {
+  el.shareText.value = text;
+  el.shareBox.hidden = false;
+  el.shareText.focus({ preventScroll: true });
+  el.shareText.select();
+}
+function closeShareBox() {
+  if (el.shareBox.hidden) return;
+  el.shareBox.hidden = true;
+  (el.win.hidden ? el.dailyShare : $('#btn-share')).focus?.({ preventScroll: true });
+}
+let snackT = 0;
+function showSnack(text, ms = 2200) {
+  el.snack.textContent = text;
+  el.snack.classList.add('show');
+  clearTimeout(snackT);
+  snackT = setTimeout(() => el.snack.classList.remove('show'), ms);
 }
 
 // ---- game state ------------------------------------------------------------------------------
@@ -272,10 +430,11 @@ async function startScene(id) {
   }
 }
 
-function startRound(scene) {
+// `dly` (Dagpuzzel only): { key, n, targets, practice } — fixed targets, always timed.
+function startRound(scene, dly = null) {
   endRound();
   closeWin();
-  const ids = shuffle(scene.objects.map((o) => o.id)).slice(0, Math.min(ROUND_SIZE, scene.objects.length));
+  const ids = dly ? dly.targets.slice() : shuffle(scene.objects.map((o) => o.id)).slice(0, Math.min(ROUND_SIZE, scene.objects.length));
   const byId = new Map(scene.objects.map((o) => [o.id, o]));
   G = {
     token: ++roundToken,
@@ -288,14 +447,19 @@ function startRound(scene) {
     t0: performance.now(), pausedAt: null, pausedTotal: 0,
     lockUntil: 0, missTimes: [],
     pendingMiss: null, hintActive: false,
-    zen: el.zen.checked,
+    // Zen never applies to the daily: its result is shared and compared.
+    zen: dly ? false : el.zen.checked,
+    daily: dly,
     over: false, final: 0,
   };
 
   el.svg.innerHTML = sceneMarkup(scene, ENGINE_DEFS) + '<g class="layer-fx" style="pointer-events:none"></g>';
   el.svg.setAttribute('aria-label', `Zoekplaat: ${scene.title || scene.id}`);
   el.title.textContent = scene.title || scene.id;
-  document.title = `${scene.title || scene.id} · Verborgen Voorwerpen`;
+  el.tag.hidden = !dly;
+  el.tag.classList.toggle('practice', !!dly?.practice);
+  el.tag.innerHTML = dly ? `<span class="tag-word">Dagpuzzel </span>#${dly.n}${dly.practice ? '<span class="tag-prac"> · oefenronde</span>' : ''}` : '';
+  document.title = `${dly ? `Dagpuzzel #${dly.n} · ` : ''}${scene.title || scene.id} · Verborgen Voorwerpen`;
   el.play.classList.toggle('zen', G.zen);
   el.fx.innerHTML = '';
   vp.cancelGesture();
@@ -312,7 +476,7 @@ function startRound(scene) {
   updateHud();
   maybeRotateTip();
   timerIv = setInterval(updateTimer, 250);
-  showToast(`Zoek ${ids.length} voorwerpen!`, 1600);
+  showToast(dly?.practice ? 'Oefenronde — je uitslag van vandaag blijft staan' : `Zoek ${ids.length} voorwerpen!`, dly?.practice ? 2400 : 1600);
 }
 
 function endRound() {
@@ -696,7 +860,47 @@ function showWin() {
   $('#win-hints').textContent = `${G.hintsUsed} / ${HINTS_PER_ROUND}`;
   const starsEl = $('#win-stars');
   const rec = $('#win-record');
-  if (G.zen) {
+  const dly = G.daily;
+  const winDaily = $('#win-daily');
+  winDaily.hidden = !dly;
+  $('#btn-share').hidden = !dly;
+  el.win.classList.toggle('is-daily', !!dly);
+  $('#win-best-label').textContent = dly ? 'Reeks' : 'Beste tijd';
+  $('#win-title').textContent = dly ? (dly.practice ? 'Oefenronde klaar!' : 'Dagpuzzel opgelost!') : 'Alles gevonden!';
+  if (dly) {
+    const stars = starsFor(t, G.hintsUsed);
+    // The first completion of the day is the official one; anything later is practice.
+    const { official, result } = D.record(dly.key, {
+      time: Math.round(t), stars, misses: G.misses, hints: G.hintsUsed,
+      found: G.found.size, total: G.targets.length,
+      scene: s.id, title: s.title || s.id, n: dly.n,
+    });
+    if (!official) dly.practice = true;
+    const st = D.streak(dly.key);
+    $('#win-scene').textContent = `Dagpuzzel #${dly.n} · ${s.title || s.id}`;
+    $('#win-time').textContent = fmt(t);
+    $('#win-best').innerHTML = `<span aria-hidden="true">🔥</span>${st.streak}`;
+    $('#win-best').setAttribute('aria-label', `${st.streak} ${st.streak === 1 ? 'dag' : 'dagen'} op rij`);
+    $('#win-penalty').textContent = G.penalty > 0
+      ? `Waarvan ${fmt(G.penalty)} strafseconden (${G.misses}× mis, ${G.hintsUsed}× hint).`
+      : 'Zonder één strafseconde. Knap!';
+    $('#win-rule').innerHTML = RULE_HTML;
+    // The streak itself is in the stats row ("Reeks"); this line only adds what
+    // that cannot say — a record streak, the best one to beat, or "practice".
+    winDaily.classList.toggle('practice', !official);
+    const streakNote = st.streak > 1 && st.streak >= st.best ? 'Je langste reeks tot nu toe!'
+      : st.best > st.streak ? `Beste reeks: ${st.best} ${st.best === 1 ? 'dag' : 'dagen'}` : '';
+    winDaily.innerHTML = official
+      ? (streakNote ? `<span class="streak"><span class="flame" aria-hidden="true">🔥</span>${streakNote}</span>` : '')
+      : `<span class="prac-label">Oefenronde</span><span>Telt niet mee. Je uitslag van vandaag: <b>${fmt(result.time)}</b> ${'★'.repeat(result.stars)}</span>`;
+    winDaily.hidden = !winDaily.innerHTML;
+    starsEl.hidden = false;
+    starsEl.setAttribute('aria-label', `${stars} van 3 sterren`);
+    [...starsEl.children].forEach((st2, i) => { st2.classList.toggle('on', i < stars); st2.style.animationDelay = `${0.25 + i * 0.18}s`; });
+    rec.hidden = true;
+    $('#btn-again').textContent = 'Oefenen';
+    $('#btn-share').dataset.day = dly.key;
+  } else if (G.zen) {
     $('#win-time').textContent = 'Zen';
     $('#win-best').textContent = '–';
     $('#win-penalty').textContent = 'Zen-modus: geen klok, geen sterren — gewoon genieten.';
@@ -704,6 +908,7 @@ function showWin() {
     starsEl.hidden = true;
     rec.hidden = true;
   } else {
+    $('#win-best').removeAttribute('aria-label');
     const stars = starsFor(t, G.hintsUsed);
     const prev = store.get('best:' + s.id, null);
     const isRecord = !prev || t < prev.time;
@@ -720,13 +925,14 @@ function showWin() {
     [...starsEl.children].forEach((st, i) => { st.classList.toggle('on', i < stars); st.style.animationDelay = `${0.25 + i * 0.18}s`; });
     rec.hidden = !(isRecord && prev);
   }
+  if (!dly) $('#btn-again').textContent = 'Opnieuw';
   el.win.hidden = false;
   el.win.classList.remove('in');
   void el.win.offsetWidth;
   el.win.classList.add('in');
   sfx.win();
   if (!reduced()) stopConfetti = confetti(el.confetti);
-  $('#btn-again').focus({ preventScroll: true });
+  (dly ? $('#btn-share') : $('#btn-again')).focus({ preventScroll: true });
 }
 function closeWin() {
   el.win.hidden = true;
@@ -773,7 +979,19 @@ el.rotateTip.addEventListener('click', hideRotateTip);
 $('#btn-zoom-in').addEventListener('click', () => vp.zoomBy(1.6));
 $('#btn-zoom-out').addEventListener('click', () => vp.zoomBy(1 / 1.6));
 $('#btn-zoom-reset').addEventListener('click', () => vp.reset(true));
-$('#btn-again').addEventListener('click', () => { const s = G?.scene; closeWin(); if (s) startRound(s); });
+$('#btn-again').addEventListener('click', () => {
+  const s = G?.scene, dly = G?.daily;
+  closeWin();
+  if (dly) startRound(s, { ...dly, practice: true });   // a replay of the day is practice
+  else if (s) startRound(s);
+});
+$('#btn-share').addEventListener('click', (e) => shareResult(e.currentTarget.dataset.day));
+el.dailyPlay.addEventListener('click', () => { sfx.click(); startDaily(); });
+el.dailyPractice.addEventListener('click', () => { sfx.click(); startDaily(); });
+el.dailyShare.addEventListener('click', () => shareResult(dailyDay));
+$('#share-close').addEventListener('click', closeShareBox);
+el.shareBox.addEventListener('click', (e) => { if (e.target === el.shareBox) closeShareBox(); });
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !el.shareBox.hidden) { e.stopImmediatePropagation(); closeShareBox(); } }, true);
 $('#btn-menu').addEventListener('click', goMenu);
 
 // First gesture anywhere unlocks WebAudio (iOS).
@@ -803,6 +1021,7 @@ document.addEventListener('gesturestart', (e) => { if (e.target.closest?.('#play
 syncMute();
 syncFullscreen();
 buildMenu();
+renderDaily();
 
 // ?scene=<id> jumps straight into a scene (also how the _test scene is loaded).
 const wanted = new URLSearchParams(location.search).get('scene');

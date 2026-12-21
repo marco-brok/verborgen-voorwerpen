@@ -182,6 +182,93 @@ button { font: inherit; color: inherit; }
 .card.soon .card-title { color: var(--ink-soft); }
 @keyframes shimmer { to { background-position: -200% 0; } }
 
+/* ---- Dagpuzzel card --------------------------------------------------- */
+/* The one card above the rooms: wider, with a warm gold frame so it reads as
+   "today's thing" before anything else on the page. */
+.daily {
+  --accent-card: var(--gold);
+  position: relative;
+  display: grid; grid-template-columns: minmax(0, 46%) minmax(0, 1fr);
+  margin: 0 0 30px;
+  border-radius: 22px;
+  background: var(--paper);
+  box-shadow: var(--shadow), 0 0 0 3px rgba(246, 185, 43, .55);
+  overflow: hidden;
+}
+.daily-thumb {
+  position: relative; min-height: 220px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent-card) 85%, #fff) 0%, var(--accent-card) 100%);
+  overflow: hidden;
+}
+.daily-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.daily-thumb::after {   /* a soft fade into the paper, so the art and the text belong together */
+  content: ""; position: absolute; inset: 0 0 0 auto; width: 18%;
+  background: linear-gradient(90deg, rgba(255, 250, 242, 0), rgba(255, 250, 242, .35));
+  pointer-events: none;
+}
+.daily-flag {
+  position: absolute; left: 12px; top: 12px; z-index: 1;
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 32px; padding: 0 12px 0 9px; border-radius: 999px;
+  background: linear-gradient(160deg, #ffd06a, var(--gold)); color: var(--ink);
+  font-weight: 800; font-size: .88rem;
+  box-shadow: 0 3px 10px rgba(120, 70, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .5);
+}
+.daily-flag .ico { width: 18px; height: 18px; }
+.daily.done .daily-flag { background: var(--ok); color: #fff; box-shadow: 0 3px 10px rgba(30, 90, 50, .35); }
+
+.daily-body { padding: 20px 22px 20px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.daily-kicker { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.daily-num { color: var(--accent-2); font-weight: 900; font-size: .82rem; text-transform: uppercase; letter-spacing: .09em; }
+.daily-date { color: var(--ink-soft); font-weight: 700; font-size: .92rem; }
+.daily-title { margin: 0; font-size: clamp(1.45rem, 3vw, 1.9rem); letter-spacing: -.02em; line-height: 1.1; color: #4a2f1f; }
+.daily-sub { margin: 0; color: var(--ink-soft); font-size: .95rem; line-height: 1.4; }
+.daily-result { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 2px; }
+.daily-result[hidden] { display: none; }
+.daily-result .mini-star { width: 24px; height: 24px; }
+.daily-time { font-size: 1.6rem; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.daily-detail { color: var(--ink-soft); font-weight: 700; font-size: .9rem; }
+.daily-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 4px; }
+.daily-meta:not(:has(> :not([hidden]))) { display: none; }
+.streak {
+  display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap;
+  min-height: 30px; padding: 3px 12px 3px 8px; border-radius: 999px;
+  background: #ffe6c7; color: #8a3d12; font-weight: 800; font-size: .92rem;
+}
+.streak[hidden] { display: none; }
+.streak small { font-weight: 600; color: #a0603a; }
+.flame { font-size: 1.05em; line-height: 1; display: inline-block; transform-origin: 50% 90%; }
+.countdown { color: var(--ink-soft); font-weight: 700; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.countdown[hidden] { display: none; }
+.countdown b { color: var(--ink); font-weight: 900; }
+.daily-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.daily-actions .btn { min-width: 132px; }
+.daily-actions .btn:disabled { opacity: .55; cursor: default; filter: grayscale(.3); }
+
+.daily.loading .daily-thumb { background: linear-gradient(90deg, var(--cream-2), #fbecd5, var(--cream-2)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+.daily.loading .daily-title { color: var(--ink-soft); }
+.daily.broken .daily-thumb { background: repeating-linear-gradient(-45deg, #eadac2 0 14px, #f2e5d1 14px 28px); }
+.daily.broken .daily-actions { display: none; }
+
+.cards-head {
+  margin: 0 0 12px; font-size: .82rem; font-weight: 900; color: var(--ink-soft);
+  text-transform: uppercase; letter-spacing: .1em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flame { animation: flicker 2.6s ease-in-out infinite; }
+  @keyframes flicker { 0%, 100% { transform: rotate(-4deg) scale(1); } 45% { transform: rotate(5deg) scale(1.08); } 70% { transform: rotate(-2deg) scale(.97); } }
+}
+
+/* Phones: the daily stacks (wide art on top), the rooms become compact rows. */
+@media (max-width: 680px) {
+  .daily { grid-template-columns: 1fr; }
+  .daily-thumb { min-height: 0; aspect-ratio: 16 / 6.6; }
+  .daily-thumb::after { display: none; }
+  .daily-body { padding: 14px 16px 16px; }
+  .daily-actions .btn { flex: 1; }
+}
+
 /* Phones: compact horizontal cards (thumbnail left, text right). */
 @media (max-width: 560px) {
   .menu-inner { padding-top: calc(18px + var(--sat)); }
@@ -199,6 +286,22 @@ button { font: inherit; color: inherit; }
   .card-sub { font-size: .84rem; }
   .card-best { margin-top: 6px; }
   .mini-star { width: 17px; height: 17px; }
+  .daily { margin-bottom: 22px; border-radius: 20px; }
+  .daily-flag { left: 10px; top: 10px; height: 30px; font-size: .84rem; }
+  .daily-time { font-size: 1.4rem; }
+}
+/* Landscape phones: side by side again, and no tall art. The hero shrinks so
+   today's puzzle is on the first screen rather than below it. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .menu-inner { padding-top: calc(14px + var(--sat)); }
+  .hero { margin-bottom: 14px; }
+  .hero-badge { display: none; }
+  .hero h1 { font-size: 1.75rem; margin-bottom: 4px; }
+  .hero-sub { font-size: .9rem; }
+  .daily { grid-template-columns: minmax(0, 40%) minmax(0, 1fr); }
+  .daily-thumb { aspect-ratio: auto; min-height: 0; }
+  .daily-body { padding: 12px 16px 14px; gap: 4px; }
+  .daily-actions { margin-top: 6px; }
 }
 
 .menu-options {
@@ -327,6 +430,16 @@ button { font: inherit; color: inherit; }
   height: var(--tap); padding: 0 6px 0 15px; border-radius: 999px;
 }
 .play-title { font-weight: 800; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.play-tag {
+  flex: none; white-space: nowrap;
+  background: linear-gradient(160deg, #ffd06a, var(--gold)); color: var(--ink);
+  border-radius: 999px; padding: 5px 9px; font-weight: 900; font-size: .78rem; line-height: 1;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5);
+}
+.play-tag[hidden] { display: none; }
+.play-tag.practice { background: #e9dccb; color: var(--ink-soft); box-shadow: none; }
+.play-tag:not([hidden]) + .play-title { font-size: .9rem; }
+.title-chip:has(.play-tag:not([hidden])) { padding-left: 7px; }
 .play-count {
   flex: none; font-variant-numeric: tabular-nums;
   background: var(--ink); color: #ffe1a0;
@@ -506,6 +619,16 @@ button { font: inherit; color: inherit; }
   .timer-pen { left: 50%; top: calc(100% + 6px); transform: translateX(-50%); animation-name: pen-drop; }
   .play-title { display: none; }
   .title-chip { padding: 0 5px; }
+  .tag-word, .tag-prac { display: none; }
+  /* No width to spare for the daily's "#N" here: it rides the chip's top edge as a
+     badge instead (into the top gap, never over the scene's tappable middle). */
+  .title-chip { position: relative; }
+  .play-tag {
+    position: absolute; left: 50%; top: -8px; transform: translateX(-50%);
+    padding: 3px 6px; font-size: .66rem;
+    box-shadow: 0 2px 5px rgba(46, 24, 8, .25), inset 0 1px 0 rgba(255, 255, 255, .5);
+  }
+  .title-chip:has(.play-tag:not([hidden])) { padding: 0 5px; }
   .timer { min-width: 74px; padding: 0 12px; }
 }
 /* Short landscape phones: everything a notch smaller, still ≥ 44px to tap. */
@@ -625,6 +748,15 @@ button { font: inherit; color: inherit; }
 @keyframes star-in { from { transform: scale(0) rotate(-40deg); opacity: 0; } }
 .record { display: inline-block; margin: 2px 0 8px; background: var(--ok); color: #fff; font-weight: 800; padding: 4px 12px; border-radius: 999px; }
 .record[hidden] { display: none; }
+.win-daily { margin: 2px 0 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; font-size: .92rem; }
+.win-daily[hidden] { display: none; }
+.win-daily .best-streak { color: var(--ink-soft); font-weight: 700; }
+.win-daily.practice { color: var(--ink-soft); flex-direction: column; gap: 4px; }
+.win-daily.practice b { color: var(--ink); }
+.prac-label { background: #e9dccb; color: var(--ink); font-weight: 900; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; padding: 3px 10px; border-radius: 999px; }
+.win-actions .btn.share-wide { flex-basis: 100%; }
+.win-actions .btn[hidden] { display: none; }
+.overlay.is-daily #btn-again { background: var(--paper); color: var(--ink); border-color: var(--line); box-shadow: none; }
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0 6px; }
 .stats div { background: var(--cream); border-radius: 12px; padding: 8px 4px; }
 .stats dt { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-soft); font-weight: 800; }
@@ -644,7 +776,38 @@ button { font: inherit; color: inherit; }
   .star { width: 40px; height: 40px; } .star:nth-child(2) { width: 48px; height: 48px; margin-top: -6px; }
   .stats { margin: 6px 0 2px; }
   .win-actions { margin-top: 10px; }
+  /* The daily card carries more: drop the star rule and an official streak note
+     (the stats row has the streak) and put the three buttons on one row. */
+  .overlay.is-daily .rule, .overlay.is-daily .win-daily:not(.practice) { display: none; }
+  .overlay.is-daily .win-daily { margin: 0 0 4px; font-size: .85rem; flex-direction: row; }
+  .overlay.is-daily .win-actions { flex-wrap: nowrap; }
+  .overlay.is-daily .win-actions .btn { min-width: 0; min-height: 48px; padding: 0 14px; }
+  .overlay.is-daily .win-actions .btn.share-wide { flex-basis: 0; flex-grow: 1.3; }
+  .share-long { display: none; }
 }
+
+/* ---- share fallback + snack ------------------------------------------ */
+.share-box { z-index: 45; }
+.share-card h2 { font-size: 1.5rem; margin: 0 0 4px; }
+.share-help { margin: 0 0 10px; color: var(--ink-soft); }
+.share-text {
+  width: 100%; resize: none; font: inherit; font-size: .95rem; line-height: 1.45;
+  color: var(--ink); background: var(--cream); border: 2px solid var(--line); border-radius: 14px;
+  padding: 10px 12px; text-align: left;
+  user-select: text; -webkit-user-select: text;
+}
+.snack {
+  position: fixed; z-index: 60; left: 50%; bottom: calc(22px + var(--sab));
+  transform: translate(-50%, 16px);
+  max-width: min(92vw, 440px); width: max-content;
+  background: rgba(36, 27, 23, .94); color: #fff8ec;
+  padding: 11px 18px; border-radius: 999px;
+  font-weight: 800; font-size: .98rem; text-align: center;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .3);
+  opacity: 0; pointer-events: none;
+  transition: opacity .2s, transform .25s;
+}
+.snack.show { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---- reduced motion: no big animations ------------------------------- */
 @media (prefers-reduced-motion: reduce) {
