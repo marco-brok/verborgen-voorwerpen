@@ -35,6 +35,7 @@ import { createAlbum, createMedalToast } from './album.js';
 import { createStory } from './storymode.js';
 import { ROUND_TYPES, DEFAULT_TYPE, createBoard } from './roundtypes.js';
 import { createDifferences } from './differences.js';
+import { createCover } from './cover.js';
 
 // ---- tuning --------------------------------------------------------------------
 // Difficulty (free play; the daily picks its own via daily.dailyRules). `tol` is the
@@ -254,7 +255,11 @@ function hudInsets() {
   return p;
 }
 
+const cover = createCover({ svg: el.svg, onSlow: () => el.play.classList.add('calm') });
 const vp = createViewport(el.svg, {
+  cover,
+  // While the view moves the effects only follow if there are any: it costs a repaint per frame.
+  onView: (v, moving) => (!moving || cover.fx.querySelector('.layer-fx > *')) && cover.fx.setAttribute('viewBox', `${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.w.toFixed(2)} ${v.h.toFixed(2)}`),
   width: 1600, height: 1000, maxZoom: 4,
   box: el.frame,
   insets: hudInsets,
@@ -653,7 +658,8 @@ function startRound(scene, dly = null, opts = {}) {
     over: false, final: 0,
   };
 
-  el.svg.innerHTML = sceneMarkup(scene, ENGINE_DEFS, objects, place) + '<g class="layer-fx" style="pointer-events:none"></g>';
+  el.svg.innerHTML = sceneMarkup(scene, ENGINE_DEFS, objects, place);
+  cover.fx.innerHTML = '<g class="layer-fx"></g>';
   secret.place(scene, !dly);
   el.svg.setAttribute('aria-label', `Zoekplaat: ${scene.title || scene.id}`);
   el.title.textContent = scene.title || scene.id;
@@ -683,12 +689,26 @@ function startRound(scene, dly = null, opts = {}) {
   vp.resize();
   vp.reset(false);
   night.start(G.night);
+  startCover();
   updateHud();
   timerIv = setInterval(updateTimer, 250);
   setMood(scene.id);
   if (G.tutorial) startCoach();
   else startToast();
 }
+// Paint the room to a bitmap for zooming and panning (js/cover.js), once the round is running.
+function startCover() {
+  const { scene, byId, place, targetSet } = G;
+  const all = [...byId.values()], pip = el.svg.querySelector('.layer-objs > .secret')?.outerHTML || '';
+  const markup = (list) => sceneMarkup(scene, ENGINE_DEFS, list, place).replace('</g><g class="layer-fg"', () => `${pip}</g><g class="layer-fg"`);
+  cover.start({
+    full: markup(all), bare: markup(all.filter((o) => !targetSet.has(o.id))),
+    boxes: [...targetSet].map((id) => ({ id, ...sceneBox(id) })),
+    pxPerUnit: Math.min(3, window.devicePixelRatio || 1) / vp.unitsPerPx(),
+    calm: () => !vp.moving && live(),
+  });
+}
+
 function startToast() {
   const dly = G.daily;
   maybeRotateTip();
@@ -702,6 +722,7 @@ function endRound() {
   clearInterval(timerIv);
   if (G?.pendingMiss) clearTimeout(G.pendingMiss);
   G = null;
+  cover.clear();
   board.clear();
   closeCoach();
   el.fx.innerHTML = '';
@@ -737,7 +758,7 @@ const objEl = (id) => el.svg.querySelector(`.obj[data-id="${CSS.escape(id)}"]`);
 // An object's axis-aligned bounding box in scene units (rotation/scale included).
 function sceneBox(id) {
   const r = objEl(id).getBoundingClientRect();
-  const a = vp.toScene(r.left, r.top), b = vp.toScene(r.right, r.bottom);
+  const a = vp.measured(r.left, r.top), b = vp.measured(r.right, r.bottom);
   return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
 }
 
@@ -795,6 +816,7 @@ function hitTest(cx, cy) {
 
 function found(id) {
   G.found.add(id);
+  cover.found(id);
   sfx.find();
   const g = objEl(id);
   const o = G.byId.get(id);
@@ -815,7 +837,7 @@ function found(id) {
   } else {
     // Pop: a glowing copy above the foreground (so a tucked-away object pops out
     // from behind the curtain), a ring burst and sparkles, then it flies to the list.
-    const fxLayer = el.svg.querySelector('.layer-fx');
+    const fxLayer = cover.fx.querySelector('.layer-fx');
     const pop = document.createElementNS(NS, 'g');
     pop.setAttribute('class', 'pop');
     pop.innerHTML = `<g filter="url(#vv-glow)"><g transform="${objTransform(p)}">${o.svg}</g></g>`;
@@ -1015,7 +1037,7 @@ function useHint() {
   sfx.hint();
   updateHud();
 
-  const fxLayer = el.svg.querySelector('.layer-fx');
+  const fxLayer = cover.fx.querySelector('.layer-fx');
   const h = document.createElementNS(NS, 'g');
   h.setAttribute('class', 'hint');
   h.innerHTML = `<path class="hint-shade" fill-rule="evenodd" d="M-10-10H1610V1010H-10Z M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z"/>`
@@ -1399,8 +1421,8 @@ async function showTutorial() {
 
 // ---- round 3: night, Pip, album + medals, story --------------------------------------------------
 // The features live in their own modules; this is only where they meet the engine.
-const night = createNight({ play: el.play, frame: el.frame, svg: el.svg, vp, reduced, live });
-const secret = createSecret({ svg: el.svg, vp, reduced });
+const night = createNight({ play: el.play, frame: el.frame, svg: el.svg, above: cover.fx, vp, reduced, live });
+const secret = createSecret({ svg: el.svg, fxSvg: cover.fx, vp, reduced });
 const progress = createProgress({
   store, sceneIds: SCENES, diffIds: Object.keys(DIFFS), getBest,
   onMedal: createMedalToast({ sfx: sfxCall }),

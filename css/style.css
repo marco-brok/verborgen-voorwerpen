@@ -400,7 +400,16 @@ button { font: inherit; color: inherit; }
 #scene.dragging { cursor: grabbing; }
 #scene .obj { transition: opacity .35s ease; }
 #scene .obj.found { opacity: 0; pointer-events: none; }
-#play.paused #scene { visibility: hidden; }
+/* A device too slow for the room's own animations (js/cover.js) gets it without. */
+#play.calm #scene * { animation: none !important; }
+
+/* js/cover.js: the bitmap shown while the view moves, and the effects above it. */
+.cover { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; opacity: 0; transform-origin: 0 0; will-change: transform, opacity; transition: opacity .16s ease; }
+.cover-back { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .16s ease; background: radial-gradient(ellipse at center, var(--play-bg-2) 0%, #1c1512 80%); }
+:is(.cover, .cover-back).on { opacity: 1; transition-duration: .08s; }
+.cover canvas { position: absolute; left: 0; top: 0; max-width: none; }
+#scene-fx { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+#play.paused :is(#scene, #scene-fx, .cover, .cover-back) { visibility: hidden; }
 /* Freeze the scene's ambient animation while paused (and spend no frames on it). */
 #play.paused #scene * { animation-play-state: paused !important; }
 

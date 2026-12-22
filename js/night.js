@@ -27,12 +27,12 @@ const QUICK_SLOP = 15;
 const PAN_SPEED = 620;    // px/s of auto-pan with the light right on the edge
 const FOLLOW_MS = 45;     // how lazily the light catches up with a finger
 
-export function createNight({ play, frame, svg, vp, reduced, live }) {
+export function createNight({ play, frame, svg, above = svg, vp, reduced, live }) {
   const root = document.createElement('div');
   root.className = 'night-cover';
   root.setAttribute('aria-hidden', 'true');
   root.innerHTML = '<i class="n-beam"></i><i class="n-top"></i><i class="n-bottom"></i><i class="n-left"></i><i class="n-right"></i>';
-  svg.after(root);
+  above.after(root);
 
   let on = false, lit = false;
   let W = 0, H = 0, R = 0;

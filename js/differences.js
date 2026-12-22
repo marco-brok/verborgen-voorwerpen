@@ -20,7 +20,7 @@ const W = 1600, H = 1000;
 const MAX = 5;               // zoom, relative to the whole picture being in view
 // Two pictures of 3040×1900 plus two small ones stay under the 16 million pixels an iPhone is
 // comfortable with. A computer (no touch screen) may go sharper.
-const PX_TOUCH = 3040, PX_MOUSE = 4000, PX_MIN = 2000;
+const PX_TOUCH = (navigator.deviceMemory || 8) <= 4 ? 2500 : 3040, PX_MOUSE = 4000, PX_MIN = 2000;
 // Chromium without a fast graphics chip copies a whole 2D canvas on every frame in which it is visible,
 // even when nothing was drawn. A canvas that only shows a finished bitmap does not have that. Other browsers
 // do not do this, and there the plain canvas is the surer way. (userAgentData: only Chromium has it.)

@@ -28,7 +28,8 @@
 //
 // Smoothness: rewriting the viewBox repaints a few thousand shapes, far too slow to do
 // per frame on a phone. So while the view MOVES the picture that is already painted is
-// slid and scaled as one GPU layer ("glide"), and once it stops the viewBox is written
+// slid and scaled as one GPU layer ("glide": the bitmap of js/cover.js when it is ready, else
+// the svg itself), and once it stops the viewBox is written
 // and the transform dropped in the same frame ("settle"), which is crisp and lands on
 // the same pixels. `st` is always the true view; toScene() and the browser's own hit
 // testing agree with it in both phases.
@@ -63,6 +64,7 @@ export function createViewport(svg, opts) {
   let drawn = null;      // the state the current viewBox shows
   let glideFx = null;    // the animation object that carries the glide transform
   let gliding = false;
+  let covered = false;   // this glide moves the cover (js/cover.js), not the svg
   let settleT = 0;
   let frozen = [];       // ambient-animated elements held still during a glide
 
@@ -85,8 +87,10 @@ export function createViewport(svg, opts) {
     const v = vbOf(st);
     svg.setAttribute('viewBox', `${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.w.toFixed(2)} ${v.h.toFixed(2)}`);
     drawn = { ...st };
+    opts.onView?.(v);
     if (gliding) {
       gliding = false;
+      if (covered) { covered = false; opts.cover.move(v, size); opts.cover.rest(); }
       if (glideFx) glideFx.cancel(); else svg.style.transform = '';
       glideFx = null;
       for (const n of frozen) n.style.animationPlayState = '';
@@ -112,14 +116,21 @@ export function createViewport(svg, opts) {
     if (!drawn) { apply(); return; }
     if (!gliding) {
       gliding = true;
+      covered = !!opts.cover?.ready;
+      if (covered) opts.cover.show();
       // Running ambient animations would cost that same re-layering on every frame.
       frozen = !opts.ambient ? [] : (svg.getAnimations?.({ subtree: true }) || [])
         .map((a) => a.effect?.target).filter((n) => n?.closest(opts.ambient));
       for (const n of frozen) n.style.animationPlayState = 'paused';
     }
-    const k = st.z / drawn.z, u = upp(st.z);
-    const tx = size.w / 2 * (1 - k) + (drawn.x - st.x) / u, ty = size.h / 2 * (1 - k) + (drawn.y - st.y) / u;
-    setTransform(`translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${k.toFixed(5)})`);
+    const v = vbOf(st);
+    opts.onView?.(v, true);
+    if (covered) opts.cover.move(v, size);
+    else {
+      const k = st.z / drawn.z, u = upp(st.z);
+      const tx = size.w / 2 * (1 - k) + (drawn.x - st.x) / u, ty = size.h / 2 * (1 - k) + (drawn.y - st.y) / u;
+      setTransform(`translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${k.toFixed(5)})`);
+    }
     clearTimeout(settleT);
     settleT = setTimeout(settleIdle, pointers.size ? SETTLE_HELD_MS : SETTLE_MS);
   }
@@ -173,6 +184,12 @@ export function createViewport(svg, opts) {
   function toScene(cx, cy) {
     const r = rect(), v = vbOf(st);
     return { x: v.x + (cx - r.left) / (r.width || 1) * v.w, y: v.y + (cy - r.top) / (r.height || 1) * v.h };
+  }
+  // The same for a place MEASURED on the live svg (getBoundingClientRect of something in it).
+  // While the cover moves the svg stays put underneath, still showing the view it was drawn for.
+  function measured(px, py) {
+    const r = rect(), v = vbOf(covered ? drawn : st);
+    return { x: v.x + (px - r.left) / (r.width || 1) * v.w, y: v.y + (py - r.top) / (r.height || 1) * v.h };
   }
   // Scene units per CSS pixel at the current zoom.
   const unitsPerPx = () => upp(st.z);
@@ -378,9 +395,10 @@ export function createViewport(svg, opts) {
   svg.style.transformOrigin = '0 0';
   measure();
   return {
-    toScene, unitsPerPx, zoom, zoomBy, zoomAt, reset, ensureVisible, fitRadius, clearArea,
+    toScene, measured, unitsPerPx, zoom, zoomBy, zoomAt, reset, ensureVisible, fitRadius, clearArea,
     resize, refresh,
     get view() { return vbOf(st); },
+    get moving() { return gliding || pointers.size > 0; },
     cancelGesture() { pointers.clear(); gesture = null; lastTap = null; svg.classList.remove('dragging'); settleSoon(); },
     MAX,
   };

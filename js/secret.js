@@ -10,7 +10,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const PLACEHOLDER = '<path d="M-36-4L-8 2C-6-14 12-24 24-14L36-10L25-4C24 16 0 24-12 10Z" fill="#1b2130" stroke="#0a0d14" stroke-width="2"/><circle cx="17" cy="-10" r="2.5" fill="#fff"/>';
 const TOL_PX = 12;
 
-export function createSecret({ svg, vp, reduced }) {
+export function createSecret({ svg, fxSvg = svg, vp, reduced }) {
   let art = PLACEHOLDER;
   let S = null;                        // { g, found, box } for the current round
   const lastSpot = new Map();          // sceneId → the spot he had last time
@@ -36,10 +36,10 @@ export function createSecret({ svg, vp, reduced }) {
   }
 
   function celebrate() {
-    const layer = svg.querySelector('.layer-fx');
+    const layer = fxSvg.querySelector('.layer-fx');
     S.g.firstElementChild.classList.add('hop');
     if (reduced() || !layer) return;
-    const b = box(), a = vp.toScene(b.l, b.t), z = vp.toScene(b.r, b.b);
+    const b = box(), a = vp.measured(b.l, b.t), z = vp.measured(b.r, b.b);
     const cx = (a.x + z.x) / 2, cy = (a.y + z.y) / 2, r0 = Math.max(24, (z.x - a.x) / 2);
     const fx = document.createElementNS(NS, 'g');
     fx.innerHTML = `<circle class="burst" cx="${cx}" cy="${cy}" r="${r0}"/><circle class="burst b2" cx="${cx}" cy="${cy}" r="${r0}"/>`;
