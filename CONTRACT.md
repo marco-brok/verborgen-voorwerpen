@@ -159,3 +159,13 @@ spots, and never change spot 0 of an existing object.
   start a new daily rotation and move the Kerstkamer away from 25 December.
 - `js/pip.js` also exports `PORTRAITS`, an object of SVG strings (viewBox 0 0 200 200, bust on a round
   background) with the keys of `STORY.people`.
+
+## Round 4: other kinds of assignments (added 2026-12-22)
+
+- Free play gets a round type ("Opdracht"), remembered: **Woorden** (as always), **Schaduw** (the tray shows
+  the object's silhouette, no word) and **Raadsel** (a riddle from `js/riddles.js`, keyed by object NAME).
+  The daily puzzle and the story always use words.
+- **Zoek de verschillen** is a game of its own (`js/differences.js`, own screen): the same room twice, with
+  a number of generated differences.
+- `node tools/check-riddles.mjs` must pass whenever an object is added or renamed.
+- New storage keys never replace old ones; bests are stored separately per round type.
