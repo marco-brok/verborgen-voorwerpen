@@ -1,5 +1,5 @@
-// The album screen (found objects per room + medals), the menu card that opens it, and
-// the "medaille verdiend" toast. What is collected lives in js/medals.js.
+// The album screen (found objects per room + medals), which is the fourth tab of the menu
+// (js/menutabs.js), and the "medaille verdiend" toast. What is collected lives in js/medals.js.
 //
 // Speed: 200 little drawings are not free on a phone. All rooms are laid out at once as empty
 // cells of a fixed shape, and a room's drawings are only made when it nears the screen.
@@ -9,9 +9,11 @@ import { MEDALS } from './medals.js';
 const NS = 'http://www.w3.org/2000/svg';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ico = (id, cls = 'ico') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+// A medal of a puzzle may name an icon that is not there, or bring its own drawing.
+const medalIco = (m) => (/^\s*<svg/.test(m.icon) ? m.icon.replace('<svg', '<svg class="ico" aria-hidden="true"') : ico(document.getElementById(`i-${m.icon}`) ? m.icon : 'star'));
 export const svgUri = (viewBox, body) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="${NS}" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${viewBox}">${body}</svg>`);
 
-export function createAlbum({ before, card, progress, sceneIds, loadScene, pipArt, sfx, onClose, onOpen }) {
+export function createAlbum({ before, progress, sceneIds, loadScene, pipArt, sfx, onClose, onOpen }) {
   const screen = document.createElement('section');
   screen.id = 'album';
   screen.className = 'screen page';
@@ -36,6 +38,7 @@ export function createAlbum({ before, card, progress, sceneIds, loadScene, pipAr
   const $ = (s) => screen.querySelector(s);
   const rooms = $('#album-rooms'), medals = $('#album-medals');
   let token = 0;
+  let shown = '';               // what the rooms were last drawn from
 
   // ---- one room -----------------------------------------------------------------------------
   // Each drawing is its own <img> document, like the menu thumbnails, so ids inside it can
@@ -96,6 +99,7 @@ export function createAlbum({ before, card, progress, sceneIds, loadScene, pipAr
     io?.disconnect();
     const loaded = (await Promise.all(sceneIds.map((id) => loadScene(id).catch(() => null)))).filter(Boolean);
     if (mine !== token) return;
+    const y = screen.scrollTop;
     rooms.innerHTML = '';
     const pairs = new Map();
     for (const s of loaded) {
@@ -111,13 +115,15 @@ export function createAlbum({ before, card, progress, sceneIds, loadScene, pipAr
       for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); draw(e.target, pairs.get(e.target)); }
     }, { root: screen, rootMargin: '300px 0px' });
     for (const sec of pairs.keys()) io.observe(sec);
+    screen.scrollTop = y;
+    $('#album-sub').textContent = sub();     // the totals count loaded rooms only
   }
 
   function renderMedals() {
     const have = progress.earned();
     medals.innerHTML = MEDALS.map((m) => {
       const on = !!have[m.id];
-      return `<li class="medal${on ? ' on' : ''}"><span class="medal-disc">${ico(on ? m.icon : 'lock')}</span>
+      return `<li class="medal${on ? ' on' : ''}"><span class="medal-disc">${on ? medalIco(m) : ico('lock')}</span>
         <div><h3>${esc(m.name)}</h3><p>${esc(m.how)}</p><span class="medal-state">${on ? 'Verdiend' : 'Nog te verdienen'}</span></div></li>`;
     }).join('');
   }
@@ -126,41 +132,34 @@ export function createAlbum({ before, card, progress, sceneIds, loadScene, pipAr
     for (const r of screen.querySelectorAll('[name="album-tab"]')) r.checked = r.value === tab;
     rooms.hidden = tab !== 'rooms';
     medals.hidden = tab !== 'medals';
-    screen.scrollTop = 0;
   }
 
   const sub = () => {
     const t = progress.totals();
+    if (!t.total) return '\u00a0';
     return `${t.found} van ${t.total} voorwerpen · ${t.medals} van ${t.medalTotal} medailles`;
   };
 
-  screen.querySelector('.album-tabs').addEventListener('change', (e) => { sfx('tick'); setTab(e.target.value); });
+  screen.querySelector('.album-tabs').addEventListener('change', (e) => { sfx('tick'); setTab(e.target.value); screen.scrollTop = 0; });
   $('.page-back').addEventListener('click', () => { sfx('click'); onClose(); });
 
-  // ---- menu card -------------------------------------------------------------------------------
-  function renderCard() {
-    const t = progress.totals();
-    card.innerHTML = `
-      <div class="album-pile" aria-hidden="true"><span></span><span></span><span>${ico('star')}</span></div>
-      <div class="mode-body">
-        <p class="mode-kicker">Verzameling</p>
-        <h2 class="mode-title" id="album-card-title">Album</h2>
-        <p class="mode-sub">${t.found} van ${t.total} voorwerpen<br>${t.medals} van ${t.medalTotal} medailles</p>
-        <div class="mode-actions"><button class="btn" type="button" id="album-open">Bekijk album</button></div>
-      </div>`;
-    card.querySelector('#album-open').addEventListener('click', () => { sfx('click'); open(); });
+  // Opening it again leaves it as you left it (rooms or medals, and how far you scrolled); the rooms
+  // are only drawn again when something was found since.
+  function open({ focus = true } = {}) {
+    fill();
+    const now = JSON.stringify(sceneIds.map((id) => [progress.found(id), progress.pipIn(id)]));
+    if (now !== shown) { shown = now; renderRooms(); }
+    onOpen(screen);
+    if (focus) $('#album-title').focus({ preventScroll: true });
   }
-
-  function open(tab = 'rooms') {
+  function fill() {
     $('#album-sub').textContent = sub();
     renderMedals();
-    renderRooms();
-    setTab(tab);
-    onOpen(screen);
-    $('#album-title').focus({ preventScroll: true });
   }
+  // Something changed (a medal, or a puzzle that brought its own): only matters while it is open.
+  function refresh() { if (screen.classList.contains('active')) fill(); }
 
-  return { screen, open, renderCard };
+  return { screen, open, refresh };
 }
 
 // ---- medal toast ---------------------------------------------------------------------------------
@@ -177,7 +176,7 @@ export function createMedalToast({ sfx }) {
     const m = queue.shift();
     busy = !!m;
     if (!m) return;
-    node.innerHTML = `<span class="medal-disc">${ico(m.icon)}</span><span><small>Medaille verdiend</small><b>${esc(m.name)}</b></span>`;
+    node.innerHTML = `<span class="medal-disc">${medalIco(m)}</span><span><small>Medaille verdiend</small><b>${esc(m.name)}</b></span>`;
     node.classList.add('show');
     sfx('star', 2);
     setTimeout(() => { node.classList.remove('show'); setTimeout(next, 350); }, 2600);

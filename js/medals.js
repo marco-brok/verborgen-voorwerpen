@@ -25,6 +25,12 @@ export const MEDALS = [
   { id: 'verschil', name: 'Dubbel gekeken', how: 'Speel een ronde Zoek de verschillen uit.', icon: 'twins' },
   { id: 'verschilscherp', name: 'Haviksoog', how: 'Speel Zoek de verschillen op Moeilijk zonder misser.', icon: 'target' },
 ];
+// The puzzles bring their own (CONTRACT.md, round 5): added when their modules load.
+export function addMedals(more) {
+  for (const m of Array.isArray(more) ? more : []) {
+    if (m?.id && m.name && m.how && !MEDALS.some((x) => x.id === m.id)) MEDALS.push({ id: m.id, name: m.name, how: m.how, icon: m.icon });
+  }
+}
 
 const list = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
 const dict = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -85,10 +91,10 @@ export function createProgress({ store, sceneIds, diffIds, getBest, onMedal }) {
     return out;
   }
 
-  // Awards whatever is due. `extra`: ids proven by what just happened.
+  // Awards whatever is due. `extra`: ids (or one id) proven by what just happened.
   function award(extra = [], quiet = false) {
     const have = earned();
-    const due = new Set([...proven(), ...extra]);
+    const due = new Set([...proven(), ...[].concat(extra)]);
     const fresh = MEDALS.filter((m) => due.has(m.id) && !have[m.id]);
     if (!fresh.length) return [];
     store.set('medals', { ...have, ...Object.fromEntries(fresh.map((m) => [m.id, today()])) });

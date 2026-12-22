@@ -36,6 +36,7 @@ import { createStory } from './storymode.js';
 import { ROUND_TYPES, DEFAULT_TYPE, createBoard } from './roundtypes.js';
 import { createDifferences } from './differences.js';
 import { createCover } from './cover.js';
+import { createTabs, createPuzzles, whenNear } from './menutabs.js';
 
 // ---- tuning --------------------------------------------------------------------
 // Difficulty (free play; the daily picks its own via daily.dailyRules). `tol` is the
@@ -292,16 +293,17 @@ new ResizeObserver(() => vp.refresh(true)).observe(el.hudTop);
 // reduced motion.
 let screenAnims = [];
 let leaveT = 0;
-// In DOM order, i.e. bottom to top: the menu, its sub-pages (story, album), the play screen.
-const SCREENS = () => [el.menu, ...document.querySelectorAll('.screen.page'), el.play];
-function show(screen) {
-  const prev = SCREENS().find((s) => s.classList.contains('active'));
+// In DOM order, i.e. bottom to top: the menu, its sub-pages (album, story, puzzles), the play screen.
+const SCREENS = () => document.querySelectorAll('#app > .screen');
+// `instant`: from one tab of the menu to another (js/menutabs.js).
+function show(screen, instant = false) {
+  const prev = [...SCREENS()].find((s) => s.classList.contains('active'));
   for (const s of SCREENS()) s.classList.toggle('active', s === screen);
   for (const a of screenAnims) a.cancel();
   screenAnims = [];
   clearTimeout(leaveT);
   for (const s of SCREENS()) s.classList.remove('leaving');
-  if (!prev || prev === screen || reduced()) return;
+  if (!prev || prev === screen || instant || reduced()) return;
   if (prev === el.play || screen === el.play) sfxCall('whoosh', screen === el.play ? 'in' : 'out');
   prev.classList.add('leaving');
   const ease = 'cubic-bezier(.2,.8,.2,1)';
@@ -337,6 +339,7 @@ function show(screen) {
 // ---- menu --------------------------------------------------------------------------------
 const cardById = new Map();
 
+// Runs when the Spelen tab is first opened.
 function buildMenu() {
   el.cards.innerHTML = '';
   SCENES.forEach((id, i) => {
@@ -393,7 +396,7 @@ function fillCard(card, s) {
   $('.card-title', card).textContent = s.title || s.id;
   $('.card-sub', card).textContent = s.subtitle || '';
   card.setAttribute('aria-label', `${s.title || s.id} spelen`);
-  $('.thumb', card).prepend(thumbImg(s));
+  whenNear(card, () => $('.thumb', card).prepend(thumbImg(s)));
   card.onclick = () => { sfx.click(); startScene(s.id); };
   updateCardBest(card, s.id);
 }
@@ -432,11 +435,13 @@ function updateCardBest(card, id) {
 
 function goMenu() {
   endRound();
+  puzzles.leave();
   closeWin(true);
   closeShareBox();
   for (const [id, card] of cardById) if (!card.classList.contains('soon') && !card.classList.contains('loading')) updateCardBest(card, id);
   renderDaily();
   renderModeCards();
+  puzzles.refresh();
   show(el.menu);
   setMood('menu');
   // Drop ?scene= (a reload should land on the menu) but keep the ?day= test override.
@@ -478,6 +483,7 @@ async function renderDaily() {
   if (token !== dailyRender) return;
   const res = D.result(key);
   const st = D.streak(key);
+  tabs.dot(!res);
 
   el.dailyNum.textContent = `Dagpuzzel #${p.n}`;
   el.dailyDate.textContent = daily.dutchDate(key);
@@ -493,12 +499,12 @@ async function renderDaily() {
       + `<span class="daily-detail">${res.misses} ${res.misses === 1 ? 'misser' : 'missers'} · ${res.hints} ${res.hints === 1 ? 'hint' : 'hints'}</span>`;
   } else {
     const n = p.rules.targets;
-    el.dailySub.textContent = `Elke dag nieuw — en voor iedereen dezelfde ${COUNT_WORD[n] || n} voorwerpen op dezelfde plekken. Altijd met klok.`;
+    el.dailySub.textContent = `Elke dag nieuw, en voor iedereen dezelfde ${COUNT_WORD[n] || n} voorwerpen op dezelfde plekken. Altijd met klok.`;
     el.dailyResult.hidden = true;
   }
   el.dailyStreak.hidden = st.streak < 1;
   el.dailyStreak.innerHTML = `<span class="flame" aria-hidden="true">🔥</span>${st.streak} ${st.streak === 1 ? 'dag' : 'dagen'} op rij`
-    + (!res && st.streak > 0 ? '<small>— speel vandaag om hem te houden</small>' : '');
+    + (!res && st.streak > 0 ? '<small>speel vandaag om hem te houden</small>' : '');
   el.dailyPlay.hidden = !!res;
   el.dailyShare.hidden = !res;
   el.dailyPractice.hidden = !res;
@@ -525,13 +531,12 @@ function fillDaily(s) {
   el.daily.style.setProperty('--accent-card', s.thumbColor || '#e07a3f');
   el.dailyTitle.textContent = s.title || s.id;
   el.dailyPlay.disabled = false;
-  const old = $('img', el.dailyThumb);
-  if (old?.dataset.scene !== s.id) {
+  if ($('img', el.dailyThumb)?.dataset.scene !== s.id) whenNear(el.dailyThumb, () => {
     const img = thumbImg(s);
     img.dataset.scene = s.id;
-    old?.remove();
+    $('img', el.dailyThumb)?.remove();
     el.dailyThumb.prepend(img);
-  }
+  });
 }
 
 // "Nieuwe puzzel over 3:12:45" — to the real midnight in Amsterdam. When it runs
@@ -1267,8 +1272,9 @@ function closeWin(animated = false) {
 
 // ---- menu notices & sound toggles ------------------------------------------------------
 function flashMenuNotice(text) {
-  let n = $('.menu-notice');
-  if (!n) { n = document.createElement('p'); n.className = 'menu-notice'; el.cards.before(n); }
+  let n = $('.menu-notice', el.menu);
+  if (!n) { n = document.createElement('p'); n.className = 'menu-notice'; n.setAttribute('role', 'alert'); }
+  document.querySelector('.panel:not([hidden]) > :is(.daily, .stories, .cards-head)')?.before(n);
   n.textContent = text;
   setTimeout(() => n.remove(), 4000);
 }
@@ -1428,8 +1434,8 @@ const progress = createProgress({
   onMedal: createMedalToast({ sfx: sfxCall }),
 });
 const album = createAlbum({
-  before: el.play, card: $('#album-card'), progress, sceneIds: SCENES, loadScene,
-  pipArt: () => secret.art, sfx: sfxCall, onClose: goMenu, onOpen: show,
+  before: el.play, progress, sceneIds: SCENES, loadScene,
+  pipArt: () => secret.art, sfx: sfxCall, onClose: goMenu, onOpen: (screen) => show(screen, true),
 });
 const story = createStory({
   before: el.play, card: $('#story-card'), store, loadScene, thumbImg, starIcons, fmt, sfx: sfxCall,
@@ -1439,14 +1445,24 @@ const story = createStory({
   onOpen: (screen) => { endRound(); show(screen); setMood('menu'); },
   onAllDone: () => progress.storyDone(),
 });
-createDifferences({
-  before: el.play, card: $('#vs-card'), store, sceneIds: SCENES, loadScene, thumbImg, starIcons, fmt, confetti,
-  sfx: sfxCall, buzz, diffs: DIFFS, diffId, award: progress.award, goMenu,
+// What a game of its own gets from the engine (CONTRACT.md, round 5).
+const kit = {
+  before: el.play, store, sceneIds: SCENES, loadScene, thumbImg, starIcons, fmt, confetti,
+  sfx: sfxCall, buzz, award: progress.award, goMenu, reduced,
   onOpen: (screen) => { endRound(); show(screen); },
   music: { mood: setMood, pause: musicPause, resume: musicResume },
   isMuted: sfx.isMuted, toggleMute, canFullscreen: fsSupported, toggleFullscreen,
+};
+createDifferences({ ...kit, card: $('#vs-card'), diffs: DIFFS, diffId });
+const puzzles = createPuzzles({
+  host: $('#games'), o: kit, onMedals: album.refresh,
+  onFail: () => { show(el.menu); flashMenuNotice('Deze puzzel doet het even niet. Probeer het later nog eens.'); },
 });
-function renderModeCards() { story.renderCard(); album.renderCard(); }
+const tabs = createTabs({
+  menu: el.menu, album, show, sfx: sfxCall, reduced,
+  first: { spelen: () => { buildMenu(); puzzles.load(); }, album: puzzles.load },
+});
+function renderModeCards() { story.renderCard(); album.refresh(); }
 
 // Leaving a round: a chapter goes back to the chapters, anything else to the menu.
 const leaveRound = () => (G?.story ? story.open() : goMenu());
@@ -1587,7 +1603,6 @@ document.addEventListener('gesturestart', (e) => { if (e.target.closest?.('#play
 
 syncMute();
 syncFullscreen();
-buildMenu();
 syncDiff();
 renderDaily();
 syncMusicButton();
@@ -1595,4 +1610,5 @@ setMood('menu');
 
 // ?scene=<id> jumps straight into a scene (also how the _test scene is loaded).
 const wanted = new URLSearchParams(location.search).get('scene');
-if (wanted) startScene(wanted);
+tabs.start(!!wanted);
+if (wanted) startScene(wanted).then(tabs.wake);   // it did not load: then this is the menu after all
