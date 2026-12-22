@@ -22,6 +22,8 @@ export const MEDALS = [
   { id: 'pipalle', name: 'Pips beste vriend', how: 'Vind Pip in elke kamer.', icon: 'heart' },
   { id: 'week', name: 'Trouwe speurder', how: 'Los 7 dagen op rij de dagpuzzel op.', icon: 'cal' },
   { id: 'verhaal', name: 'Het geheim ontrafeld', how: 'Speel het verhaal uit.', icon: 'key' },
+  { id: 'verschil', name: 'Dubbel gekeken', how: 'Speel een ronde Zoek de verschillen uit.', icon: 'twins' },
+  { id: 'verschilscherp', name: 'Haviksoog', how: 'Speel Zoek de verschillen op Moeilijk zonder misser.', icon: 'target' },
 ];
 
 const list = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
