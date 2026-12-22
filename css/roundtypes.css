@@ -1,0 +1,114 @@
+/* Round types (js/roundtypes.js): the menu switch and the trays of Schaduw and Raadsel. */
+
+/* ---- menu --------------------------------------------------------------- */
+.cards-bar .seg-wrap { flex: 1 1 0; }
+.diff-note { flex: 1 1 100%; text-align: right; }
+
+/* ---- Schaduw: a row of shapes ------------------------------------------- */
+/* Every item keeps its place and its size when it is found: the picture makes room for the name. */
+.tray { --pic: 64px; }
+.pic { position: relative; display: block; }
+.pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.tray[data-type="schaduw"] .find-list { flex-wrap: nowrap; justify-content: safe center; overflow-x: auto; padding: 5px 4px 0; margin: -5px -4px 0; }
+.tray[data-type="schaduw"] li {
+  position: relative; flex: 0 1 auto; width: calc(var(--pic) + 14px); min-width: calc(var(--pic) + 6px); height: calc(var(--pic) + 8px);
+  flex-direction: column; gap: 0; padding: 4px 3px;
+}
+.shape .pic { flex: 1 1 0; min-height: 0; width: 100%; }
+.shape .full { opacity: 0; transition: opacity .3s; }
+.shape.found .full { opacity: 1; }
+.shape.found .dark { visibility: hidden; }
+.shape .name { display: none; }
+.shape.found .name { display: block; max-width: 100%; text-align: center; white-space: normal; font-size: .76rem; line-height: 1.08; padding-bottom: 1px; }
+.shape.found .name.long { font-size: .68rem; letter-spacing: -.02em; }
+.shape .name::after { display: none; }
+.find-list li.shape.found { color: var(--ink); background: rgba(217, 238, 220, .92); }
+.find-list .shape .tick { position: absolute; z-index: 1; top: -5px; right: -4px; width: 17px; height: 17px; border: 0; transform: scale(0); transition: transform .3s cubic-bezier(.3, 1.8, .5, 1); }
+.find-list .shape.found .tick { transform: scale(1); }
+.find-list .shape.hinted { background: #fff3c2; box-shadow: 0 0 0 3px var(--gold), 0 0 14px rgba(246, 185, 43, .8); }
+
+/* ---- Raadsel: one riddle at a time --------------------------------------- */
+/* All riddles lie on the same grid cell, so the tray is as tall as the longest and never jumps. */
+.riddle-nav, .riddle-dots { display: none; }
+.tray[data-type="raadsel"] {
+  flex: 0 1 720px; display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; column-gap: 4px;
+  touch-action: none; overflow: visible;
+}
+.tray[data-type="raadsel"] .riddle-nav { display: grid; width: 48px; height: 48px; grid-row: 1 / 3; }
+/* On top: a riddle sliding in must not catch a quick second tap on an arrow. */
+.riddle-nav { position: relative; z-index: 1; }
+.riddle-nav.prev { grid-column: 1; }
+.riddle-nav.next { grid-column: 3; }
+.riddle-nav.next svg { transform: scaleX(-1); }
+.tray[data-type="raadsel"] .find-list { grid-column: 2; grid-row: 1; display: grid; overflow: visible; margin: 0; padding: 0; }
+.tray[data-type="raadsel"] li.riddle {
+  grid-area: 1 / 1; display: grid; padding: 0 4px; border-radius: 0; background: none; box-shadow: none; color: var(--ink);
+  white-space: normal; visibility: hidden; transition: none; animation: none; font-size: 1.32rem; line-height: 1.28;
+}
+.tray[data-type="raadsel"] li.riddle.now { visibility: inherit; animation: riddle-in .26s ease-out; }
+@keyframes riddle-in { from { opacity: 0; transform: translateX(var(--from, 26px)); } }
+.riddle > * { grid-area: 1 / 1; align-self: center; margin: 0; }
+.riddle .ask { text-align: center; text-wrap: balance; }
+.riddle .hit { display: flex; align-items: center; justify-content: center; gap: 12px; visibility: hidden; }
+.riddle.solved .hit { visibility: inherit; }
+.riddle.solved .ask { visibility: hidden; }
+.riddle .hit p { margin: 0; min-width: 0; }
+.riddle b { display: block; font-size: 1.12em; font-weight: 900; color: #2c7a44; line-height: 1.15; }
+.riddle small { display: block; font-size: .7em; font-weight: 700; color: var(--ink); line-height: 1.25; text-wrap: pretty; }
+.riddle .pic { flex: none; width: 56px; height: 56px; }
+.riddle .pic img { opacity: 0; }
+.riddle.found .pic img { opacity: 1; animation: chip-bounce .45s ease; }
+
+.tray[data-type="raadsel"] .riddle-dots { grid-column: 2; grid-row: 2; display: flex; justify-content: center; gap: 5px; padding: 4px 0 1px; }
+.riddle-dots i { width: 8px; height: 8px; border-radius: 4px; background: rgba(59, 42, 32, .24); transition: width .2s, background .2s; }
+.riddle-dots i.done { background: var(--ok); }
+.riddle-dots i.now { width: 20px; background: var(--ink); }
+.riddle-dots i.done.now { background: var(--ok); }
+.hud-bottom.collapsed .riddle-nav, .hud-bottom.collapsed .riddle-dots, .hud-bottom.collapsed .riddle { visibility: hidden !important; }
+
+/* ---- phones ---------------------------------------------------------------- */
+@media (max-width: 560px) {
+  .cards-bar .seg-wrap { flex: none; }
+}
+@media (orientation: portrait) and (max-width: 700px) {
+  .tray { --pic: 46px; }
+  /* Two rows of equal cells. */
+  .tray[data-type="schaduw"] .find-list { display: grid; grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr)); }
+  .tray[data-type="schaduw"] li { width: auto; min-width: 0; }
+  .shape.found .name { font-size: .66rem; }
+  .shape.found .name.long { font-size: .59rem; letter-spacing: -.03em; }
+  .tray[data-type="raadsel"] { grid-template-columns: 44px minmax(0, 1fr) 44px; column-gap: 0; }
+  .tray[data-type="raadsel"] .riddle-nav { width: 44px; height: 44px; }
+  .tray[data-type="raadsel"] li.riddle { font-size: 1.12rem; }
+  .riddle .hit { gap: 8px; }
+  .riddle .pic { width: 48px; height: 48px; }
+}
+@media (max-height: 500px) {
+  .tray { --pic: 46px; }
+  .tray[data-type="schaduw"] li { width: calc(var(--pic) + 10px); min-width: var(--pic); padding: 3px 2px; border-radius: 10px; }
+  .shape.found .name { font-size: .66rem; }
+  .shape.found .name.long { font-size: .59rem; letter-spacing: -.03em; }
+  .tray[data-type="raadsel"] { flex-basis: 560px; }
+  .tray[data-type="raadsel"] li.riddle { font-size: 1.06rem; line-height: 1.25; }
+  .riddle .pic { width: 42px; height: 42px; }
+  .tray[data-type="raadsel"] .riddle-dots { padding: 2px 0 0; }
+  .riddle-dots i { width: 7px; height: 7px; }
+}
+/* Twelve shapes in one row on the smallest phones. */
+@media (max-height: 500px) and (max-width: 700px) and (orientation: landscape) {
+  .tray { --pic: 44px; }
+  .tray[data-type="schaduw"] .find-list { gap: 3px; }
+}
+
+/* ---- win screen -------------------------------------------------------------- */
+/* The type makes the heading longer and adds a line to the star rule. */
+.win-scene, .rule span { text-wrap: balance; }
+@media (max-height: 460px) {
+  #win:not(.is-daily) { padding-top: calc(8px + var(--sat)); padding-bottom: calc(8px + var(--sab)); }
+  #win:not(.is-daily) .win-card { width: min(480px, 100%); padding: 9px 18px 10px; }
+  #win:not(.is-daily) .record { position: absolute; right: 16px; top: 66px; margin: 0; font-size: .85rem; }   /* beside the stars */
+  #win:not(.is-daily) .win-penalty { margin: 2px 0 0; }
+  #win:not(.is-daily) .rule { margin-top: 2px; line-height: 1.3; }
+  #win:not(.is-daily) .win-actions { margin-top: 7px; }
+  #win:not(.is-daily) .win-actions .btn { min-height: 46px; }
+}

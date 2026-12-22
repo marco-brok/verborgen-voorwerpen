@@ -13,6 +13,8 @@ export const MEDALS = [
   { id: 'meester', name: 'Meesterspeurder', how: 'Haal 3 sterren op Moeilijk.', icon: 'star' },
   { id: 'combo', name: 'Op dreef', how: 'Maak een combo van 5.', icon: 'bolt' },
   { id: 'nacht', name: 'Nachtuil', how: 'Speel een ronde in het donker uit.', icon: 'moon' },
+  { id: 'schaduw', name: 'Schaduwjager', how: 'Speel een ronde Schaduw uit zonder misser.', icon: 'shade' },
+  { id: 'raadsel', name: 'Raadselmeester', how: 'Speel een ronde Raadsel uit zonder hint.', icon: 'riddle' },
   { id: 'rondreis', name: 'Kind aan huis', how: 'Speel in elke kamer een ronde uit.', icon: 'house' },
   { id: 'honderd', name: 'Verzamelaar', how: 'Vind 100 verschillende voorwerpen.', icon: 'grid' },
   { id: 'kamer', name: 'Kamer compleet', how: 'Vind alle voorwerpen van één kamer.', icon: 'check' },
@@ -112,11 +114,13 @@ export function createProgress({ store, sceneIds, diffIds, getBest, onMedal }) {
       if (!scene.id.startsWith('_') && addTo('pip', scene.id)) award();
     },
     // A round was finished (any mode). Bests and daily results are stored before this.
-    round({ scene, misses, stars, diff, night }) {
+    round({ scene, misses, stars, diff, night, type, hints }) {
       if (!scene.id.startsWith('_')) addTo('rounds', scene.id);
       const extra = ['eerste'];
       if (misses === 0) extra.push('foutloos');
       if (night) extra.push('nacht');
+      if (type === 'schaduw' && misses === 0) extra.push('schaduw');
+      if (type === 'raadsel' && hints === 0) extra.push('raadsel');
       if (diff === 'moeilijk' && stars === 3) extra.push('meester');
       award(extra);
     },

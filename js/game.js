@@ -18,6 +18,9 @@
 // section below: js/storymode.js (chapters), js/night.js (the flashlight), js/secret.js (Pip),
 // js/medals.js + js/album.js (what you collected).
 //
+// Round 4: free play has a round TYPE (words, shadows, riddles). js/roundtypes.js has the
+// rules and the trays of the new two; G.type is always 'woorden' in the daily and the story.
+//
 // Every path here is relative: the site is served from a GitHub Pages subpath.
 
 import { SCENES } from './scenes/index.js';
@@ -30,6 +33,7 @@ import { createSecret } from './secret.js';
 import { createProgress } from './medals.js';
 import { createAlbum, createMedalToast } from './album.js';
 import { createStory } from './storymode.js';
+import { ROUND_TYPES, DEFAULT_TYPE, createBoard } from './roundtypes.js';
 
 // ---- tuning --------------------------------------------------------------------
 // Difficulty (free play; the daily picks its own via daily.dailyRules). `tol` is the
@@ -78,17 +82,19 @@ function shuffle(a) {
   for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; }
   return r;
 }
-const starLimit = (perTarget, n, night) => Math.round(perTarget * n * (night ? NIGHT_STARS : 1));   // s
-function starsFor(ms, hints, misses, n, night = false) {
+const starLimit = (perTarget, n, night, type) => Math.round(perTarget * n * (night ? NIGHT_STARS : 1) * ROUND_TYPES[type].stars);   // s
+function starsFor(ms, hints, misses, n, night = false, type = DEFAULT_TYPE) {
   const s = Math.floor(Math.max(0, ms) / 1000);
-  if (s <= starLimit(STAR3_S, n, night) && hints === 0 && misses <= STAR3_MISSES) return 3;
-  if (s <= starLimit(STAR2_S, n, night) && hints <= STAR2_HINTS) return 2;
+  if (s <= starLimit(STAR3_S, n, night, type) && hints === 0 && misses <= STAR3_MISSES) return 3;
+  if (s <= starLimit(STAR2_S, n, night, type) && hints <= STAR2_HINTS) return 2;
   return 1;
 }
-function ruleHtml(n, night = false) {
-  return `<span>★★★ binnen ${fmt(starLimit(STAR3_S, n, night) * 1000)} zonder hints en met hooguit ${STAR3_MISSES} missers</span>`
-    + `<span>★★ binnen ${fmt(starLimit(STAR2_S, n, night) * 1000)} met hooguit ${STAR2_HINTS} hint · ★ altijd</span>`
-    + (night ? '<span>In het donker krijg je 1,6 keer zoveel tijd.</span>' : '');
+function ruleHtml(n, night = false, type = DEFAULT_TYPE) {
+  const { label, more } = ROUND_TYPES[type];
+  return `<span>★★★ binnen ${fmt(starLimit(STAR3_S, n, night, type) * 1000)} zonder hints en met hooguit ${STAR3_MISSES} missers</span>`
+    + `<span>★★ binnen ${fmt(starLimit(STAR2_S, n, night, type) * 1000)} met hooguit ${STAR2_HINTS} hint · ★ altijd</span>`
+    + (more ? `<span>${label}: ${more} keer zoveel tijd${night ? ', in het donker nog eens 1,6 keer' : ''}.</span>`
+      : night ? '<span>In het donker krijg je 1,6 keer zoveel tijd.</span>' : '');
 }
 
 // Optional sound effects (the sound module grows over time): call only if exported.
@@ -199,11 +205,13 @@ const el = {
   dailyResult: $('#daily-result'), dailyStreak: $('#daily-streak'), dailyCountdown: $('#daily-countdown'),
   dailyPlay: $('#daily-play'), dailyShare: $('#daily-share'), dailyPractice: $('#daily-practice'),
   shareBox: $('#share-box'), shareText: $('#share-text'),
+  type: $('#round-type'),
   diff: $('#diff'), diffNote: $('#diff-note'), nightOpt: $('#opt-night'), menuMusic: $('#menu-music'),
   coach: $('#coach'), coachHole: $('#coach-hole'), coachBubble: $('#coach-bubble'),
   coachText: $('#coach-text'), coachStep: $('#coach-step'), coachNext: $('#coach-next'), coachSkip: $('#coach-skip'),
 };
 const D = daily.createDaily(store);
+const board = createBoard({ tray: el.tray, list: el.list, paused: () => G?.pausedAt != null, tick: () => sfxCall('tick') });
 
 // ---- overlay bands ---------------------------------------------------------------------
 // The scene runs under every control, so the viewport needs to know how much of
@@ -347,26 +355,29 @@ function buildMenu() {
 // ---- difficulty ------------------------------------------------------------------------------
 const nightOn = () => store.get('night', false) === true;   // free play's "Nacht" switch
 const diffId = () => (DIFFS[store.get('difficulty', DEFAULT_DIFF)] ? store.get('difficulty', DEFAULT_DIFF) : DEFAULT_DIFF);
+const typeId = () => { const t = store.get('roundType', DEFAULT_TYPE); return Object.hasOwn(ROUND_TYPES, t) ? t : DEFAULT_TYPE; };
 function syncDiff() {
-  const d = diffId(), D0 = DIFFS[d];
+  const d = diffId(), D0 = DIFFS[d], ty = typeId(), T0 = ROUND_TYPES[ty];
+  for (const r of el.type.querySelectorAll('input')) r.checked = r.value === ty;
   for (const r of el.diff.querySelectorAll('input')) r.checked = r.value === d;
-  el.diffNote.textContent = `${D0.targets} voorwerpen · ${D0.hints} hints · misser +${D0.missPen / 1000} s${nightOn() ? ' · meer tijd voor sterren' : ''}`;
+  el.diffNote.textContent = `${D0.targets} ${T0.noun} · ${D0.hints} hints · misser +${D0.missPen / 1000}\u00a0s${nightOn() || T0.stars > 1 ? ' · meer tijd voor sterren' : ''}`;
   for (const [id, card] of cardById) if (!card.classList.contains('soon') && !card.classList.contains('loading')) updateCardBest(card, id);
 }
 
 // Bests are kept per scene PER difficulty: vv:best:<scene>:<difficulty>. Round 1 kept
 // one per scene (vv:best:<scene>, 8 targets) — that is Makkelijk now, so it is read as
 // Makkelijk's (merged with any newer one) and never deleted.
-// A night round has its own best: the same key with :nacht behind it.
-const bestKey = (id, d, night = false) => `best:${id}:${d}${night ? ':nacht' : ''}`;
+// A night round has its own best: the same key with :nacht behind it. So does each round type
+// but Woorden, whose keys are the old ones: vv:best:<scene>:<difficulty>:schaduw[:nacht].
+const bestKey = (id, d, night = false, type = DEFAULT_TYPE) => `best:${id}:${d}${type === DEFAULT_TYPE ? '' : `:${type}`}${night ? ':nacht' : ''}`;
 const okBest = (b) => (b && Number.isFinite(b.time) ? { time: b.time, stars: clamp(+b.stars || 1, 1, 3) } : null);
 function mergeBest(a, b) {
   if (!a || !b) return a || b;
   return { time: Math.min(a.time, b.time), stars: Math.max(a.stars, b.stars) };
 }
-function getBest(id, d, night = false) {
-  const b = okBest(store.get(bestKey(id, d, night), null));
-  return d === 'makkelijk' && !night ? mergeBest(b, okBest(store.get('best:' + id, null))) : b;
+function getBest(id, d, night = false, type = DEFAULT_TYPE) {
+  const b = okBest(store.get(bestKey(id, d, night, type), null));
+  return d === 'makkelijk' && !night && type === DEFAULT_TYPE ? mergeBest(b, okBest(store.get('best:' + id, null))) : b;
 }
 
 function fillCard(card, s) {
@@ -407,7 +418,7 @@ function starIcons(n) {
 }
 
 function updateCardBest(card, id) {
-  const best = getBest(id, diffId(), nightOn());
+  const best = getBest(id, diffId(), nightOn(), typeId());
   $('.card-best', card).innerHTML = best
     ? `<span class="stars-mini" aria-label="${best.stars} van 3 sterren">${starIcons(best.stars)}</span><span class="best-time">Beste: ${fmt(best.time)}</span>`
     : '<span class="pill">Nog niet gespeeld</span>';
@@ -611,6 +622,7 @@ function startRound(scene, dly = null, opts = {}) {
   const chap = opts.story || null;   // { index, chapter }
   const diffKey = dly ? dly.diff : chap ? DEFAULT_DIFF : diffId();
   const diff = chap ? { ...DIFFS[DEFAULT_DIFF], hints: chap.chapter.hints } : DIFFS[diffKey] || DIFFS[DEFAULT_DIFF];
+  const type = dly || chap ? DEFAULT_TYPE : typeId();
   const objects = dly ? dly.objects : scene.objects;
   const spots = dly ? new Map(Object.entries(dly.spots)) : randomSpots(scene);
   const place = new Map(objects.map((o) => [o.id, placement(o, spots.get(o.id) || 0)]));
@@ -621,7 +633,7 @@ function startRound(scene, dly = null, opts = {}) {
   G = {
     token: ++roundToken,
     scene, byId, place,
-    diffKey, diff,
+    diffKey, diff, type,
     targets: ids,
     targetSet: new Set(ids),
     found: new Set(),
@@ -659,7 +671,7 @@ function startRound(scene, dly = null, opts = {}) {
   vp.cancelGesture();
 
   const names = ids.map((id) => byId.get(id)).sort((a, b) => a.name.localeCompare(b.name, 'nl'));
-  el.list.innerHTML = names.map((o) => `
+  if (!board.start(type, scene, ids.map((id) => byId.get(id)))) el.list.innerHTML = names.map((o) => `
     <li data-id="${esc(o.id)}"><span class="tick" aria-hidden="true"><svg><use href="#i-check"/></svg></span><span class="name">${esc(o.name)}</span></li>`).join('');
 
   el.list.dataset.count = String(ids.length);
@@ -681,7 +693,7 @@ function startToast() {
   maybeRotateTip();
   const n = G.targets.length;
   showToast(dly?.practice ? 'Oefenronde — je uitslag van vandaag blijft staan'
-    : dly || G.story ? `Zoek ${n} voorwerpen!` : `${G.diff.label}: zoek ${n} voorwerpen!`, dly?.practice ? 2400 : 1800);
+    : dly || G.story ? `Zoek ${n} voorwerpen!` : `${G.diff.label}: ${ROUND_TYPES[G.type].goal(n)}`, dly?.practice ? 2400 : 1800);
   if (G.night) nightTip();
 }
 
@@ -689,6 +701,7 @@ function endRound() {
   clearInterval(timerIv);
   if (G?.pendingMiss) clearTimeout(G.pendingMiss);
   G = null;
+  board.clear();
   closeCoach();
   el.fx.innerHTML = '';
   document.title = 'Verborgen Voorwerpen';
@@ -792,6 +805,7 @@ function found(id) {
   const li = el.list.querySelector(`li[data-id="${CSS.escape(id)}"]`);
   const token = G.token;
   setTray(true);
+  board.found(id);
   revealInTray(li);
 
   if (reduced()) {
@@ -846,12 +860,12 @@ function found(id) {
   }
 }
 
-// Combo: a find within COMBO_MS of the previous one (clock time, pauses excluded)
+// Combo: a find within COMBO_MS (Raadsel: longer, there is reading to do) of the previous one (clock time, pauses excluded)
 // extends the chain; from the 2nd link on it shows a burst and takes
 // (chain − 1) × COMBO_BONUS off the clock, capped per find and per round. A miss breaks the chain.
 function combo(box) {
   const t = elapsed();
-  G.chain = G.lastFindAt != null && t - G.lastFindAt <= COMBO_MS ? G.chain + 1 : 1;
+  G.chain = G.lastFindAt != null && t - G.lastFindAt <= (ROUND_TYPES[G.type].comboMs || COMBO_MS) ? G.chain + 1 : 1;
   G.lastFindAt = t;
   G.bestCombo = Math.max(G.bestCombo, G.chain);
   if (G.chain < 2) return;
@@ -889,7 +903,7 @@ function flyToList(o, p, box, crect, li) {
   f.innerHTML = `<svg viewBox="${box.cx - side / 2} ${box.cy - side / 2} ${side} ${side}" width="100%" height="100%"><g transform="${objTransform(p)}">${o.svg}</g></svg>`;
   document.body.append(f);
   revealInTray(li);
-  const lr = li.getBoundingClientRect();
+  const lr = (li.querySelector('.fly-to') || li).getBoundingClientRect();
   const tx = lr.left + lr.width / 2 - cx, ty = lr.top + lr.height / 2 - cy;
   f.animate([
     { transform: 'translate(0,0) scale(1.15)', opacity: 1 },
@@ -976,7 +990,8 @@ function useHint() {
   if (!live() || G.hintsLeft <= 0 || G.hintActive) return;
   const open = G.targets.filter((id) => !G.found.has(id));
   if (!open.length) return;
-  const id = open[Math.floor(Math.random() * open.length)];
+  // Shadows and riddles: the one the player is on. Words: any.
+  const id = board.hintTarget(HINT_MS) ?? open[Math.floor(Math.random() * open.length)];
   // The tray opens first: the hint is framed in the space the open tray leaves.
   setTray(true);
   const b = sceneBox(id);
@@ -1122,7 +1137,7 @@ function showWin() {
   const t = G.final;
   const n = G.targets.length;
   if (G.story) { finishChapter(); return; }
-  $('#win-scene').textContent = `${s.title || s.id} · ${G.diff.label}${G.night ? ' · Nacht' : ''}`;
+  $('#win-scene').textContent = `${s.title || s.id} · ${G.diff.label} · ${ROUND_TYPES[G.type].label}${G.night ? ' · Nacht' : ''}`;
   $('#win-misses').textContent = String(G.misses);
   $('#win-hints').textContent = `${G.hintsUsed} / ${G.diff.hints}`;
   const winCombo = $('#win-combo');
@@ -1180,18 +1195,18 @@ function showWin() {
     rec.hidden = true;
   } else {
     $('#win-best').removeAttribute('aria-label');
-    stars = starsFor(t, G.hintsUsed, G.misses, n, G.night);
-    const prev = getBest(s.id, G.diffKey, G.night);
+    stars = starsFor(t, G.hintsUsed, G.misses, n, G.night, G.type);
+    const prev = getBest(s.id, G.diffKey, G.night, G.type);
     const isRecord = !prev || t < prev.time;
     const best = mergeBest(prev, { time: Math.round(t), stars });
-    store.set(bestKey(s.id, G.diffKey, G.night), best);
+    store.set(bestKey(s.id, G.diffKey, G.night, G.type), best);
     $('#win-time').textContent = fmt(t);
     $('#win-best').textContent = fmt(best.time);
     $('#win-penalty').textContent = penaltyLine();
-    $('#win-rule').innerHTML = ruleHtml(n, G.night);
+    $('#win-rule').innerHTML = ruleHtml(n, G.night, G.type);
     rec.hidden = !(isRecord && prev);
   }
-  progress.round({ scene: s, misses: G.misses, stars, diff: G.diffKey, night: G.night });
+  progress.round({ scene: s, misses: G.misses, stars, diff: G.diffKey, night: G.night, type: G.type, hints: G.hintsUsed });
   if (stars) {
     // Stars pop in one by one, each with its own sound.
     starsEl.hidden = false;
@@ -1297,7 +1312,7 @@ const toggleMusic = () => {
 // Three steps: the list, the scene, the hint button. The clock is held from the start
 // of the round (G.pausedAt) and released when the coach closes. Done-ness is stored.
 const COACH = [
-  { text: 'Zoek de voorwerpen uit deze lijst.', target: () => el.tray, place: 'above' },
+  { text: () => ROUND_TYPES[G?.type || DEFAULT_TYPE].coach, target: () => el.tray, place: 'above' },
   { text: () => (!G?.night ? 'Knijp of scroll om in te zoomen, sleep om rond te kijken.'
     : matchMedia('(pointer: coarse)').matches ? 'Het is donker! Sleep met één vinger om bij te lichten. Schuiven en zoomen doe je met twee.'
       : 'Het is donker! Je muis is een zaklamp. Scroll om in te zoomen, sleep om rond te kijken.'), target: 'scene', place: 'center', gesture: true },
@@ -1467,6 +1482,12 @@ el.diff.addEventListener('change', (e) => {
   sfxCall('tick');
   syncDiff();
 });
+el.type.addEventListener('change', (e) => {
+  if (!Object.hasOwn(ROUND_TYPES, e.target.value)) return;
+  store.set('roundType', e.target.value);
+  sfxCall('tick');
+  syncDiff();
+});
 el.coachNext.addEventListener('click', nextCoach);
 el.coachSkip.addEventListener('click', () => { sfx.click(); endCoach(); });
 $('#btn-tutorial').addEventListener('click', showTutorial);
@@ -1511,7 +1532,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { pause(); musicPause(); } else if (!G || G.pausedAt == null || G.tutorial) musicResume();
 });
 
-// Keyboard: P/Esc pause, H hint, +/- zoom, 0 fit. While the coach is up: Enter/→ next, Esc skip.
+// Keyboard: P/Esc pause, H hint, +/- zoom, 0 fit, ←/→ another riddle. While the coach is up: Enter/→ next, Esc skip.
 window.addEventListener('keydown', (e) => {
   if (!el.play.classList.contains('active') || e.metaKey || e.ctrlKey || e.altKey) return;
   if (!el.win.hidden) return;
@@ -1526,6 +1547,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === '+' || k === '=') vp.zoomBy(1.6);
   else if (k === '-' || k === '_') vp.zoomBy(1 / 1.6);
   else if (k === '0') vp.reset(true);
+  else if (k === 'ArrowLeft' || k === 'ArrowRight') { if (board.turn(k === 'ArrowLeft' ? -1 : 1)) e.preventDefault(); }
   else if (k === 'f' || k === 'F') { if (fsSupported) toggleFullscreen(); }
 });
 

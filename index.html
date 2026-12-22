@@ -16,6 +16,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f6b92b'/%3E%3Ccircle cx='27' cy='27' r='14' fill='%23fff6e4' stroke='%233b2a20' stroke-width='6'/%3E%3Cpath d='M37 37l13 13' stroke='%233b2a20' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/modes.css">
+  <link rel="stylesheet" href="css/roundtypes.css">
 </head>
 <body>
   <!-- Icon sprite (inline so there are no extra requests). -->
@@ -42,6 +43,8 @@
     <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17.5V5.8l10-2.3v11.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="6.5" cy="17.6" rx="2.9" ry="2.4" fill="currentColor"/><ellipse cx="16.5" cy="15.3" rx="2.9" ry="2.4" fill="currentColor"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.5" rx="2.6" fill="currentColor"/><path d="M8.2 11V8a3.8 3.8 0 0 1 7.6 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.6 14.6A8.4 8.4 0 0 1 9.4 4.4a8.4 8.4 0 1 0 10.2 10.2z" fill="currentColor"/></symbol>
+    <symbol id="i-shade" viewBox="0 0 24 24"><path d="M10.4 3.4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M14.6 6.6a7 7 0 1 1-8.2 11.2 9 9 0 0 0 8.2-11.2z" fill="currentColor"/></symbol>
+    <symbol id="i-riddle" viewBox="0 0 24 24"><path d="M7.6 8.4a4.5 4.5 0 1 1 6.6 4c-1.5.8-2.2 1.6-2.2 3.2" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="20" r="1.9" fill="currentColor"/></symbol>
     <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.6 2.6L5 13.6h5.6l-1.4 7.8L18.6 10h-6z" fill="currentColor"/></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.6 12S6 5.8 12 5.8 21.4 12 21.4 12 18 18.2 12 18.2 2.6 12 2.6 12z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
     <symbol id="i-house" viewBox="0 0 24 24"><path d="M3.5 11.6L12 4l8.5 7.6M6 10.5V20h12v-9.5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 20v-5.5h4V20" fill="currentColor"/></symbol>
@@ -93,8 +96,13 @@
 
         <div class="cards-bar">
           <h2 class="cards-head" id="cards-head">Vrij spelen</h2>
-          <!-- Difficulty (free play only; the daily has its own). Remembered. -->
+          <!-- Round type and difficulty (free play only; the daily has its own). Remembered. -->
           <div class="seg-wrap">
+            <div class="seg" id="round-type" role="radiogroup" aria-label="Opdracht">
+              <label><input type="radio" name="round-type" value="woorden" checked><span>Woorden</span></label>
+              <label><input type="radio" name="round-type" value="schaduw"><span>Schaduw</span></label>
+              <label><input type="radio" name="round-type" value="raadsel"><span>Raadsel</span></label>
+            </div>
             <div class="seg" id="diff" role="radiogroup" aria-label="Moeilijkheid">
               <label><input type="radio" name="diff" value="makkelijk"><span>Makkelijk</span></label>
               <label><input type="radio" name="diff" value="normaal" checked><span>Normaal</span></label>
@@ -139,6 +147,8 @@
             <li><b>Makkelijk</b>: 8 voorwerpen, 3 hints · <b>Normaal</b>: 10 voorwerpen, 3 hints · <b>Moeilijk</b>: 12 voorwerpen, 2 hints en je moet preciezer tikken.</li>
             <li>Sterren: ★★★ gemiddeld binnen 7 seconden per voorwerp, zonder hints en met hooguit 2 missers; ★★ binnen 14 seconden per voorwerp met hooguit 1 hint.</li>
             <li>Wild rondtikken? Dan moet je even wachten.</li>
+            <li><b>Schaduw</b>: je ziet geen woorden, maar de schaduw van elk voorwerp. Voor de sterren krijg je 1,3 keer zoveel tijd.</li>
+            <li><b>Raadsel</b>: je krijgt raadsels, één tegelijk. Blader met de pijlen of veeg. Elk voorwerp telt, ook als je net een ander raadsel leest. Een combo mag hier 8 seconden duren, en voor de sterren krijg je 1,8 keer zoveel tijd.</li>
             <li><b>Nacht</b>: het licht is uit en je hebt een zaklamp. Die volgt je muis, of je vinger. Op een telefoon schuif en zoom je dan met twee vingers. Voor de sterren krijg je 1,6 keer zoveel tijd.</li>
             <li>Soms zit ekster Pip ergens in de kamer. Zie je hem? Tik hem aan!</li>
             <li>Alles wat je vindt, komt in je <b>album</b>.</li>
