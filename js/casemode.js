@@ -256,7 +256,7 @@ export function createCase(o) {
       }));
     },
 
-    card: (s, wait) => wait(board.card(s.card, { fresh: true })),
+    async card(s, wait) { const bg = s.room && await wait(backdrop(s)); await wait(board.card(s.card, { fresh: true, bg })); },
     pin: (s, wait, i) => wait(ask(i, { kind: 'pin', text: s.text, go: s.go })),
     ask: (s, wait, i) => wait(ask(i, { kind: 'ask', ask: s.ask, note: s.note, lines: s.lines, go: s.go })),
     async trust(s, wait, i) { save({ trust: await wait(ask(i, { kind: 'trust', ask: s.ask, note: s.note })) }); },

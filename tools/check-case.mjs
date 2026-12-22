@@ -47,6 +47,10 @@ for (const s of C.steps) {
   for (const k of ['panels', 'after', 'confess', 'vague', 'samen', 'towardSay']) if (s.kind !== 'accuse' || k !== 'samen' || Array.isArray(s[k])) list(s[k]).forEach((p) => typeof p === 'object' && who(p, w));
   if (['quiz', 'photos'].includes(s.kind)) s.wrong.forEach((p) => who(p, w));
   if (s.kind === 'room') {
+    // The assignment stays in the tray for the whole round: short enough for two lines, and its numbers have to be right.
+    const n = s.lead.match(/\d+/g);
+    if (s.lead.length > 60) say(`${w}: lead is ${s.lead.length} characters, 60 is the most`);
+    if (n && n.join() !== `${s.things.length},${s.traces.length}`) say(`${w}: lead says ${n.join(' and ')}, but there are ${s.things.length} things and ${s.traces.length} traces`);
     const R = C.rooms[s.room], scene = (await import(`../js/scenes/${R.scene}.js`)).default;
     for (const t of s.traces) { if (!R.traces[t]) say(`${w}: unknown trace ${t}`); if (!C.cards[t]) say(`${w}: trace ${t} has no card`); got.push(t); }
     for (const t of s.things) {

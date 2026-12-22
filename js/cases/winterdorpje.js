@@ -96,7 +96,7 @@ export const CASE = {
         { who: 'harm', text: 'Vanochtend hing het er nog. En ik heb de hele dag geen oog dichtgedaan!' },
         { who: 'pip', text: 'Krah! Deze keer was ik het niet. Dat schilderij is groter dan ik!' },
         { who: 'regel', text: 'Wat je in de tekening ziet, is altijd waar. Wat mensen zeggen, is niet altijd waar.' } ] },
-    { id: 'kijk', kind: 'room', room: 'museum', next: 'Naar het museum', lead: 'Kijk boven, bij de schilderijen. Zoek de lege plek.', things: [], traces: ['plek'] },
+    { id: 'kijk', kind: 'room', room: 'museum', next: 'Naar het museum', lead: 'Zoek de lege plek, boven bij de schilderijen.', things: [], traces: ['plek'] },
     { id: 'juf', kind: 'talk', room: 'museum', next: 'Luister verder', go: 'Verder',
       panels: [
         { who: 'juf', text: 'Meneer Harm sliep heerlijk. We hebben heel zachtjes gedaan.' },
@@ -106,7 +106,7 @@ export const CASE = {
         { who: 'harm', text: 'Goed dan. Ik rustte mijn ogen even uit. Een uurtje. Of vier.' } ] },
     { id: 'vier', kind: 'pin', next: 'Verder', go: 'Zoeken in het museum',
       text: 'Eén van deze vier nam het schilderij mee. Helemaal alleen.' },
-    { id: 'museum', kind: 'room', room: 'museum', next: 'Zoek in het museum', lead: 'Vier bezoekers zijn iets kwijt. En er zijn drie sporen.',
+    { id: 'museum', kind: 'room', room: 'museum', next: 'Zoek in het museum', lead: 'Zoek wat 4 bezoekers kwijt zijn, en 3 sporen.',
       things: ['vergrootglas', 'munt', 'potlood', 'appel'], traces: ['hoekje', 'hand', 'boek'] },
     { id: 'terug', kind: 'talk', room: 'museum', next: 'Geef alles terug', go: 'Verder',
       panels: [
@@ -128,7 +128,7 @@ export const CASE = {
       panels: [
         { who: 'tol', text: 'Kom gauw binnen! De deur is nooit op slot, en nu is er iets geks gebeurd.' },
         { who: 'tol', text: 'Iemand heeft aan mijn lijm gezeten! En ik mis ook nog drie dingen.' } ] },
-    { id: 'werkplaats', kind: 'room', room: 'werkplaats', next: 'Zoek in de werkplaats', lead: 'Drie stukjes speelgoed zijn zoek. En er zijn twee sporen.',
+    { id: 'werkplaats', kind: 'room', room: 'werkplaats', next: 'Zoek in de werkplaats', lead: 'Zoek 3 stukjes speelgoed en 2 sporen.',
       things: ['knikker', 'dobbelsteen', 'fluitje'], traces: ['briefje', 'lijm'] },
     { id: 'letters', kind: 'cross', next: 'Wie schreef het briefje?', cards: ['briefje', 'boek'], out: ['sjaak', 'tol'],
       ask: 'Wie schreef dit briefje níét? Vergelijk de letters en streep weg.',
@@ -144,12 +144,12 @@ export const CASE = {
       panels: [
         { who: 'harm', text: 'Ik heb ze alle vier gevraagd om vanavond naar de bakkerij te komen. Warm brood lust iedereen.' },
         { who: 'saar', text: 'Welkom! Geef me een hand.' } ] },
-    { id: 'flats', kind: 'card', evening: true, next: 'Geef Saar een hand', card: 'boekje' },
+    { id: 'flats', kind: 'card', room: 'bakkerij', evening: true, next: 'Geef Saar een hand', card: 'boekje' },
     { id: 'meel', kind: 'talk', room: 'bakkerij', evening: true, next: 'Luister verder', go: 'Zoeken!',
       panels: [
         { who: 'saar', keep: true, text: 'Sorry! Dat meel gaat er de hele dag niet af. Alles wat ik aanraak, wordt wit.' },
         { who: 'saar', text: 'Help je even zoeken? Iedereen loopt hier in en uit, en ik ben van alles kwijt.' } ] },
-    { id: 'bakkerij', kind: 'room', room: 'bakkerij', evening: true, next: 'Zoek in de bakkerij', lead: 'Saar is drie dingen kwijt. En er is één spoor.',
+    { id: 'bakkerij', kind: 'room', room: 'bakkerij', evening: true, next: 'Zoek in de bakkerij', lead: 'Zoek 3 dingen van Saar en 1 spoor.',
       things: ['garde', 'ei', 'stroopwafel'], traces: ['pakje'] },
     { id: 'vraag', kind: 'ask', evening: true, next: 'Naar de tafel', ask: 'Wat zou je tegen de dief zeggen?', note: 'Iedereen zit aan tafel. Tik op een gezicht om het te vragen.', go: 'Ik weet genoeg',
       lines: {

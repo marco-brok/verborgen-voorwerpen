@@ -2,7 +2,8 @@
 // found, and one question at a time. Who and what it is about comes from the case (`data`).
 //
 //   show(state, task) → Promise of the answer. A new show() drops the promise of the one before it.
-//   card(id, { fresh }) → Promise, when the large card is closed again. It lies over whatever screen is there.
+//   card(id, { fresh, bg }) → Promise, when the large card is closed again. It lies over whatever screen is there, or over
+//   `bg`, a node (the room where it happens).
 //
 // The question stands at the top, what you can do now lies on the wooden ledge at the bottom, and only the cork
 // between them scrolls. So the button is always in reach and can never lie over a card.
@@ -438,13 +439,13 @@ export function createSpeurbord({ before, panels, sfx, reduced, data, faceImg, c
     closing.d = d;
     d.onclick = (e) => {
       const next = e.target.closest('[data-next]'), age = performance.now() - t0;
-      if (!closing || (!next && e.target !== d) || age < (next ? guard : TAP_GUARD_MS)) return;
+      if (!closing || (!next && e.target.closest('.kaart, .mens')) || age < (next ? guard : TAP_GUARD_MS)) return;
       sfx('click');
       closing();
     };
   }
 
-  function card(id, { fresh = false } = {}) {
+  function card(id, { fresh = false, bg = null } = {}) {
     const c = data.cards[id];
     return new Promise((done) => {
       raise(big, `<article class="kaart ${fresh ? 'vers' : ''} ${c.said ? 'zegt' : ''}">${pin}
@@ -452,6 +453,10 @@ export function createSpeurbord({ before, panels, sfx, reduced, data, faceImg, c
         <div class="kaart-tekst"><p class="kaart-nr">${fresh ? 'Nieuw spoor: kaart' : 'Kaart'} ${c.nr}</p><h2>${esc(c.title)}</h2><p>${esc(c.text)}</p>
           ${c.said ? says1(c.said.who, c.said.text) : ''}
           <button class="bord-go" type="button" data-next>${fresh ? 'Verder' : 'Terug'}</button></div></article>`, `Kaart ${c.nr}: ${c.title}`, { guard: fresh ? TAP_GUARD_MS : 0, done });
+      if (bg) {
+        big.insertAdjacentHTML('afterbegin', '<div class="talk-bg" aria-hidden="true"></div>');
+        big.firstElementChild.append(bg);
+      }
       if (!fresh) { sfx('tick'); return; }
       // It lands, and then the stamp on it.
       const mine = closing, soft = reduced();

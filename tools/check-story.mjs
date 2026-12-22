@@ -1,6 +1,7 @@
 // node tools/check-story.mjs [file.js] — checks both stories (or the one in the given file): every target
 // exists in its scene, every speaker is known, every chapter can be played to its end and every lock
 // can be opened. The rules are in CONTRACT.md, "The second story".
+import { PORTRAITS } from '../js/pip.js';
 import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { STORY } from '../js/story.js';
@@ -76,6 +77,8 @@ async function check(story, name) {
     if (c.targets.length !== new Set(c.targets).size) out.push('a target twice');
     const who = [...c.intro, ...c.outro].filter((p) => !story.people[p.who]).map((p) => p.who);
     if (who.length) out.push(`unknown speaker: ${who.join(', ')}`);
+    const face = [...c.intro, ...c.outro].filter((p) => p.face && !PORTRAITS[p.face]).map((p) => p.face);   // js/panels.js would quietly show the ordinary one
+    if (face.length) out.push(`unknown face: ${face.join(', ')}`);
     out.push(...usesProblems(c), ...spotProblems(c, s), ...lockProblems(c.lock));
     if (out.length) bad++;
     const extra = `${c.uses?.length ? `, ${c.uses.length} to use` : ''}${c.lock ? `, lock ${c.lock.type}` : ''}`;

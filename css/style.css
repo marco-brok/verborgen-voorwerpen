@@ -685,6 +685,13 @@ html { touch-action: pan-x pan-y; }
   .title-chip:has(.play-tag:not([hidden])) { padding: 0 5px; }
   .timer { min-width: 74px; padding: 0 12px; }
 }
+/* Too narrow for a clock in the middle: it gets what the two sides leave, so it never lies under the buttons. */
+@media (max-width: 374px) {
+  .hud-top { grid-template-columns: auto minmax(0, 1fr) auto; gap: 5px; }
+  .hud-left { gap: 5px; }
+  .hud-right .glass-btn { width: 40px; }
+  .timer { min-width: 0; padding: 0 9px; font-size: 1.05rem; }
+}
 /* Short landscape phones: everything a notch smaller, still ≥ 44px to tap. */
 @media (max-height: 500px) {
   #play { --gap: 8px; --fab: 54px; }

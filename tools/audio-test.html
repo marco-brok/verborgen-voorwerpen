@@ -42,7 +42,7 @@ const btn = (parent, label, fn) => {
   parent.append(b);
 };
 
-for (const n of ['find', 'miss', 'hint', 'lock', 'win', 'click', 'tick', 'whoosh', 'streak']) btn($('#sfx'), n, () => A[n]());
+for (const n of ['find', 'miss', 'hint', 'lock', 'win', 'click', 'tick', 'whoosh', 'streak', 'stamp', 'pencil', 'pin', 'clunk']) btn($('#sfx'), n, () => A[n]());
 for (const n of [2, 3, 4, 5, 6, 8]) btn($('#sfx'), `combo(${n})`, () => A.combo(n));
 for (const i of [0, 1, 2]) btn($('#sfx'), `star(${i})`, () => A.star(i));
 btn($('#sfx'), 'stars 0-1-2', () => [0, 1, 2].forEach((i) => setTimeout(() => A.star(i), i * 380)));

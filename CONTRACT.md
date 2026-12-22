@@ -273,6 +273,9 @@ board, point somebody out. No clock, no stars, no penalty: a wrong answer gets a
 - A step is one of: `talk`, `room`, `card`, `pin`, `quiz`, `trust`, `cross`, `ask`, `photos`, `accuse`, `pair`, `end`.
   Everything on the board follows from the step you are at, so a save is only the step and the player's own answers:
   `vv:zaak:<id>` = `{ v, level, step, crossed, trust, wrong, done }`. A damaged save starts the case again.
+- What the player has to do is never only in a bubble that goes away. The `lead` of a `room` is one short line (60
+  characters at most) that stays in the tray for the whole round and is on the pause card too; the `ask` of a board step
+  stays on the board.
 - A round with traces is an ordinary round with `st.quest` (js/game.js). Without it nothing changes for the other games.
   In the page: `#play.quest`, `.tray[data-type="quest"]`, `li.slot` per trace, `.quest-ask` for the question, `.obj.seen`
   and `.seen-mark` for a trace that stays, `.layer-front` for one that lies on the foreground. Who lays something over the

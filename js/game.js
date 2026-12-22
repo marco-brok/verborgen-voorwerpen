@@ -704,7 +704,7 @@ function startRound(scene, dly = null, opts = {}) {
   }
   $('#btn-back').setAttribute('aria-label', quest ? quest.back : chap ? 'Terug naar de hoofdstukken' : 'Terug naar menu');
   $('#btn-pause-menu').textContent = quest ? quest.menu : chap ? 'Naar de hoofdstukken' : 'Naar het menu';
-  $('.pause-card p', el.play).textContent = quest ? 'De zaak wacht op je. Neem rustig de tijd.' : PAUSE_TEXT;
+  $('.pause-card p', el.play).textContent = quest ? `${quest.lead}\nNeem rustig de tijd.` : PAUSE_TEXT;
   document.title = `${dly ? `Dagpuzzel #${dly.n} · ` : ''}${scene.title || scene.id} · Verborgen Voorwerpen`;
   el.play.classList.toggle('zen', G.zen);
   el.play.classList.toggle('quest', !!quest);
@@ -716,7 +716,7 @@ function startRound(scene, dly = null, opts = {}) {
   const names = ids.map((id) => byId.get(id)).sort((a, b) => uses.later(a.id) - uses.later(b.id) || a.name.localeCompare(b.name, 'nl'));
   if (!board.start(type, scene, ids.map((id) => byId.get(id)))) el.list.innerHTML = names.map((o) => (uses.later(o.id) ? uses.laterItem(o) : `
     <li data-id="${esc(o.id)}">${listItem(o)}</li>`)).join('');
-  if (quest) questTray.start({ scene, things: names.filter((o) => !o.trace), traces: ids.map((id) => byId.get(id)).filter((o) => o.trace), asks: quest.asks, help });
+  if (quest) questTray.start({ scene, lead: quest.lead, things: names.filter((o) => !o.trace), traces: ids.map((id) => byId.get(id)).filter((o) => o.trace), asks: quest.asks, help });
 
   el.list.dataset.count = String(ids.length);
 
@@ -755,9 +755,9 @@ function startCover() {
 function startToast() {
   const dly = G.daily;
   maybeRotateTip();
-  if (G.quest) { say(G.quest.lead, 3500); return; }
+  if (G.quest) { say(G.quest.lead, 4500); return; }
   const n = G.targets.length;
-  showToast(dly?.practice ? 'Oefenronde — je uitslag van vandaag blijft staan'
+  showToast(dly?.practice ? 'Oefenronde: je uitslag van vandaag blijft staan'
     : dly || G.story ? `Zoek ${n} voorwerpen!` : `${G.diff.label}: ${ROUND_TYPES[G.type].goal(n)}`, dly?.practice ? 2400 : 1800);
   if (G.night) nightTip();
 }
@@ -1271,7 +1271,7 @@ function showWin() {
   } else if (G.zen) {
     $('#win-time').textContent = 'Zen';
     $('#win-best').textContent = '–';
-    $('#win-penalty').textContent = 'Zen-modus: geen klok, geen sterren — gewoon genieten.';
+    $('#win-penalty').textContent = 'Zen-modus: geen klok en geen sterren. Gewoon genieten.';
     $('#win-rule').innerHTML = '';
     starsEl.hidden = true;
     rec.hidden = true;

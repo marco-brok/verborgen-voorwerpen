@@ -1,8 +1,11 @@
 /* A quest round, the searching in a case: its tray (js/questtray.js) and its soft answers in the room (js/game.js). */
 
 #play.quest .hint-fab .badge { display: none; }
+#play.quest .pause-card p { white-space: pre-line; text-wrap: balance; }
 
-/* ---- the tray: the words, a round slot per trace, and one question ---------------------------- */
+/* ---- the tray: what to do, the words, a round slot per trace, and one question ------------------ */
+.quest-task { margin: 0; padding: 2px 8px 6px; font-weight: 800; font-size: .9rem; line-height: 1.22; text-align: center; text-wrap: balance; color: #5f4636; transition: opacity .2s, visibility .2s; }
+.quest-task[hidden] { display: none; }
 .tray[data-type="quest"] { --slot: 52px; }
 .tray[data-type="quest"] .find-list { flex-wrap: wrap; justify-content: center; align-items: center; overflow: visible; padding: 3px 3px 0; margin: 0; }
 .tray[data-type="quest"] .find-list li:not(.slot) { flex: 0 1 auto; }
@@ -34,7 +37,7 @@
 .quest-line i { visibility: hidden; }
 .quest-ask.turn { animation: quest-turn .28s ease-out; }
 @keyframes quest-turn { from { opacity: 0; transform: translateY(5px); } }
-.hud-bottom.collapsed .quest-line { opacity: 0; visibility: hidden; }
+.hud-bottom.collapsed .quest-line, .hud-bottom.collapsed .quest-task { opacity: 0; visibility: hidden; }
 
 /* Upright: the slots on a row of their own, right above the question. */
 @media (orientation: portrait) {
@@ -47,10 +50,12 @@
 @media (orientation: portrait) and (max-width: 430px) {
   .tray[data-type="quest"] { --slot: 46px; }
   .quest-line { font-size: .97rem; padding: 6px 4px 1px; }
+  .quest-task { font-size: .84rem; padding: 1px 4px 5px; }
 }
 @media (max-height: 500px) {
   .tray[data-type="quest"] { --slot: 44px; }
   .quest-line { font-size: .92rem; padding: 4px 6px 0; }
+  .quest-task { font-size: .82rem; padding: 0 6px 4px; }
 }
 
 #play.quest .toast.use { max-width: min(92vw, 430px); white-space: pre-line; text-wrap: balance; }

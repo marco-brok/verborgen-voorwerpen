@@ -134,6 +134,7 @@ button.blad { cursor: pointer; }
 /* Large photos: two by two on an upright phone. The room they get is what is left of the cork. */
 #zaak .groot { --foto: clamp(84px, min((var(--mw) - var(--gap)) / 2 - 14px, (var(--mh) - var(--rest, 50px)) / 2 - 58px), 230px); }
 .rondkijken { align-content: start; }
+.rondkijken.prikken { align-content: safe center; }
 .wie { position: relative; }
 .rondkijken .fotos { --n: 3; --fw: min((var(--mw) - 2 * var(--gap)) / 3 - 14px, 150px); --foto: var(--fw); align-items: center; }
 .rondkijken .pol { justify-self: center; }
@@ -269,7 +270,7 @@ button.blad { cursor: pointer; }
   .fotos { gap: 20px var(--gap); }
   #zaak .groot { --n: 4; --foto: clamp(96px, min((var(--mw) - 3 * var(--gap)) / 4 - 14px, var(--mh) - var(--rest, 50px) - 60px), 230px); }
   .rondkijken .fotos { --n: 6; --fw: min((var(--mw) - 5 * var(--gap)) / 6 - 14px, var(--most, 150px)); }
-  .prikken { --most: 190px; align-content: center; }
+  .prikken { --most: 190px; }
   .opgelost { right: 0; bottom: 22%; }
   .opgelost b { font-size: 2.9rem; }
   .rooster { --k: 4; gap: 22px 18px; }

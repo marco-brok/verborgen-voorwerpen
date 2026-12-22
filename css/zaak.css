@@ -40,7 +40,9 @@
 
 /* Nobody speaks: one face, that turns red. */
 .stil { position: absolute; inset: 0; display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
-.stil:focus-visible { outline-offset: -8px; }
+/* The button is the whole screen; the ring goes round the face, that is what there is to look at. */
+.stil:focus-visible { outline: none; box-shadow: none; }
+.stil:focus-visible .face { outline: 3px solid rgba(255, 214, 120, .75); outline-offset: 7px; border-radius: 50%; }
 .stil .face { grid-area: 1 / 1; width: min(52vw, 46vh, 260px); }
 
 /* ---- solved --------------------------------------------------------------------- */

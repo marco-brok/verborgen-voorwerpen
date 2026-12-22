@@ -1,5 +1,5 @@
-// The tray of a quest round (a case, js/casemode.js): the lost things as words, as always, and a round slot
-// for every trace. Under them one line, the question about the slot on show.
+// The tray of a quest round (a case, js/casemode.js): on top what to do here, then the lost things as words, as always,
+// and a round slot for every trace. Under them one line, the question about the slot on show.
 //
 // Tapping a slot shows its question; when that trace has been found the next open one comes up by itself.
 // With help (Samen) a slot shows the dark shape of what to look for, without (Zelf) a magnifying glass.
@@ -19,6 +19,11 @@ export function createQuestTray({ tray, list, listItem, tick }) {
   line.className = 'quest-line';
   line.hidden = true;
   list.after(line);
+  // The round says it once in a bubble too, but who looks away for a moment has to be able to read it here.
+  const task = document.createElement('p');
+  task.className = 'quest-task';
+  task.hidden = true;
+  list.before(task);
 
   let Q = null;   // { scene, traces, asks, help, done: Set(id), now: the slot on show }
 
@@ -59,8 +64,9 @@ export function createQuestTray({ tray, list, listItem, tick }) {
   });
 
   return {
-    // `things`: the words, `traces`: the slots, both in the order to show them. asks: { traceId: question }.
-    start({ scene, things, traces, asks, help }) {
+    // `lead`: what to do in this room. `things`: the words, `traces`: the slots, both in the order to show them.
+    // asks: { traceId: question }.
+    start({ scene, lead, things, traces, asks, help }) {
       Q = { scene, traces, asks: asks || {}, help, done: new Set(), now: null };
       tray.dataset.type = 'quest';
       tray.setAttribute('aria-label', things.length ? 'Te zoeken sporen en spullen' : 'Te zoeken spoor');
@@ -69,9 +75,11 @@ export function createQuestTray({ tray, list, listItem, tick }) {
       // All questions lie on the same cell, so the tray is as tall as the longest one and never jumps.
       line.innerHTML = `<p class="quest-ask" role="status"></p>${traces.map((o) => `<i aria-hidden="true">${esc(askOf(o.id))}</i>`).join('')}`;
       line.hidden = !traces.length;
+      task.textContent = lead || '';
+      task.hidden = !lead;
       if (traces.length) show(traces[0].id);
     },
-    clear() { Q = null; line.hidden = true; line.innerHTML = ''; },
+    clear() { Q = null; line.hidden = task.hidden = true; line.innerHTML = task.textContent = ''; },
     // The slot on show, or null when no trace is open any more.
     get now() { return Q && !Q.done.has(Q.now) ? Q.now : null; },
     // Another open slot (the arrow keys). False: there is none.
