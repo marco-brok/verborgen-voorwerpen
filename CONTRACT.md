@@ -138,3 +138,24 @@ spots, and never change spot 0 of an existing object.
 - Target difficulty is **harder than round 1**: most objects 25–55 px on the 1600×1000 canvas, colour-
   matched to their surroundings, at least a third of them partly tucked behind foreground, plus lots of
   decoys with similar shapes/colours (but never a second instance of the same kind of thing).
+
+## Round 3: story, night, Pip, album (added 2026-12-22)
+
+- **Story** (`js/story.js`, data only): ten chapters in order. `node tools/check-story.mjs` must pass, so
+  never rename an object id used there. Free play is never locked by the story.
+- **Pip the magpie** is a secret, one per free-play or story round, NOT on the target list and NEVER in the
+  daily puzzle. Finding him is a bonus; tapping him is never a miss. The drawing lives once in `js/pip.js`:
+  `PIP_SVG` is drawn around the origin, inside x −40…40, y −34…34, facing right. A scene only says where he may
+  sit, in a top-level field:
+  ```js
+  secret: { spots: [ { x, y, scale: 0.6, rotate: 0, flip: false }, … ] }   // exactly 3 spots
+  ```
+  Transform: `translate(x y) rotate(r) scale(±s s)` (minus when `flip`). Drawn above the objects and below
+  `foreground`. Spots perch plausibly, are 35–60 px wide on the canvas, at least 60% visible, never overlap ANY
+  spot of ANY object, and no animated element passes over them.
+- `tools/preview.html?scene=<id>&secret=N` draws Pip at spot N; `&allspots=1` includes all Pip spots in the
+  overlap check. `node tools/shot.mjs <id> secret0|secret1|secret2`.
+- **New scenes this round** (`speelgoedwinkel`, `station`) carry `since: '2026-12-26'`. An earlier date would
+  start a new daily rotation and move the Kerstkamer away from 25 December.
+- `js/pip.js` also exports `PORTRAITS`, an object of SVG strings (viewBox 0 0 200 200, bust on a round
+  background) with the keys of `STORY.people`.

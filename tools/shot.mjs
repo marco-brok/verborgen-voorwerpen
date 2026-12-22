@@ -11,7 +11,7 @@ const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
 const logs = [];
 page.on('console', m => m.type() === 'error' && logs.push(m.text()));
 page.on('pageerror', e => logs.push(String(e)));
-const q = mode === 'debug' ? '&debug=1' : mode === 'allspots' ? '&allspots=1' : /^spot\d+$/.test(mode || '') ? `&spot=${mode.slice(4)}&debug=1` : '';
+const q = mode === 'debug' ? '&debug=1' : mode === 'allspots' ? '&allspots=1' : /^secret\d$/.test(mode || '') ? `&secret=${mode.slice(6)}` : /^spot\d+$/.test(mode || '') ? `&spot=${mode.slice(4)}&debug=1` : '';
 await page.goto(`http://localhost:8765/tools/preview.html?scene=${id}${q}`);
 await page.waitForFunction(() => window.__preview, null, { timeout: 10000 }).catch(() => {});
 const info = await page.evaluate(() => window.__preview);

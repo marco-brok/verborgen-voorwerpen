@@ -17,8 +17,17 @@ const objs = allSpots
   ? s.objects.flatMap(o => [0, ...(o.spots || []).map((_, i) => i + 1)].map(n =>
       `<g class="obj" data-id="${o.id}" data-spot="${n}" transform="${tf(place(o, n))}">${o.svg}</g>`)).join('')
   : s.objects.map(o => `<g class="obj" data-id="${o.id}" data-spot="${spotN}" transform="${tf(place(o, spotN))}">${o.svg}</g>`).join('');
+// Pip the magpie (round 3): &secret=N draws one spot, &allspots=1 draws all three.
+let pip = '';
+if (p.has('secret') || allSpots) {
+  const sp = (s.secret && s.secret.spots) || [];
+  let art = null; try { art = (await import('../js/pip.js')).PIP_SVG; } catch { /* not drawn yet */ }
+  art ||= '<rect x="-40" y="-34" width="80" height="68" fill="#111"/>';
+  const pick = allSpots ? sp.map((q, i) => [q, i]) : [[sp[+p.get('secret')], +p.get('secret')]].filter(([q]) => q);
+  pip = pick.map(([q, i]) => { const k = q.scale ?? 1; return `<g class="obj" data-id="PIP" data-spot="${i}" transform="translate(${q.x} ${q.y}) rotate(${q.rotate || 0}) scale(${q.flip ? -k : k} ${k})">${art}</g>`; }).join('');
+}
 document.getElementById('root').innerHTML =
-  `<svg xmlns="${ns}" viewBox="0 0 ${s.width} ${s.height}"><defs>${s.defs||''}</defs>${s.background}${objs}<g style="pointer-events:none">${s.foreground||''}</g><g class="dbg"></g></svg>`;
+  `<svg xmlns="${ns}" viewBox="0 0 ${s.width} ${s.height}"><defs>${s.defs||''}</defs>${s.background}${objs}${pip}<g style="pointer-events:none">${s.foreground||''}</g><g class="dbg"></g></svg>`;
 const svg = document.querySelector('svg');
 const errors = [];
 const ids = new Set();
