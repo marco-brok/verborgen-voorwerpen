@@ -240,3 +240,41 @@ lock: { type, title, question, hint, answer, items },  // opens when everything 
 - Room files load when something shows or plays them; the rest follow one by one a few seconds after the menu, never during
   a round. Do not load all rooms at startup: a cheap tablet stands still for seconds.
 - Look-alikes are real things that belong where they lie. Hide by neat company, colour and foreground, not by litter.
+
+## Round 7: cases to solve ("speurzaken", added 2026-12-22)
+
+A case is a loose detective story of about a quarter of an hour: look for traces in a few rooms, listen, think on the
+board, point somebody out. No clock, no stars, no penalty: a wrong answer gets a funny reply and brings you further.
+**This file does not say who did it, and neither may the menu, a commit message or a screenshot.**
+
+| file | what |
+|---|---|
+| `js/cases/<id>.js` | the case, data only: people, clues, cards, rooms with traces, the steps and all texts |
+| `js/cases/<id>-art.js`, `-faces.js`, `-menu.js` | the drawings: traces in the room, large cards, portraits, menu card |
+| `js/casemode.js` | plays the steps, saves, menu card, ending |
+| `js/speurbord.js` + `css/speurbord.css` | the cork board: every step where you think, and the large card |
+| `js/panels.js` | who says what, one bubble at a time (the two stories use it too) |
+| `js/questtray.js` + `css/quest.css` | the tray of a round with traces |
+| `tools/check-case.mjs` | proves that the case can be solved in one way only, and that everything is there |
+| `tools/bord.html?task=cross&level=samen` | one screen of the board on its own |
+
+- **The drawing is evidence.** What you can see in a room is always true; only people may be wrong. So check every
+  sentence against the rendered room before it goes in (a crown that lies somewhere else, a staircase that is not
+  there). `rooms.<id>.pin` keeps an object at the place a text talks about.
+- `js/scenes/*` never changes for a case. js/casemode.js makes a COPY of the room, with the drawings of the case over it
+  and the places left out where an object or Pip would lie on a trace. The daily puzzle and the album know nothing of it.
+- `MARKS` in the drawings file puts something on an object of the room (`{ room: { objectId: svg } }`), in the room and in
+  the talk where it is given back. `view.alt` tells who cannot see the picture of a question what is on it: they have to
+  be able to answer too.
+- `proof` is the table behind the case: which clue leaves whom. The checker wants exactly one culprit, still exactly one
+  when any single clue is missed, and at least two clues against every innocent.
+- Two levels: **Samen** (with help: silhouettes, a soft shimmer, faces that answer at once) and **Zelf speuren** (no
+  help unless you ask). The same case and the same answer. `only` marks a step for one of the two.
+- A step is one of: `talk`, `room`, `card`, `pin`, `quiz`, `trust`, `cross`, `ask`, `photos`, `accuse`, `pair`, `end`.
+  Everything on the board follows from the step you are at, so a save is only the step and the player's own answers:
+  `vv:zaak:<id>` = `{ v, level, step, crossed, trust, wrong, done }`. A damaged save starts the case again.
+- A round with traces is an ordinary round with `st.quest` (js/game.js). Without it nothing changes for the other games.
+  In the page: `#play.quest`, `.tray[data-type="quest"]`, `li.slot` per trace, `.quest-ask` for the question, `.obj.seen`
+  and `.seen-mark` for a trace that stays, `.layer-front` for one that lies on the foreground. Who lays something over the
+  room makes every `.screen` inert, as js/panels.js does: that is how the engine knows it has to wait.
+- Sentences of at most 90 characters, words a child of eight reads. Handwriting is drawn, never a font.

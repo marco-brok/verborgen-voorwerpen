@@ -40,8 +40,8 @@ export const STORY2 = {
       targets: ['sleutel', 'bril', 'lepel', 'theezakje', 'wekker', 'eendje'],
       intro: [
         { who: 'pip', text: 'Tik, tik! Krah!' },
-        { who: 'oma', text: 'Dat is Pip, een ekster. Hij liet een oude brief vallen. Hij zit nog dicht!' },
-        { who: 'oma', text: 'Zonder bril kan ik niets lezen. Die ligt in een la. Zoek eerst het sleuteltje.' } ],
+        { who: 'oma', face: 'omazonder', text: 'Dat is Pip, een ekster. Hij liet een oude brief vallen. Hij zit nog dicht!' },
+        { who: 'oma', face: 'omazonder', text: 'Zonder bril kan ik niets lezen. Die ligt in een la. Zoek eerst het sleuteltje.' } ],
       uses: [
         // The drawer under the stove. All ten in that row look alike, so each of them will do.
         // bril: any of its spots (table, shelf, floor).

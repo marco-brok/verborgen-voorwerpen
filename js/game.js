@@ -24,6 +24,9 @@
 // Round 5: in the second story found objects are USED and a chapter may end with a lock. All of
 // that is js/uses.js; without `uses` in the chapter every call to it here does nothing.
 //
+// Round 7: a case (js/casemode.js) searches its rooms in quest rounds: no clock, nothing costs anything, and some of
+// the targets are traces, which open a card. All of that hangs on G.quest, null in every other round; see "quest round".
+//
 // Every path here is relative: the site is served from a GitHub Pages subpath.
 
 import { SCENES, FRESH, ROOMS } from './scenes/index.js';
@@ -42,6 +45,7 @@ import { createCover } from './cover.js';
 import { createTabs, createPuzzles, createGoOn, whenNear } from './menutabs.js';
 import { createStills } from './stills.js';
 import { createUses } from './uses.js';
+import { createQuestTray } from './questtray.js';
 
 // ---- tuning --------------------------------------------------------------------
 // Difficulty (free play; the daily picks its own via daily.dailyRules). `tol` is the
@@ -184,12 +188,16 @@ function randomSpots(scene, fixed = {}) {
 const objTransform = (p) => `translate(${p.x} ${p.y}) rotate(${p.rotate || 0}) scale(${p.scale ?? 1})`;
 const objMarkup = (o, p) => `<g class="obj" data-id="${esc(o.id)}" data-spot="${p.k}" transform="${objTransform(p)}">${o.svg}</g>`;
 
-// `objects` (default: all) at `place` (Map id → placement; default: spot 0).
+// `objects` (default: all) at `place` (Map id → placement; default: spot 0). A trace with `front` (js/casemode.js) lies
+// on the foreground instead of under it; without one there is no such layer.
 function sceneMarkup(s, extraDefs = '', objects = s.objects, place = null) {
+  const draw = (list) => list.map((o) => objMarkup(o, place?.get(o.id) || placement(o))).join('');
+  const front = objects.filter((o) => o.front);
   return `<defs>${s.defs || ''}${extraDefs}</defs>`
     + `<g class="layer-bg">${s.background}</g>`
-    + `<g class="layer-objs">${objects.map((o) => objMarkup(o, place?.get(o.id) || placement(o))).join('')}</g>`
-    + `<g class="layer-fg" style="pointer-events:none">${s.foreground || ''}</g>`;
+    + `<g class="layer-objs">${draw(objects.filter((o) => !o.front))}</g>`
+    + `<g class="layer-fg" style="pointer-events:none">${s.foreground || ''}</g>`
+    + (front.length ? `<g class="layer-front">${draw(front)}</g>` : '');
 }
 
 // Engine-only defs; ids prefixed vv- so they never collide with a scene's.
@@ -642,13 +650,14 @@ async function startScene(id, opts) {
 // day's fixed targets, drawn objects and spots (daily.puzzleFor); always timed.
 // `opts.tutorial` forces the coach marks (they also show on the first round ever).
 // `opts.story` (js/storymode.js only): { index, chapter } — the chapter's own targets, hints
-// and night, on Normaal's penalty and tolerance; spots are random like in free play.
+// and night, on Normaal's penalty and tolerance; spots are random like in free play. With `quest` in it: see "quest round".
 function startRound(scene, dly = null, opts = {}) {
   endRound();
   closeWin();
   const chap = opts.story || null;   // { index, chapter }
+  const quest = chap?.quest || null, help = quest?.level === 'samen';
   const diffKey = dly ? dly.diff : chap ? DEFAULT_DIFF : diffId();
-  const diff = chap ? { ...DIFFS[DEFAULT_DIFF], hints: chap.chapter.hints } : DIFFS[diffKey] || DIFFS[DEFAULT_DIFF];
+  const diff = chap ? { ...DIFFS[help ? 'makkelijk' : DEFAULT_DIFF], hints: quest ? Infinity : chap.chapter.hints } : DIFFS[diffKey] || DIFFS[DEFAULT_DIFF];
   const type = dly || chap ? DEFAULT_TYPE : typeId();
   const objects = dly ? dly.objects : scene.objects;
   const spots = dly ? new Map(Object.entries(dly.spots)) : randomSpots(scene, chap?.chapter.spot);
@@ -673,10 +682,12 @@ function startRound(scene, dly = null, opts = {}) {
     lockUntil: 0, missTimes: [],
     pendingMiss: null, hintActive: false,
     // Zen never applies to the daily: its result is shared and compared.
-    zen: dly ? false : el.zen.checked,
+    zen: dly ? false : !!quest || el.zen.checked,
     daily: dly,
     story: chap, night: dly ? false : chap ? !!chap.chapter.night : nightOn(),
     over: false, final: 0,
+    // quest round: finds still flying to the tray, traces whose card is still to come, misses in a row, since when it is quiet
+    quest, air: 0, cards: [], showing: false, foundAt: 0, inARow: 0, quiet: 0,
   };
 
   el.svg.innerHTML = sceneMarkup(scene, ENGINE_DEFS, objects, place);
@@ -689,12 +700,14 @@ function startRound(scene, dly = null, opts = {}) {
   el.tag.innerHTML = dly ? `<span class="tag-word">Dagpuzzel </span>#${dly.n}${dly.practice ? '<span class="tag-prac"> · oefenronde</span>' : ''}` : '';
   if (chap) {
     el.tag.hidden = false;
-    el.tag.innerHTML = `<span class="tag-word">Hoofdstuk </span>${chap.index + 1}`;
+    el.tag.innerHTML = quest ? esc(quest.tag) : `<span class="tag-word">Hoofdstuk </span>${chap.index + 1}`;
   }
-  $('#btn-back').setAttribute('aria-label', chap ? 'Terug naar de hoofdstukken' : 'Terug naar menu');
-  $('#btn-pause-menu').textContent = chap ? 'Naar de hoofdstukken' : 'Naar het menu';
+  $('#btn-back').setAttribute('aria-label', quest ? quest.back : chap ? 'Terug naar de hoofdstukken' : 'Terug naar menu');
+  $('#btn-pause-menu').textContent = quest ? quest.menu : chap ? 'Naar de hoofdstukken' : 'Naar het menu';
+  $('.pause-card p', el.play).textContent = quest ? 'De zaak wacht op je. Neem rustig de tijd.' : PAUSE_TEXT;
   document.title = `${dly ? `Dagpuzzel #${dly.n} · ` : ''}${scene.title || scene.id} · Verborgen Voorwerpen`;
   el.play.classList.toggle('zen', G.zen);
+  el.play.classList.toggle('quest', !!quest);
   el.fx.innerHTML = '';
   vp.cancelGesture();
 
@@ -703,6 +716,7 @@ function startRound(scene, dly = null, opts = {}) {
   const names = ids.map((id) => byId.get(id)).sort((a, b) => uses.later(a.id) - uses.later(b.id) || a.name.localeCompare(b.name, 'nl'));
   if (!board.start(type, scene, ids.map((id) => byId.get(id)))) el.list.innerHTML = names.map((o) => (uses.later(o.id) ? uses.laterItem(o) : `
     <li data-id="${esc(o.id)}">${listItem(o)}</li>`)).join('');
+  if (quest) questTray.start({ scene, things: names.filter((o) => !o.trace), traces: ids.map((id) => byId.get(id)).filter((o) => o.trace), asks: quest.asks, help });
 
   el.list.dataset.count = String(ids.length);
 
@@ -715,7 +729,7 @@ function startRound(scene, dly = null, opts = {}) {
   startCover();
   uses.hide();
   updateHud();
-  timerIv = setInterval(updateTimer, 250);
+  timerIv = setInterval(quest ? watchQuiet : updateTimer, 250);
   setMood(scene.id);
   if (G.tutorial) startCoach();
   else startToast();
@@ -726,9 +740,13 @@ function startCover() {
   const { scene, byId, place, targetSet } = G;
   const all = [...byId.values()], pip = el.svg.querySelector('.layer-objs > .secret')?.outerHTML || '';
   const markup = (list) => sceneMarkup(scene, ENGINE_DEFS, list, place).replace('</g><g class="layer-fg"', () => `${pip}</g><g class="layer-fg"`);
+  // A trace that stays never leaves the bitmap; its tick is what comes later.
+  const [stay, go] = [true, false].map((k) => [...targetSet].filter((id) => !!byId.get(id).stays === k));
+  const ticks = stay.map((id) => ({ id: `seen:${id}`, at: seenAt(sceneBox(id)) }));
   cover.start({
-    full: markup(all), bare: markup(all.filter((o) => !targetSet.has(o.id))),
-    boxes: [...targetSet].map((id) => ({ id, ...sceneBox(id), later: uses.later(id) })),
+    full: markup(all) + ticks.map((t) => seenMark(t.at)).join(''), bare: markup(all.filter((o) => !go.includes(o.id))),
+    boxes: [...go.map((id) => ({ id, ...sceneBox(id), later: uses.later(id) })),
+      ...ticks.map(({ id, at }) => ({ id, x: at.x - SEEN_R - 2, y: at.y - SEEN_R - 2, w: 2 * SEEN_R + 4, h: 2 * SEEN_R + 4, later: true }))],
     pxPerUnit: Math.min(3, window.devicePixelRatio || 1) / vp.unitsPerPx(),
     calm: () => !vp.moving && (live() || uses.looking),
   });
@@ -737,6 +755,7 @@ function startCover() {
 function startToast() {
   const dly = G.daily;
   maybeRotateTip();
+  if (G.quest) { say(G.quest.lead, 3500); return; }
   const n = G.targets.length;
   showToast(dly?.practice ? 'Oefenronde — je uitslag van vandaag blijft staan'
     : dly || G.story ? `Zoek ${n} voorwerpen!` : `${G.diff.label}: ${ROUND_TYPES[G.type].goal(n)}`, dly?.practice ? 2400 : 1800);
@@ -749,6 +768,7 @@ function endRound() {
   G = null;
   cover.clear();
   board.clear();
+  questTray.clear();
   uses.stop();
   closeCoach();
   el.fx.innerHTML = '';
@@ -773,7 +793,7 @@ function updateHud() {
   if (!G) return;
   updateTimer();
   el.count.textContent = `${G.found.size} / ${G.targets.length}`;
-  el.hintCount.textContent = String(G.hintsLeft);
+  el.hintCount.textContent = G.quest ? '' : String(G.hintsLeft);
   el.hint.disabled = G.hintsLeft <= 0 || G.over;
   el.hint.classList.toggle('empty', G.hintsLeft <= 0);
 }
@@ -842,27 +862,30 @@ function hitTest(cx, cy) {
 }
 
 function found(id) {
+  const o = G.byId.get(id);
   G.found.add(id);
-  cover.found(id);
+  if (!o.stays) cover.found(id);
   sfx.find();
   const g = objEl(id);
-  const o = G.byId.get(id);
   const p = G.place.get(id);
   const box = sceneBox(id);
-  combo(box);
-  progress.find(G.scene, id, G.chain);
+  if (G.quest) stir(); else combo(box);
+  if (!o.trace) progress.find(G.scene, id, G.chain);
   const crect = g.getBoundingClientRect();
   const li = el.list.querySelector(`li[data-id="${CSS.escape(id)}"]`);
   const token = G.token;
   setTray(true);
   board.found(id);
+  questTray.found(id);
   uses.found(id);
   revealInTray(li);
+  if (o.stays) markSeen(id, box);
 
   if (reduced()) {
-    g.classList.add('found');
+    if (!o.stays) g.classList.add('found');
     li?.classList.add('found');
     uses.land(id);
+    if (G.quest) setTimeout(() => { if (G?.token === token) landed(o); }, 400);
   } else {
     // Pop: a glowing copy above the foreground (so a tucked-away object pops out
     // from behind the curtain), a ring burst and sparkles, then it flies to the list.
@@ -890,7 +913,7 @@ function found(id) {
         { transform: `translate(${Math.cos(a) * dist}px, ${Math.sin(a) * dist}px) scale(.3)`, opacity: 0 },
       ], { duration: 650, easing: 'cubic-bezier(.2,.7,.3,1)' }).finished.then(() => s.remove(), () => s.remove());
     }
-    g.classList.add('found');
+    if (!o.stays) g.classList.add('found');
     setTimeout(() => {
       pop.remove(); burst.remove();
       if (!G || G.token !== token) return;
@@ -906,6 +929,7 @@ function found(id) {
     updateTimer();
     el.hint.disabled = true;
     night.lightsOn();
+    if (G.quest) { buzz('find'); return; }   // landed() takes it from here
     setTimeout(() => { if (G && G.token === token) showWin(); }, reduced() ? 500 : 1400);
   } else {
     buzz(G.chain >= 2 ? 'combo' : 'find');
@@ -942,7 +966,7 @@ function combo(box) {
 }
 
 function flyToList(o, p, box, crect, li) {
-  const done = () => { li?.classList.add('found'); uses.land(o.id); };
+  const mine = G, done = () => { li?.classList.add('found'); uses.land(o.id); if (mine.quest && G === mine) landed(o); };
   if (!li) return done();
   const size = clamp(Math.max(crect.width, crect.height) * 1.5, 56, 140);
   const side = Math.max(box.w, box.h) * 1.3;
@@ -967,6 +991,7 @@ function flyToList(o, p, box, crect, li) {
 
 function miss(cx, cy) {
   if (!live()) return;
+  if (G.quest) { softMiss(cx, cy); return; }
   G.misses++;
   G.chain = 0;
   const pen = G.diff.missPen;
@@ -1045,8 +1070,8 @@ function useHint() {
   // Something in hand, or nothing left to find before something is used: the hint is where to use it.
   const place = uses.hint(!open.length);
   if (!open.length && !place) return;
-  // Shadows and riddles: the one the player is on. Words: any.
-  const id = place ? null : board.hintTarget(HINT_MS) ?? open[Math.floor(Math.random() * open.length)];
+  // Shadows, riddles and traces: the one the player is on. Words: any.
+  const id = place ? null : (G.quest ? questTray.now : board.hintTarget(HINT_MS)) ?? open[Math.floor(Math.random() * open.length)];
   // The tray opens first: the hint is framed in the space the open tray leaves.
   setTray(true);
   const b = place || sceneBox(id);
@@ -1154,8 +1179,9 @@ function syncFullscreen() {
 }
 
 // ---- pause ---------------------------------------------------------------------------------------
+const PAUSE_TEXT = $('.pause-card p', el.play).textContent;
 function pause() {
-  if (!live()) return;
+  if (!live() || underCard()) return;
   if (G.pendingMiss) { clearTimeout(G.pendingMiss); G.pendingMiss = null; }
   G.pausedAt = performance.now();
   vp.cancelGesture();
@@ -1174,6 +1200,7 @@ function resume() {
   G.pausedAt = null;
   hidePause();
   musicResume();
+  if (G.quest) showCards();
 }
 function hidePause() {
   el.pauseCover.hidden = true;
@@ -1368,7 +1395,7 @@ const toggleMusic = () => {
 // Three steps: the list, the scene, the hint button. The clock is held from the start
 // of the round (G.pausedAt) and released when the coach closes. Done-ness is stored.
 const COACH = [
-  { text: () => ROUND_TYPES[G?.type || DEFAULT_TYPE].coach, target: () => el.tray, place: 'above' },
+  { text: () => (G?.quest ? 'Hier staat wat je zoekt.' : ROUND_TYPES[G?.type || DEFAULT_TYPE].coach), target: () => el.tray, place: 'above' },
   { text: () => (!G?.night ? 'Knijp of scroll om in te zoomen, sleep om rond te kijken.'
     : matchMedia('(pointer: coarse)').matches ? 'Het is donker! Sleep met één vinger om bij te lichten. Schuiven en zoomen doe je met twee.'
       : 'Het is donker! Je muis is een zaklamp. Scroll om in te zoomen, sleep om rond te kijken.'), target: 'scene', place: 'center', gesture: true },
@@ -1463,6 +1490,7 @@ const uses = createUses({
   onUse: () => { const t = elapsed(); if (G.lastFindAt != null && t - G.lastFindAt <= COMBO_MS) G.lastFindAt = t; },
 });
 new ResizeObserver(() => vp.refresh(true)).observe(uses.bag);
+const questTray = createQuestTray({ tray: el.tray, list: el.list, listItem, tick: () => sfxCall('tick') });
 const progress = createProgress({
   store, sceneIds: SCENES, diffIds: Object.keys(DIFFS), getBest,
   onMedal: createMedalToast({ sfx: sfxCall }),
@@ -1495,6 +1523,15 @@ let story2 = null;
     goOn.render();
   }).catch((e) => { console.warn('[story2]', e); });
 }
+// The case, on the same terms: without it its card stays empty, and an empty card does not show.
+let zaak = null;
+import('./casemode.js').then((m) => {
+  zaak = m.createCase({
+    ...storyDeps, card: $('#zaak-card'), sceneMarkup, still, award: progress.award, reduced, buzz,
+    music: { pause: musicPause, resume: musicResume },
+  });
+  goOn.render();
+}).catch((e) => { console.warn('[zaak]', e); $('#zaak-card').replaceChildren(); });
 // What a game of its own gets from the engine (CONTRACT.md, round 5).
 const kit = {
   before: el.play, store, sceneIds: SCENES, loadScene, thumbImg, starIcons, fmt, confetti,
@@ -1525,7 +1562,10 @@ const goOn = createGoOn({ store, puzzles, toRooms: () => { tabs.go('spelen'); ta
 // One line for who has never played anything.
 const greet = () => { $('#hello').hidden = !!store.get('tutorial', false); };
 greet();
-function renderModeCards() { story.renderCard(); story2?.renderCard(); album.refresh(); }
+function renderModeCards() {
+  story.renderCard(); story2?.renderCard(); album.refresh();
+  try { zaak?.renderCard(); } catch (e) { console.warn('[zaak]', e); }   // it must not keep anyone out of the menu
+}
 
 // Leaving a round: a chapter goes back to the chapters, anything else to the menu.
 const leaveRound = () => (G?.story ? G.story.from.open() : goMenu());
@@ -1553,6 +1593,108 @@ async function finishChapter() {
   G.story.from.finish(G.story.index, {
     stars, time: G.final, misses: G.misses, hintsUsed: G.hintsUsed, zen, rule: zen ? '' : ruleHtml(n, G.night),
   });
+}
+
+// ---- quest round (js/casemode.js) ----------------------------------------------------------------
+// startRound(room, …, { story: { index, chapter: { targets, spot }, from, quest } }), where
+// quest = { tag, back, menu, lead, level: 'samen' | 'zelf', asks: { traceId: question }, onTrace(id) → Promise }.
+// `room` is a copy of a scene with traces among its objects: { …, trace: true, front?, stays? }. Traces that are not
+// a target are scenery. Things still count for the album, traces never do.
+const CARD_REST = 250, QUEST_REST = 700;    // ms after the last find before the round is over
+const SOFT_MISSES = 3;
+const SHINE_AFTER = 30_000, SHINE_MS = 3_000;
+const SEEN_R = 13;
+
+const underCard = () => !!G?.quest && el.play.inert;   // a card or a conversation lies over the room
+const say = (text, ms = 2600) => showToast(text.replace(/([.!?]) /g, '$1\n'), ms, 'use');   // a line per sentence
+const stir = () => { G.air++; G.inARow = 0; G.foundAt = performance.now(); el.toast.className = 'toast'; $('.shine', cover.fx)?.remove(); };
+
+// The tick on a trace that keeps lying there. Also drawn into the bitmap, hence the plain attributes.
+const seenAt = (b) => ({ x: Math.round(b.cx + b.w * 0.4), y: Math.round(b.cy - b.h * 0.4) });
+const seenMark = ({ x, y }) => `<g class="seen-mark" transform="translate(${x} ${y})"><g><circle r="${SEEN_R - 1.5}" fill="#fffaf2" stroke="#3f9d5a" stroke-width="3"/>`
+  + '<path d="M-5.4.4L-1.6 4.4L5.6-4" fill="none" stroke="#3f9d5a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></g></g>';
+function markSeen(id, box) {
+  const g = document.createElementNS(NS, 'g');
+  g.innerHTML = seenMark(seenAt(box));
+  g.firstElementChild.dataset.for = id;
+  el.svg.append(g.firstElementChild);
+  objEl(id).classList.add('seen');
+  cover.came(`seen:${id}`);
+}
+
+// A find is in the tray. Traces then open their card, one at a time and only when nothing is flying any more: a card
+// is a dialog, and what flies is above everything. Paused meanwhile: resume() comes back for it.
+function landed(o) {
+  G.air--;
+  if (o.trace) G.cards.push(o.id);
+  questTray.land(o.id);
+  showCards();
+}
+async function showCards() {
+  const mine = G;
+  if (mine.showing || mine.air || mine.pausedAt != null) return;
+  mine.showing = true;
+  let rest = Math.max(CARD_REST, QUEST_REST - (performance.now() - mine.foundAt));
+  while (mine.cards.length && !mine.air && mine.pausedAt == null) {
+    try { await mine.quest.onTrace?.(mine.cards.shift()); } catch (e) { console.warn('[quest]', e); }
+    if (G !== mine) return;
+    rest = 0;
+  }
+  mine.showing = false;
+  mine.quiet = elapsed();
+  if (mine.over && !mine.air) setTimeout(() => { if (G === mine) mine.story.from.finish(mine.story.index, { misses: mine.misses, hintsUsed: mine.hintsUsed }); }, rest);
+}
+
+// The trace here that is not asked for: found before, or not part of this round.
+function traceAt(cx, cy) {
+  const q = vp.toScene(cx, cy);
+  return [...G.byId.values()].find((o) => {
+    if (!o.trace || (G.found.has(o.id) ? !o.stays : G.targetSet.has(o.id))) return false;
+    const b = sceneBox(o.id);
+    return q.x >= b.x && q.x <= b.x + b.w && q.y >= b.y && q.y <= b.y + b.h;
+  });
+}
+function softMiss(cx, cy) {
+  sfxCall('tick');
+  const o = traceAt(cx, cy), tick = o && el.svg.querySelector(`.seen-mark[data-for="${CSS.escape(o.id)}"]`);
+  if (tick && !reduced()) { tick.classList.remove('hop'); tick.getBoundingClientRect(); tick.classList.add('hop'); return; }
+  const p = frameXY(cx, cy), ring = document.createElement('div');
+  ring.className = 'tap-ring';
+  ring.style.left = `${p.x}px`; ring.style.top = `${p.y}px`;
+  el.fx.append(ring);
+  setTimeout(() => ring.remove(), 600);
+  if (tick) return;
+  // "That simply belongs here" would be a lie about a trace.
+  if (o) { say('Goed gezien! Maar nu zoeken we iets anders.'); return; }
+  G.misses++;
+  if (++G.inARow < SOFT_MISSES) return;
+  G.inARow = 0;
+  say('Mooi, maar dat hoort hier gewoon.');
+}
+
+// Samen: nothing found for a while, so something still to be found glitters. What is on the screen now goes first.
+function watchQuiet() {
+  if (!live() || G.quest.level !== 'samen') return;
+  if (underCard() || G.air || G.hintActive) G.quiet = elapsed();
+  if (elapsed() - G.quiet < SHINE_AFTER) return;
+  G.quiet = elapsed();
+  const c = vp.clearArea(), inView = (id) => {
+    const r = objEl(id).getBoundingClientRect(), p = frameXY(r.left + r.width / 2, r.top + r.height / 2);
+    return p.x > c.left && p.x < c.right && p.y > c.top && p.y < c.bottom;
+  };
+  const rank = (id) => (id === questTray.now ? 2 : +!!G.byId.get(id).trace);
+  const open = G.targets.filter((id) => !G.found.has(id)).sort((a, b) => rank(b) - rank(a));
+  shine(sceneBox(open.find(inView) || open[0]));
+}
+function shine(b) {
+  const r = Math.max(36, Math.hypot(b.w, b.h) * 0.66), g = document.createElementNS(NS, 'g');
+  g.setAttribute('class', 'shine');
+  g.innerHTML = '<defs><radialGradient id="vv-shine"><stop offset=".15" stop-color="#fff4b8" stop-opacity=".3"/><stop offset=".55" stop-color="#fff0a0" stop-opacity=".9"/><stop offset="1" stop-color="#ffe27a" stop-opacity="0"/></radialGradient></defs>'
+    + `<circle class="shine-glow" cx="${b.cx}" cy="${b.cy}" r="${r}" fill="url(#vv-shine)"/>`
+    + [[-0.55, -0.5, 1.5, 0], [0.6, -0.3, 1.1, 0.35], [0.1, 0.6, 1.3, 0.7], [-0.7, 0.35, 0.9, 1], [0.35, -0.75, 1, 0.9]].map(([x, y, k, wait]) => `<g transform="translate(${b.cx + x * r} ${b.cy + y * r}) scale(${k})">`
+      + `<path class="shine-star" style="animation-delay:${wait}s" d="M0-13Q1.6-1.6 13 0Q1.6 1.6 0 13Q-1.6 1.6-13 0Q-1.6-1.6 0-13Z" fill="#fffdf0" stroke="#e9a514" stroke-width="1.2"/></g>`).join('');
+  cover.fx.querySelector('.layer-fx').append(g);
+  setTimeout(() => g.remove(), SHINE_MS);
 }
 
 // How the flashlight works, the first two times it is dark.
@@ -1657,7 +1799,7 @@ document.addEventListener('visibilitychange', () => {
 // Keyboard: P/Esc pause, H hint, +/- zoom, 0 fit, ←/→ another riddle. While the coach is up: Enter/→ next, Esc skip.
 window.addEventListener('keydown', (e) => {
   if (!el.play.classList.contains('active') || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (!el.win.hidden) return;
+  if (!el.win.hidden || underCard()) return;
   if (coachStep >= 0) {
     if (e.key === 'Escape') { e.preventDefault(); endCoach(); } else if (e.key === 'ArrowRight') { e.preventDefault(); nextCoach(); }
     return;
@@ -1669,7 +1811,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === '+' || k === '=') vp.zoomBy(1.6);
   else if (k === '-' || k === '_') vp.zoomBy(1 / 1.6);
   else if (k === '0') vp.reset(true);
-  else if (k === 'ArrowLeft' || k === 'ArrowRight') { if (board.turn(k === 'ArrowLeft' ? -1 : 1)) e.preventDefault(); }
+  else if (k === 'ArrowLeft' || k === 'ArrowRight') { if ((G?.quest ? questTray : board).turn(k === 'ArrowLeft' ? -1 : 1)) e.preventDefault(); }
   else if (k === 'f' || k === 'F') { if (fsSupported) toggleFullscreen(); }
 });
 

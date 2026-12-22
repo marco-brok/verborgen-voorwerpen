@@ -386,6 +386,57 @@ export const SFX = {
     chime(g, s + 0.02, 88, { lvl: 0.08, d: 1.1, pan: 0.15, rev: 0.4 });
     pad(g, s, [60, 67, 76], { lvl: 0.03, a: 0.12, hold: 0.15, d: 0.9, lp: 2000, rev: 0.4 });
   },
+
+  // ---- the board of a case (js/speurbord.js) ----
+
+  stamp(g, t) {
+    // Something soft and heavy lands on paper: a card, a rubber stamp.
+    const { inp, nodes } = strip(g, g.sfxBus, t, { rev: 0.1 });
+    cleanup([
+      osc(g, inp, { t, f: 128, f2: 58, glide: 0.1, d: 0.26, lvl: 0.21, a: 0.003 }),
+      osc(g, inp, { t, f: 240, f2: 130, glide: 0.06, type: 'triangle', d: 0.1, lvl: 0.055, lp: 700, a: 0.002 }),
+      noise(g, inp, { t, d: 0.09, lvl: 0.07, type: 'lowpass', f: 620, f2: 260, q: 0.6, a: 0.002 }),
+      noise(g, inp, { t: t + 0.012, d: 0.05, lvl: 0.018, f: 2100, q: 0.8, a: 0.004 }),   // the paper gives a little
+    ], nodes);
+  },
+
+  pencil(g, t) {
+    // Two quick strokes, there and back. Each is a few grains rather than one even hiss.
+    const { inp, nodes } = strip(g, g.sfxBus, t, { rev: 0.05 });
+    const parts = [];
+    [[0, 2300, 3300], [0.17, 3000, 2000]].forEach(([dt, f, f2]) => {
+      for (let i = 0; i < 4; i++) {
+        const k = i / 3, at = t + dt + i * 0.03;
+        parts.push(noise(g, inp, { t: at, d: 0.05, a: 0.012, lvl: 0.05 + 0.03 * Math.sin(k * Math.PI), f: f + (f2 - f) * k, q: 1.5 }));
+      }
+      parts.push(noise(g, inp, { t: t + dt, d: 0.1, a: 0.02, hold: 0.04, lvl: 0.02, type: 'lowpass', f: 900, q: 0.6 }));   // the board under it
+    });
+    cleanup(parts, nodes);
+  },
+
+  pin(g, t) {
+    // A drawing pin into cork: a tiny tick with something soft behind it.
+    const { inp, nodes } = strip(g, g.sfxBus, t, { rev: 0.06 });
+    cleanup([
+      osc(g, inp, { t, f: 1750, f2: 1300, glide: 0.02, d: 0.035, lvl: 0.045, a: 0.001 }),
+      osc(g, inp, { t: t + 0.006, f: 310, f2: 210, glide: 0.04, d: 0.07, lvl: 0.082, a: 0.002 }),
+      noise(g, inp, { t, d: 0.03, lvl: 0.026, type: 'lowpass', f: 1400, q: 0.7, a: 0.001 }),
+    ], nodes);
+  },
+
+  clunk(g, t) {
+    // The corner on its frame: wood meets wood, then it snaps in.
+    const { inp, nodes } = strip(g, g.sfxBus, t, { rev: 0.18 });
+    const s = t + 0.085;
+    cleanup([
+      osc(g, inp, { t, f: 236, f2: 190, glide: 0.05, type: 'triangle', d: 0.14, lvl: 0.115, lp: 1100, a: 0.002 }),
+      noise(g, inp, { t, d: 0.04, lvl: 0.032, f: 900, q: 1, a: 0.001 }),
+      osc(g, inp, { t: s, f: 164, f2: 140, glide: 0.06, d: 0.2, lvl: 0.135, a: 0.002 }),
+      osc(g, inp, { t: s, f: 1480, d: 0.09, lvl: 0.036, a: 0.001 }),
+      osc(g, inp, { t: s, f: 1480 * 2.76, d: 0.05, lvl: 0.014, a: 0.001 }),
+      noise(g, inp, { t: s, d: 0.03, lvl: 0.03, type: 'highpass', f: 2600, q: 0.7, a: 0.001 }),
+    ], nodes);
+  },
 };
 
 // ---- live context ---------------------------------------------------------------------------
@@ -463,6 +514,10 @@ export const combo = (n = 2) => play((g, t) => SFX.combo(g, t, n));
 export const whoosh = () => play((g, t) => SFX.whoosh(g, t));
 export const star = (i = 0) => play((g, t) => SFX.star(g, t, i));
 export const streak = () => play((g, t) => SFX.streak(g, t));
+export const stamp = () => play((g, t) => SFX.stamp(g, t));
+export const pencil = () => play((g, t) => SFX.pencil(g, t));
+export const pin = () => play((g, t) => SFX.pin(g, t));
+export const clunk = () => play((g, t) => SFX.clunk(g, t));
 
 // Battery: a hidden tab needs no running audio thread. Music stops scheduling on
 // the same event (music.js), so suspending a moment later loses nothing.

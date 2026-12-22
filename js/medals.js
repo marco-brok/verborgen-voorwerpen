@@ -23,6 +23,7 @@ export const MEDALS = [
   { id: 'week', name: 'Trouwe speurder', how: 'Los 7 dagen op rij de dagpuzzel op.', icon: 'cal' },
   { id: 'verhaal', name: 'Het geheim ontrafeld', how: 'Speel het verhaal uit.', icon: 'key' },
   { id: 'verhaal2', name: 'Alles op zijn plek', how: 'Speel het tweede verhaal uit.', icon: 'bag' },
+  { id: 'zaak1', name: 'Speurneus', how: 'Los een speurzaak op.', icon: '<svg viewBox="0 0 24 24"><path d="M4.9 16.6C3.2 9.4 6 3.6 12 3.6s8.8 5.8 7.1 13M8.3 19.4C6.7 12.5 7.6 8 12 8s5.3 4.5 3.7 11.4M12 12.2v8.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>' },
   { id: 'verschil', name: 'Dubbel gekeken', how: 'Speel een ronde Zoek de verschillen uit.', icon: 'twins' },
   { id: 'verschilscherp', name: 'Haviksoog', how: 'Speel Zoek de verschillen op Moeilijk zonder misser.', icon: 'target' },
 ];
@@ -60,7 +61,8 @@ export function createProgress({ store, sceneIds, diffIds, getBest, onMedal }) {
   }
 
   // Everything a medal can be judged on that is in storage. Older versions of the game stored
-  // bests and daily results only, and those already prove some medals.
+  // bests and daily results only, and those already prove some medals. A case (js/casemode.js) keeps
+  // that it was solved, for who leaves before the medal comes.
   function proven() {
     const results = Object.values(dict(store.get('daily:results', {}))).filter((r) => r && typeof r === 'object');
     const rooms = new Set([...list(store.get('rounds', [])), ...results.map((r) => r.scene)]);
@@ -77,6 +79,7 @@ export function createProgress({ store, sceneIds, diffIds, getBest, onMedal }) {
     if (results.some((r) => r.misses === 0)) out.add('foutloos');
     if (results.some((r) => r.combo >= 5)) out.add('combo');
     if (dict(store.get('daily:streak', {})).best >= 7) out.add('week');
+    if (dict(store.get('zaak:winterdorpje', {})).done === true) out.add('zaak1');
 
     const p = new Set(pips());
     if (p.size >= 3) out.add('pip3');

@@ -4,7 +4,8 @@
 // story never locks a room there. Each chapter is one round in one scene with a fixed target list.
 //   targets — object ids in that scene (tools/check-story.mjs verifies they all exist)
 //   night   — true: played with the flashlight
-//   intro / outro — panels, shown one at a time; `who` picks a portrait from js/pip.js
+//   intro / outro — panels, shown one at a time; `who` picks a portrait from js/pip.js, `face` another
+//             one of the same person ('omazonder': Oma Toos while her glasses are missing)
 //   clue    — what the chapter adds to the "aanwijzingen" list
 export const STORY = {
   id: 'pip',
@@ -15,8 +16,8 @@ export const STORY = {
     { id: 'h1', scene: 'keuken', title: 'De stille speeldoos', hints: 3,
       targets: ['lepel', 'ring', 'munt', 'bril', 'vingerhoed', 'theezakje'],
       intro: [
-        { who: 'oma', text: 'Elk jaar met kerst speelt de speeldoos van opa Jan. Maar nu is het sleuteltje weg!' },
-        { who: 'oma', text: 'En er is nog meer zoek. Help je me even? Zonder bril vind ik niets.' } ],
+        { who: 'oma', face: 'omazonder', text: 'Elk jaar met kerst speelt de speeldoos van opa Jan. Maar nu is het sleuteltje weg!' },
+        { who: 'oma', face: 'omazonder', text: 'En er is nog meer zoek. Help je me even? Zonder bril vind ik niets.' } ],
       outro: [
         { who: 'oma', text: 'Mijn bril! En kijk eens, onder de ring lag een veer. Zwart met wit.' } ],
       clue: 'Een zwart-witte veer in de keuken.' },

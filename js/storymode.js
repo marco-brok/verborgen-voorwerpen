@@ -6,7 +6,7 @@
 // finish(). Progress is only written there, so leaving halfway leaves no trace.
 //
 // `id` ('story', 'story2') is the storage key, the id of the chapter screen and the start of the ids on
-// the card. The panels themselves are shared: only one story is ever talking.
+// the card. The panels and the dialogs come from js/panels.js.
 //
 //   vv:<id> = { done: { <chapterId>: { stars } }, end: bool }   stars 0 = finished in Zen
 //
@@ -15,10 +15,10 @@
 
 import { STORY as FIRST } from './story.js';
 import { svgUri } from './album.js';
+import { createPanels } from './panels.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ico = (id, cls = 'ico') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
-const TAP_GUARD_MS = 400;   // a tap meant for the last object must not skip the first panel
 
 // The last screen of the first story. Another story brings its own: `ending: { faces, text }`.
 const ENDING = {
@@ -34,7 +34,6 @@ export function createStory(o) {
   const people = Object.keys(STORY.people);
   const finale = STORY === FIRST ? 'slot' : 'einde';   // 'slot' is also a lock, and a later story has those
   const end = STORY === FIRST ? ENDING : { faces: people.slice(0, 3), text: ['Alles is gevonden, en elk raadsel is opgelost.'], ...STORY.ending };
-  const app = document.querySelector('#app');
   const data = () => {
     const d = store.get(id, null);
     return { done: d && typeof d.done === 'object' && d.done ? d.done : {}, end: !!d?.end };
@@ -54,94 +53,16 @@ export function createStory(o) {
   ))));
   const stateOf = (i) => (ready[i] === false ? 'soon' : isDone(i) ? 'done' : i === 0 || isDone(i - 1) ? 'open' : 'locked');
 
-  // The portraits are optional: without js/pip.js a panel shows the speaker's initial.
+  // The portraits are optional: without js/pip.js a panel shows the speaker's initial. A face that is
+  // nobody's name ('omazonder') and has no portrait is '', so that the speaker's own one shows.
   let faces = {};
   const facesReady = import('./pip.js').then((m) => { faces = m.PORTRAITS || {}; }).catch(() => {});
   const nameOf = (who) => STORY.people[who] || '';
-  const face = (who) => (typeof faces[who] === 'string'
-    ? `<img class="face" alt="" src="${svgUri('0 0 200 200', faces[who])}">`
-    : `<span class="face blank" aria-hidden="true">${esc(nameOf(who).slice(0, 1))}</span>`);
-
-  // ---- overlays ----------------------------------------------------------------------------------
-  // While one is up everything behind it is inert, so Tab and a screen reader stay inside.
-  let openOverlay = null;
-  function overlay(name, label) {
-    const d = document.getElementById(name) || document.createElement('div');
-    d.id = name;
-    d.className = 'overlay';
-    d.hidden = true;
-    d.setAttribute('role', 'dialog');
-    d.setAttribute('aria-modal', 'true');
-    d.setAttribute('aria-label', label);
-    app.append(d);
-    return d;
-  }
-  function raise(d) {
-    if (openOverlay && openOverlay !== d) openOverlay.hidden = true;
-    openOverlay = d;
-    d.hidden = false;
-    d.scrollTop = 0;
-    d.classList.remove('in'); void d.offsetWidth; d.classList.add('in');
-    for (const s of document.querySelectorAll('.screen')) s.inert = true;
-  }
-  function lower() {
-    stopConfetti?.(); stopConfetti = null;
-    if (openOverlay) openOverlay.hidden = true;
-    openOverlay = null;
-    for (const s of document.querySelectorAll('.screen')) s.inert = false;
-  }
-  let stopConfetti = null;
-  const party = (d) => { stopConfetti?.(); stopConfetti = o.confetti(d.querySelector('canvas')); };
-
-  // ---- talk panels ----------------------------------------------------------------------------------
-  const talkBox = overlay('talk', 'Verhaal');
-  let talkEnd = null;         // finishes the running conversation
-  function talk(panels, { scene, head = '', dark = false, last = 'Verder' }) {
-    return new Promise((resolve) => {
-      let i = 0, t0 = performance.now();
-      talkBox.classList.toggle('dark', !!dark);
-      talkBox.innerHTML = `
-        <div class="talk-bg" aria-hidden="true"></div>
-        <div class="talk-inner">
-          ${head}
-          <div class="talk-panel">
-            <div class="talk-face"></div>
-            <div class="talk-bubble">
-              <div aria-live="polite"><p class="talk-name"></p><p class="talk-text"></p></div>
-              <div class="talk-foot">
-                <span class="talk-dots" aria-hidden="true">${panels.length > 1 ? panels.map(() => '<i></i>').join('') : ''}</span>
-                <button class="btn ghost" type="button" data-skip>Overslaan</button>
-                <button class="btn primary" type="button" data-next></button>
-              </div>
-            </div>
-          </div>
-        </div>`;
-      if (scene) talkBox.querySelector('.talk-bg').append(thumbImg(scene));
-      const q = (s) => talkBox.querySelector(s);
-      const paint = () => {
-        const p = panels[i];
-        const f = q('.talk-face');
-        if (f.dataset.who !== p.who) { f.dataset.who = p.who; f.innerHTML = face(p.who); }
-        q('.talk-name').textContent = nameOf(p.who);
-        q('.talk-text').textContent = p.text;
-        q('[data-next]').textContent = i === panels.length - 1 ? last : 'Verder';
-        q('[data-skip]').hidden = i === panels.length - 1;
-        [...q('.talk-dots').children].forEach((d, k) => d.classList.toggle('on', k <= i));
-        q('.talk-bubble').classList.remove('turn'); void q('.talk-bubble').offsetWidth; q('.talk-bubble').classList.add('turn');
-        q('[data-next]').focus({ preventScroll: true });
-      };
-      talkEnd = () => { talkEnd = null; talkBox.onclick = null; resolve(); };
-      talkBox.onclick = (e) => {
-        if (performance.now() - t0 < TAP_GUARD_MS) return;
-        sfx('tick');
-        if (e.target.closest('[data-skip]') || i === panels.length - 1) { talkEnd?.(); return; }
-        i++;
-        paint();
-      };
-      raise(talkBox);
-      paint();
-    });
-  }
+  const face = (id) => (typeof faces[id] === 'string'
+    ? `<img class="face" alt="" src="${svgUri('0 0 200 200', faces[id])}">`
+    : nameOf(id) && `<span class="face blank" aria-hidden="true">${esc(nameOf(id).slice(0, 1))}</span>`);
+  const panels = createPanels({ sfx, confetti: o.confetti, thumbImg, face, nameOf });
+  const { overlay, raise, lower, party, talk } = panels;
 
   // ---- playing a chapter ---------------------------------------------------------------------------------
   let busy = false;
@@ -197,10 +118,10 @@ export function createStory(o) {
           <button class="btn big" type="button" data-list>Hoofdstukken</button>
         </div>
       </div>`;
-    resultBox.querySelector('[data-go]')?.addEventListener('click', () => { sfx('click'); if (lastOne) ending(); else { stopConfetti?.(); play(i + 1); } });
+    resultBox.querySelector('[data-go]')?.addEventListener('click', () => { sfx('click'); if (lastOne) ending(); else { party(null); play(i + 1); } });
     resultBox.querySelector('[data-list]').addEventListener('click', () => { sfx('click'); lower(); open(); });
     raise(resultBox);
-    for (let k = 0; k < r.stars; k++) setTimeout(() => { if (openOverlay === resultBox) sfx('star', k); }, 300 + k * 300);
+    for (let k = 0; k < r.stars; k++) setTimeout(() => { if (panels.open === resultBox) sfx('star', k); }, 300 + k * 300);
     party(resultBox);
     (resultBox.querySelector('[data-go]') || resultBox.querySelector('[data-list]')).focus({ preventScroll: true });
   }
@@ -283,7 +204,7 @@ export function createStory(o) {
     screen.querySelector('.clues').innerHTML = `
       <h2 id="${id}-clues">${ico('feather')}Aanwijzingen</h2>
       ${got.length ? `<ol>${CH.map((c, i) => (isDone(i) ? `<li value="${i + 1}">${esc(c.clue)}</li>` : '')).join('')}</ol>` : '<p>Nog geen. Elk hoofdstuk levert er een op.</p>'}
-      ${got.length === N ? '<button class="btn" type="button" data-end>Bekijk het ${finale}</button>' : ''}`;
+      ${got.length === N ? `<button class="btn" type="button" data-end>Bekijk het ${finale}</button>` : ''}`;
     screen.querySelector('[data-end]')?.addEventListener('click', async () => { sfx('click'); await facesReady; ending(); });
   }
 
@@ -323,11 +244,10 @@ export function createStory(o) {
 
   // Escape skips a conversation; elsewhere it goes one step back.
   window.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !openOverlay) return;
+    if (e.key !== 'Escape' || !panels.open) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    if (talkEnd) talkEnd();
-    else if (openOverlay === resultBox || openOverlay === endBox) { lower(); open(); }
+    if (!panels.endTalk() && (panels.open === resultBox || panels.open === endBox)) { lower(); open(); }
   }, true);
 
   const api = { screen, open, play, finish, renderCard, count: N };

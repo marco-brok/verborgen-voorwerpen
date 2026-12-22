@@ -1,0 +1,83 @@
+/* A quest round, the searching in a case: its tray (js/questtray.js) and its soft answers in the room (js/game.js). */
+
+#play.quest .hint-fab .badge { display: none; }
+
+/* ---- the tray: the words, a round slot per trace, and one question ---------------------------- */
+.tray[data-type="quest"] { --slot: 52px; }
+.tray[data-type="quest"] .find-list { flex-wrap: wrap; justify-content: center; align-items: center; overflow: visible; padding: 3px 3px 0; margin: 0; }
+.tray[data-type="quest"] .find-list li:not(.slot) { flex: 0 1 auto; }
+.find-list li.slot { position: relative; flex: none; width: var(--slot); height: var(--slot); margin: 0 2px; padding: 0; background: none; box-shadow: none; }
+.slot button {
+  display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  background: var(--paper); color: var(--accent-2); box-shadow: 0 0 0 1.5px rgba(150, 100, 50, .3), 0 2px 5px rgba(70, 35, 10, .18);
+  transition: background .2s, box-shadow .2s, transform .12s;
+}
+.slot button:active:not(:disabled) { transform: scale(.94); }
+.slot button:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }   /* the gold ring says which one is on show */
+.slot.now button { background: #fff0bd; box-shadow: 0 0 0 3.5px var(--gold), 0 3px 10px rgba(160, 100, 0, .35); }
+.slot .pic { width: calc(var(--slot) * .7); height: calc(var(--slot) * .7); }
+.slot .pic svg { display: block; width: 100%; height: 100%; padding: 6%; }
+.slot .full { opacity: 0; transition: opacity .3s; }
+.find-list li.slot.found { background: none; }
+.slot.found button { cursor: default; background: #dff0e2; box-shadow: 0 0 0 2px rgba(63, 157, 90, .55); }
+.slot.found .full { opacity: 1; }
+.slot.found .pic > :not(.full) { visibility: hidden; }
+.find-list .slot .tick {
+  position: absolute; z-index: 1; top: -3px; right: -4px; width: 19px; height: 19px; border: 0;
+  transform: scale(0); transition: transform .3s cubic-bezier(.3, 1.8, .5, 1);
+}
+.find-list .slot.found .tick { transform: scale(1); }
+
+.quest-line { display: grid; padding: 7px 8px 2px; font-weight: 800; font-size: 1.04rem; line-height: 1.24; text-align: center; transition: opacity .2s, visibility .2s; }
+.quest-line[hidden] { display: none; }
+.quest-line > * { grid-area: 1 / 1; margin: 0; align-self: center; font-style: normal; text-wrap: balance; }
+.quest-line i { visibility: hidden; }
+.quest-ask.turn { animation: quest-turn .28s ease-out; }
+@keyframes quest-turn { from { opacity: 0; transform: translateY(5px); } }
+.hud-bottom.collapsed .quest-line { opacity: 0; visibility: hidden; }
+
+/* Upright: the slots on a row of their own, right above the question. */
+@media (orientation: portrait) {
+  .tray[data-type="quest"] { --slot: 48px; }
+  .tray[data-type="quest"] .find-list { gap: 0 5px; }
+  .tray[data-type="quest"] .find-list li:not(.slot) { margin-bottom: 5px; }
+  .tray[data-type="quest"] .find-list::before { content: ""; order: 1; flex: 0 0 100%; }
+  .find-list li.slot { order: 2; margin: 3px 4px 0; }
+}
+@media (orientation: portrait) and (max-width: 430px) {
+  .tray[data-type="quest"] { --slot: 46px; }
+  .quest-line { font-size: .97rem; padding: 6px 4px 1px; }
+}
+@media (max-height: 500px) {
+  .tray[data-type="quest"] { --slot: 44px; }
+  .quest-line { font-size: .92rem; padding: 4px 6px 0; }
+}
+
+#play.quest .toast.use { max-width: min(92vw, 430px); white-space: pre-line; text-wrap: balance; }
+
+/* ---- in the room ------------------------------------------------------------------------------- */
+/* Tapped, but there is nothing: a ring in the water, not a cross. */
+.tap-ring {
+  position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; opacity: 0;
+  border: 3px solid #fffaf2; box-shadow: 0 0 0 1.5px rgba(59, 42, 32, .4), inset 0 0 0 1.5px rgba(59, 42, 32, .3);
+  animation: tap-ring .6s ease-out;
+}
+@keyframes tap-ring { from { opacity: .95; transform: scale(.3); } 45% { opacity: .85; } to { opacity: 0; transform: none; } }
+
+/* The tick on a trace that stays where it is. */
+.seen-mark { pointer-events: none; }
+.seen-mark > g { transform-box: fill-box; transform-origin: center; animation: seen-in .45s cubic-bezier(.3, 1.8, .5, 1); }
+.seen-mark.hop > g { animation: seen-hop .4s ease; }
+@keyframes seen-in { from { transform: scale(0); } }
+@keyframes seen-hop { 40% { transform: scale(1.35); } }
+
+/* Samen: something still to be found glitters for a moment. */
+.shine-glow { opacity: 0; transform-box: fill-box; transform-origin: center; animation: shine-glow 3s ease-in-out; }
+@keyframes shine-glow { 18%, 50%, 82% { opacity: .95; } 34%, 66% { opacity: .45; } }
+.shine-star { opacity: 0; transform-box: fill-box; transform-origin: center; animation: shine-star 1s ease-in-out 2; }
+@keyframes shine-star { 0% { opacity: 0; transform: scale(.2); } 50% { opacity: 1; transform: scale(1) rotate(35deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tap-ring { opacity: .85; }
+  .shine-glow { opacity: .85; }
+}

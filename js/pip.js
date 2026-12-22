@@ -28,15 +28,15 @@ export const PIP_SVG = `<g stroke-linejoin="round" stroke-linecap="round">
 // ---- portraits (viewBox 0 0 200 200) ----
 
 // Round backdrop, and shoulders whose lower edge follows that circle (so no clipPath is needed).
-const disc = (fill, ring) => `<circle cx="100" cy="100" r="96" fill="${fill}" stroke="${ring}" stroke-width="5"/>`;
-const bust = (fill, stroke) => `<path d="M34 169 C40 144 66 132 100 132 C134 132 160 144 166 169 A95 95 0 0 1 34 169 Z" fill="${fill}" stroke="${stroke}" stroke-width="3" stroke-linejoin="round"/>`;
-const neck = (skin, shade) => `<path d="M85 112 L85 138 Q100 150 115 138 L115 112 Z" fill="${skin}"/><path d="M85 122 Q100 136 115 122 L115 114 L85 114 Z" fill="${shade}"/>`;
-const head = (skin, stroke) => `<ellipse cx="56" cy="92" rx="8" ry="11" fill="${skin}" stroke="${stroke}" stroke-width="2.5"/><ellipse cx="144" cy="92" rx="8" ry="11" fill="${skin}" stroke="${stroke}" stroke-width="2.5"/><path d="M58 80 C58 48 77 38 100 38 C123 38 142 48 142 80 C142 112 124 130 100 130 C76 130 58 112 58 80 Z" fill="${skin}" stroke="${stroke}" stroke-width="2.5"/>`;
-const eyes = (c, y = 86) => `<ellipse cx="82" cy="${y}" rx="4.6" ry="5.6" fill="${c}"/><ellipse cx="118" cy="${y}" rx="4.6" ry="5.6" fill="${c}"/><circle cx="83.8" cy="${y - 2}" r="1.7" fill="#fff"/><circle cx="119.8" cy="${y - 2}" r="1.7" fill="#fff"/>`;
-const blush = (c) => `<ellipse cx="72" cy="101" rx="8" ry="5" fill="${c}" opacity=".55"/><ellipse cx="128" cy="101" rx="8" ry="5" fill="${c}" opacity=".55"/>`;
-const line = (d, c, w = 3) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-const shape = (d, fill, stroke = 'none', w = 2.5) => `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${w}" stroke-linejoin="round"/>`;
-const dot = (x, y, r, fill) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
+export const disc = (fill, ring) => `<circle cx="100" cy="100" r="96" fill="${fill}" stroke="${ring}" stroke-width="5"/>`;
+export const bust = (fill, stroke) => `<path d="M34 169 C40 144 66 132 100 132 C134 132 160 144 166 169 A95 95 0 0 1 34 169 Z" fill="${fill}" stroke="${stroke}" stroke-width="3" stroke-linejoin="round"/>`;
+export const neck = (skin, shade) => `<path d="M85 112 L85 138 Q100 150 115 138 L115 112 Z" fill="${skin}"/><path d="M85 122 Q100 136 115 122 L115 114 L85 114 Z" fill="${shade}"/>`;
+export const head = (skin, stroke) => `<ellipse cx="56" cy="92" rx="8" ry="11" fill="${skin}" stroke="${stroke}" stroke-width="2.5"/><ellipse cx="144" cy="92" rx="8" ry="11" fill="${skin}" stroke="${stroke}" stroke-width="2.5"/><path d="M58 80 C58 48 77 38 100 38 C123 38 142 48 142 80 C142 112 124 130 100 130 C76 130 58 112 58 80 Z" fill="${skin}" stroke="${stroke}" stroke-width="2.5"/>`;
+export const eyes = (c, y = 86) => `<ellipse cx="82" cy="${y}" rx="4.6" ry="5.6" fill="${c}"/><ellipse cx="118" cy="${y}" rx="4.6" ry="5.6" fill="${c}"/><circle cx="83.8" cy="${y - 2}" r="1.7" fill="#fff"/><circle cx="119.8" cy="${y - 2}" r="1.7" fill="#fff"/>`;
+export const blush = (c) => `<ellipse cx="72" cy="101" rx="8" ry="5" fill="${c}" opacity=".55"/><ellipse cx="128" cy="101" rx="8" ry="5" fill="${c}" opacity=".55"/>`;
+export const line = (d, c, w = 3) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+export const shape = (d, fill, stroke = 'none', w = 2.5) => `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${w}" stroke-linejoin="round"/>`;
+export const dot = (x, y, r, fill) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
 
 const oma = disc('#f6c9a0', '#dc9a68')
   // bun behind the head
@@ -57,6 +57,12 @@ const oma = disc('#f6c9a0', '#dc9a68')
   + shape('M84 110 Q100 126 116 110 Q100 116 84 110 Z', '#a8463f', '#a8463f')
   + line('M68 92 L63 90 M132 92 L137 90', '#d29a78', 2)
   + dot(56, 104, 4, '#fdf3e3') + dot(144, 104, 4, '#fdf3e3');
+
+// While her glasses are lost: the same drawing up to her eyes and from her nose on, and in between she peers.
+const omazonder = oma.slice(0, oma.indexOf(eyes('#4a3428')))
+  + `<ellipse cx="82" cy="87" rx="4.6" ry="4" fill="#4a3428"/><ellipse cx="118" cy="87" rx="4.6" ry="4" fill="#4a3428"/>` + dot(83.7, 85.8, 1.5, '#fff') + dot(119.7, 85.8, 1.5, '#fff')
+  + line('M74 86 Q82 80 90 84 M126 86 Q118 80 110 84', '#a97558', 2.5) + line('M76 93 Q82 95 88 92.5 M124 93 Q118 95 112 92.5 M69 88 L64 85.5 M131 88 L136 85.5', '#d29a78', 2)
+  + oma.slice(oma.indexOf('<path d="M99 93'));
 
 const pip = disc('#a8d8e8', '#6aa9c4')
   + `<circle cx="150" cy="52" r="20" fill="#fde9a6"/>`
@@ -183,4 +189,4 @@ const conducteur = disc('#9dbbe6', '#628ac4')
   + shape('M87 114 Q100 126 113 114 Z', '#8f3b36')
   + shape('M100 107 C90 103 80 107 78 117 Q90 119 100 112 Q110 119 122 117 C120 107 110 103 100 107 Z', '#e0903a', '#a35c1a');
 
-export const PORTRAITS = { oma, pip, professor, opa, koopman, winkelier, conducteur };
+export const PORTRAITS = { oma, pip, professor, opa, koopman, winkelier, conducteur, omazonder };

@@ -1,0 +1,102 @@
+/* A case (js/casemode.js): its card on the menu, the room behind a talk, and the ending. The board itself is css/speurbord.css. */
+
+/* ---- the card on the menu ------------------------------------------------- */
+.zaak-art { background: #772a30; }
+.zaak-plaat { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* ---- behind a talk, and a piece of a room next to a question ---------------- */
+.zaak-bg { position: absolute; inset: 0; background: #2b1c14; }
+.zaak-bg.avond::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20, 24, 66, .62), rgba(40, 26, 44, .3)); }
+.zaak-stuk { display: block; width: 100%; height: auto; }
+
+/* ---- the ending -------------------------------------------------------------- */
+/* A dark table with one lamp over it. Opaque, so there is nothing to blur behind it. */
+#zaak-eind { background: radial-gradient(90% 70% at 50% 36%, #6b4226 0, #3a2217 48%, #1a100c 100%) #1a100c; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.eind { --z: min(80vw, calc(var(--vh) - 300px), 440px); width: min(560px, 100%); display: grid; justify-items: center; gap: clamp(14px, 3.4vh, 28px); }
+.eind-beeld { position: relative; width: var(--z); height: var(--z); }
+.eind-plaat { display: block; width: 100%; height: 100%; filter: none; }
+.eind-onder { display: grid; justify-items: center; align-content: start; gap: 16px; width: 100%; text-align: center; color: #fff3df; }
+.eind-tekst { display: grid; align-content: center; justify-items: center; gap: 12px; min-height: 3.2em; }
+.eind-tekst p { margin: 0; font-size: 1.24rem; line-height: 1.4; font-weight: 700; text-wrap: balance; }
+.eind-onder .btn:disabled { visibility: hidden; }
+
+/* The loose corner. .eind-plek is a square around the middle of its place; the corner waits beside the gap, held a
+   little over the painting. In its place it ends 4 degrees off, as END.whole has it: glued is never quite straight. */
+.eind-plek { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%); }
+.eind-hoek { display: block; width: 100%; cursor: grab; touch-action: none; transform: translate(98%, 26%) rotate(24deg) scale(1.14); filter: drop-shadow(0 0 1.5px #fff3cf) drop-shadow(0 0 1.5px #fff3cf) drop-shadow(0 10px 7px rgba(16, 8, 4, .55)); }
+.met-hoek .eind-beeld { margin-bottom: 26px; }
+.eind-hoek.erin { transform: translate(-4%, 0) rotate(-4deg); }
+.eind-plek::after { content: ""; position: absolute; inset: -60%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 244, 190, .95), rgba(255, 226, 122, .5) 40%, rgba(255, 226, 122, 0)); opacity: 0; pointer-events: none; }
+
+/* The magnifier, with the middle window in it. */
+.met-loep .eind-plaat { opacity: .5; }
+.eind-loep { position: absolute; left: 3%; top: 0; width: 90%; aspect-ratio: 1; }
+.eind-loep::before { content: ""; position: absolute; left: 83%; top: 79%; width: 36%; height: 10%; box-sizing: border-box; border: 3px solid #2e140c; border-radius: 99px; background: linear-gradient(#9c6040, #7a4430); transform: rotate(45deg); transform-origin: 0 50%; }
+.eind-loep img { position: relative; box-sizing: border-box; display: block; width: 100%; height: 100%; border: clamp(9px, 2.6vw, 14px) solid #d5ae58; border-radius: 50%; background: #5a3c10; box-shadow: 0 0 0 3px #5a3c10, 0 12px 26px rgba(0, 0, 0, .5); }
+.eind-zegt { display: flex; align-items: center; gap: 10px; padding: 6px 18px 6px 6px; border-radius: 999px; background: var(--paper); color: var(--ink); text-align: left; }
+.eind-zegt .face { width: 54px; flex: none; }
+.eind-zegt b { display: block; font-size: .84rem; font-weight: 900; line-height: 1.2; color: var(--accent-2); }
+.eind-zegt span { font-size: 1.08rem; line-height: 1.25; }
+
+/* Nobody speaks: one face, that turns red. */
+.stil { position: absolute; inset: 0; display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
+.stil:focus-visible { outline-offset: -8px; }
+.stil .face { grid-area: 1 / 1; width: min(52vw, 46vh, 260px); }
+
+/* ---- solved --------------------------------------------------------------------- */
+.zaak-klaar { width: min(460px, 100%); padding-top: 24px; }
+.klaar-beeld { --b: min(56vw, 30vh, 250px); position: relative; width: var(--b); margin: 0 auto 12px; }
+.klaar-beeld img { display: block; width: 100%; height: auto; }
+.stempel {
+  position: absolute; left: 50%; top: 50%; padding: .12em .5em .1em; border: .16em solid currentColor; border-radius: .28em; transform: translate(-50%, -50%) rotate(-11deg);
+  background: rgba(255, 250, 240, .9); color: #c8352c; font-size: calc(var(--b) * .15); font-weight: 900; line-height: 1.1; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap;
+}
+.klaar-moraal { margin: 0 0 14px; font-size: 1.1rem; line-height: 1.4; font-weight: 700; text-wrap: balance; }
+.klaar-minst { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border-radius: 18px; background: #fff0c4; text-align: left; }
+.klaar-minst .face { width: 60px; flex: none; }
+.klaar-minst p { margin: 0; font-size: 1rem; line-height: 1.35; }
+.klaar-minst b { display: block; font-size: .86rem; font-weight: 900; color: var(--accent-2); }
+.zaak-klaar .win-actions { flex-wrap: nowrap; }
+.zaak-klaar .win-actions .btn { flex: 1 1 auto; min-width: 0; padding: 0 16px; white-space: nowrap; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .stil .face { animation: stil-op .9s ease-out both; }
+  .stil .face + .face { animation-delay: 1.25s; animation-duration: 1s; }
+  @keyframes stil-op { from { opacity: 0; } }
+  /* It comes out of the player's own pocket. */
+  .eind-hoek { animation: hoek-op .6s cubic-bezier(.2, .9, .3, 1) .55s backwards; }
+  @keyframes hoek-op { from { opacity: 0; transform: translate(70%, 230%) rotate(96deg) scale(1.5); } }
+  .eind-hoek.erin { animation: none; transition: transform .5s cubic-bezier(.5, 0, .3, 1), translate .5s cubic-bezier(.5, 0, .3, 1); }
+  .eind-plek.klik::after { animation: eind-glans .9s ease-out; }
+  @keyframes eind-glans { from { opacity: 1; transform: scale(.4); } }
+  .met-loep .eind-plaat { animation: loep-uit .5s ease-out backwards; }
+  @keyframes loep-uit { from { opacity: 1; } }
+  .eind-loep { animation: loep-op .7s cubic-bezier(.2, .9, .3, 1) .1s backwards; }
+  @keyframes loep-op { from { opacity: 0; transform: translate(46%, 60%) scale(.5) rotate(24deg); } }
+  #zaak-eind .stempel { animation: stempel .26s cubic-bezier(.5, 0, .9, .5) .46s both; }
+  @keyframes stempel { from { opacity: 0; transform: translate(-50%, -50%) rotate(-4deg) scale(2.4); } }
+}
+
+/* ---- a small phone: the buttons of the last card stay on the screen --------------------- */
+@media (max-width: 359px), (max-height: 600px) and (orientation: portrait) {
+  .zaak-klaar { padding: 16px 14px; }
+  .zaak-klaar h2 { font-size: 1.5rem; }
+  .klaar-beeld { --b: min(44vw, 23vh); margin-bottom: 8px; }
+  .klaar-moraal { margin-bottom: 10px; font-size: 1rem; }
+  .klaar-minst { gap: 10px; padding: 8px 10px 8px 8px; }
+  .klaar-minst .face { width: 48px; }
+  .klaar-minst p { font-size: .95rem; }
+  .zaak-klaar .win-actions .btn { padding: 0 12px; font-size: 1rem; }
+}
+/* ---- a phone on its side: the picture on the left ------------------------------------ */
+@media (max-height: 500px) and (orientation: landscape) {
+  .eind { --z: min(46vw, calc(var(--vh) - 36px), 420px); width: min(820px, 100%); grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 28px; }
+  .met-hoek .eind-beeld { margin-bottom: 0; }
+  .eind-hoek { transform: translate(98%, 4%) rotate(24deg) scale(1.14); }
+  .zaak-klaar { width: min(720px, 100%); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 20px; padding: 14px 20px; }
+  .klaar-beeld { --b: min(30vw, 62vh); margin: 0; }
+  .klaar-moraal { margin-bottom: 8px; font-size: 1rem; }
+  .klaar-minst { padding: 6px 12px 6px 8px; }
+  .klaar-minst .face { width: 48px; }
+  .klaar-minst p { font-size: .92rem; }
+}

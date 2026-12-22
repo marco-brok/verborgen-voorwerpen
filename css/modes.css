@@ -130,8 +130,8 @@
 #chapter-end .win-actions .btn, #story-end .win-actions .btn { flex: 1 1 auto; padding: 0 16px; }
 .end-card { width: min(500px, 100%); }
 .end-faces { display: flex; justify-content: center; align-items: flex-end; margin: 2px 0 12px; }
-.end-faces .face { width: 104px; }
-.end-faces .face:nth-child(2) { width: 84px; margin: 0 -10px; z-index: 1; }
+.end-faces .face { width: min(104px, 28vw); }
+.end-faces .face:nth-child(2) { width: min(84px, 22vw); margin: 0 -10px; z-index: 1; }
 .end-text { margin: 0 0 8px; font-size: 1.08rem; line-height: 1.5; }
 .end-thanks { margin: 12px 0 0; color: var(--ink-soft); }
 .end-thanks b { color: var(--ink); }
@@ -280,3 +280,6 @@
 
 /* A long room name plus a tag ("Hoofdstuk 4") must ellipsize, not run into the timer. */
 .hud-left { max-width: 100%; }
+
+/* What somebody gets back, in the talk bubble beside the words (js/panels.js): the box and the picture in it. */
+.talk-item, .talk-item > * { float: right; width: clamp(72px, min(24vw, 22vh), 104px); height: clamp(72px, min(24vw, 22vh), 104px); margin: 0 0 4px 14px; object-fit: contain; }

@@ -20,6 +20,13 @@ voor nodig, want de puzzel volgt uit de datum (Nederlandse tijd). Je eerste pogi
 oefenen, maar dat telt niet mee. Je reeks houdt bij hoeveel dagen op rij je hebt gespeeld, en met **Deel**
 kopieer of deel je je uitslag.
 
+## Speurzaken
+
+Een speurzaak is een los detectiveverhaal van ongeveer een kwartier, onder **Verhaal**. Je zoekt sporen in een
+paar kamers, luistert naar wat iedereen zegt, streept gezichten weg op je speurbord en wijst iemand aan. Er is
+geen tijd en geen straf. Kies **Samen** (met hulp, fijn met kinderen) of **Zelf speuren** (lastiger). De eerste zaak
+heet *Het winterdorpje*. Wil je hem zelf nog oplossen? Lees dan niets in `js/cases/`.
+
 ## Als app op je telefoon
 
 Op iPhone: deelknop → **Zet op beginscherm**. Het spel opent dan schermvullend, zonder browserbalk.

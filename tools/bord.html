@@ -1,0 +1,115 @@
+<!doctype html>
+<!-- The board of a case (js/speurbord.js) without the rest of the game: tools/bord.html lists what it can show,
+     ?task=cross&level=samen&evening=1 shows one thing. More: step=<id> (a step of the case instead of the first one of
+     that kind), crossed=sjaak,tol, new=saar (crossed out since last time), print=1, solved=1, done=1, hint=1|2,
+     card=<id>&fresh=1, person=<who>. What hangs on the board follows from the case, as in js/casemode.js.
+     Drawings that are not there yet are plain ones. -->
+<html lang="nl"><head><meta charset="utf-8"><title>Speurbord</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="../css/modes.css"><link rel="stylesheet" href="../css/tabs.css">
+<link rel="stylesheet" href="../css/quest.css"><link rel="stylesheet" href="../css/speurbord.css"><link rel="stylesheet" href="../css/zaak.css">
+<style>#menu { padding: 0 20px 40px; } #menu h2 { margin: 18px 0 8px; font-size: 1.05rem; } #menu .btn { margin: 0 8px 8px 0; } #uit { min-height: 1.4em; font-weight: 700; }</style>
+</head><body><div id="app"><section id="menu" class="screen active"><div class="menu-inner">
+<h1>Speurbord</h1><p id="uit" role="status"></p><div id="lijst"></div>
+</div></section><section id="play" class="screen"></section></div>
+<script type="module">
+import { createSpeurbord } from '../js/speurbord.js';
+import { CASE } from '../js/cases/winterdorpje.js';
+import { PORTRAITS } from '../js/pip.js';
+import { svgUri } from '../js/album.js';
+import * as audio from '../js/audio.js';
+
+const maybe = (p) => import(p).catch((e) => { console.info('nog niet:', p, e.message); return {}; });
+const [art, looks, { createPanels }] = await Promise.all([maybe('../js/cases/winterdorpje-art.js'), maybe('../js/cases/winterdorpje-faces.js'), maybe('../js/panels.js')]);
+const q = new URLSearchParams(location.search), $ = (s) => document.querySelector(s);
+const show = (screen) => { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('active', s === screen); };
+
+// The icons live in index.html.
+document.body.prepend(new DOMParser().parseFromString(await (await fetch('../index.html')).text(), 'text/html').querySelector('symbol').closest('svg'));
+
+// ---- the drawings, or something plain ----------------------------------------------------------------------
+const FACES = { ...{ bloem: PORTRAITS.professor, sjaak: PORTRAITS.koopman, tol: PORTRAITS.winkelier, pip: PORTRAITS.pip }, ...looks.FACES };
+const words = (text, w, h, size) => `<text x="${w / 2}" y="${h / 2 + size / 3}" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="${size}" fill="#4a2f1f">${text}</text>`;
+const pic = (cls, box, svg, alt = '') => `<img class="${cls}" alt="${alt.replace(/"/g, '&quot;')}" draggable="false" src="${svgUri(box, svg)}">`;
+const faceImg = (id) => pic('face', '0 0 200 200', FACES[id] || `<circle cx="100" cy="100" r="98" fill="#dcc7a2"/>${words(id, 200, 200, 34)}`);
+const cardOf = (set) => (id) => pic('kaart-img', '0 0 400 300', set?.[id] || `<path d="M0 0H400V300H0Z" fill="#e4d2ae"/>${words(id, 400, 300, 56)}`, CASE.cards[id].alt);
+
+// ---- the state at a step --------------------------------------------------------------------------------------
+const STEPS = CASE.steps, KINDS = ['pin', 'quiz', 'trust', 'cross', 'ask', 'photos', 'accuse', 'pair'];
+function stateAt(i, level) {
+  const cards = [], said = [];
+  let print = false, met = false;
+  for (const s of STEPS.slice(0, i).filter((x) => !x.only || x.only === level)) {
+    const evening = !!s.evening;
+    if (s.kind === 'room') cards.push(...s.traces);
+    if (s.kind === 'pin') met = true;
+    if (s.kind === 'card') { cards.push(s.card); print = true; }
+    for (const p of [...(s.panels || []), ...(s.after || [])]) if (p.keep) said.push({ who: p.who, text: p.text, evening });
+    for (const [who, text] of Object.entries(s.lines || {})) said.push({ who, text, evening });
+  }
+  return { level, evening: !!STEPS[i].evening, cards, said, crossed: i > STEPS.findIndex((s) => s.kind === 'cross') ? ['sjaak', 'tol'] : [], print, met, done: false, solved: false };
+}
+async function view(s) {
+  if (s.card) return cardOf(art.CARDS)(s.card);
+  const scene = (await import(`../js/scenes/${CASE.rooms[s.view.room].scene}.js`)).default;
+  return pic('zaak-stuk', s.view.box.join(' '), `<defs>${scene.defs || ''}${art.DEFS?.[s.view.room] || ''}</defs>${scene.background}${art.UNDER?.[s.view.room] || ''}`, 'Een stuk van de tekening.');
+}
+async function taskOf(kind, level, s) {
+  if (kind === 'level') return { kind, title: 'Hoe wil je speuren?', text: 'Je kunt later altijd wisselen.' };
+  if (kind === 'idle' && s.kind === 'end') return { kind, text: 'De zaak is opgelost. Kijk gerust nog eens rond.', go: 'Speel opnieuw' };
+  if (kind === 'idle') return { kind, text: s.kind === 'room' ? 'Kijk gerust eerst even rond. Het zoeken begint daarna van voren af aan.' : 'Hier hangt alles wat je al weet.', go: s.next };
+  if (kind === 'quiz') return { kind, ask: s.ask, quote: s.quote, hints: s.hints, picture: await view(s), options: s.options.map((o) => ({ id: o.id, text: o.text, picture: o.card ? cardOf(art.CARDS)(o.card) : undefined })) };
+  if (kind === 'accuse') return { kind, ask: s.ask, note: s.note[level], card: level === 'zelf', hints: s.hints };
+  return { ...s, kind, live: level === 'samen' ? s.live : undefined };
+}
+
+// ---- the board -----------------------------------------------------------------------------------------------------
+const log = [], results = [];
+const sfx = (name) => { log.push(`sfx ${name}`); if (audio.isUnlocked()) audio[name]?.(); };
+addEventListener('pointerdown', () => audio.unlock(), { once: true });
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const panels = createPanels({ sfx, confetti: () => null, thumbImg: () => document.createElement('i'), face: faceImg, nameOf: (who) => CASE.people[who] || '' });
+const board = createSpeurbord({
+  before: $('#play'), panels, sfx, reduced, data: CASE, faceImg, cardImg: cardOf(art.CARDS), helpImg: cardOf(art.HELP),
+  onBack: () => { log.push('back'); show($('#menu')); },
+  onLevel: (level) => { log.push(`level ${level}`); play({ ...now, level, step: '' }); },
+  onOpen: show,
+});
+let now = {};
+async function play(o) {
+  now = o;
+  const level = o.level === 'zelf' ? 'zelf' : 'samen', kind = o.task || 'idle';
+  const fits = (s) => !s.only || s.only === level;
+  let i = o.step ? STEPS.findIndex((s) => s.id === o.step) : STEPS.findIndex((s) => s.kind === kind && fits(s));
+  if (i < 0) i = STEPS.findIndex((s) => s.kind === kind);
+  if (kind === 'idle' && !o.step) i = STEPS.findIndex((s) => s.id === (o.solved ? 'slot' : 'dader'));
+  const state = stateAt(Math.max(i, 0), level);
+  if (o.evening != null) state.evening = o.evening === '1';
+  if (o.crossed != null) state.crossed = o.crossed.split(',').filter(Boolean);
+  for (const k of ['print', 'solved', 'done']) if (o[k] != null) state[k] = o[k] === '1';
+  const task = await taskOf(kind, level, STEPS[Math.max(i, 0)]);
+  if (o.new) { board.show(state, task); state.crossed = [...state.crossed, ...o.new.split(',')]; }
+  const answer = board.show(state, task);
+  for (let n = 0; n < (+o.hint || 0); n++) $('#zaak [data-hint]').click();
+  if (o.person) ($(`#zaak [data-meet="${o.person}"]`) || $(`#zaak [data-who="${o.person}"]`)).click();
+  if (o.card) board.card(o.card, { fresh: o.fresh === '1' }).then(() => log.push(`closed ${o.card}`));
+  window.__bord.ready = true;
+  const a = await answer;
+  results.push({ kind, answer: a });
+  log.push(`answer ${JSON.stringify(a) ?? 'undefined'}`);
+  if (o.stay == null) { show($('#menu')); $('#uit').textContent = `${kind}: ${JSON.stringify(a) ?? 'verder'}`; }
+}
+window.__bord = { board, panels, play, log, results, CASE, stateAt, taskOf, ready: false };
+
+// ---- the list ----------------------------------------------------------------------------------------------------------
+const EXTRA = [
+  ['Bord', { task: 'idle' }], ['Bord bij het begin', { task: 'idle', step: 'juf' }], ['Halverwege', { task: 'idle', step: 'werkplaats' }], ['Opgelost', { task: 'idle', solved: '1' }],
+  ['Quiz over het pakje', { task: 'quiz', step: 'nietsamen' }], ['Net weggestreept', { task: 'accuse', new: 'saar' }], ['Persoon', { task: 'idle', person: 'bloem' }],
+  ['Kaart', { task: 'idle', card: 'boek' }], ['Verse kaart', { task: 'idle', card: 'hoekje', fresh: '1' }], ['Hint', { task: 'cross', hint: '2' }],
+];
+for (const level of ['samen', 'zelf']) {
+  const all = [['Niveau', { task: 'level' }], ...KINDS.map((k) => [k, { task: k }]), ...EXTRA];
+  $('#lijst').insertAdjacentHTML('beforeend', `<h2>${level === 'samen' ? 'Samen' : 'Zelf'}</h2>${all.map(([t, o]) => `<a class="btn" href="?${new URLSearchParams({ ...o, level })}">${t}</a>`).join('')}`);
+}
+if (q.has('task') || q.has('card')) play(Object.fromEntries(q)); else window.__bord.ready = true;
+</script></body></html>

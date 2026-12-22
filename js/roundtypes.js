@@ -79,7 +79,7 @@ function measure(root, turn) {
   return r > l && b > t ? { x: l, y: t, w: r - l, h: b - t } : { x: -50, y: -50, w: 100, h: 100 };
 }
 
-function frameAll(objects) {
+export function frameAll(objects) {
   const todo = objects.filter((o) => !frames.has(o));
   if (!todo.length) return;
   const probe = document.createElementNS(NS, 'svg');
@@ -102,7 +102,7 @@ function frameAll(objects) {
 
 // Its own <img> document, like the menu thumbnails, so ids can neither clash nor dangle.
 // Call frameAll() first.
-function picture(scene, o, dark) {
+export function picture(scene, o, dark) {
   const { box, turn } = frames.get(o);
   const defs = scene.defs && /url\(|href=/.test(o.svg) ? scene.defs : '';
   const svg = `<svg xmlns="${NS}" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${box}"><defs>${defs}${dark ? DARK : ''}</defs>`
