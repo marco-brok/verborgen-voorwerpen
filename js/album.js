@@ -89,7 +89,7 @@ export function createAlbum({ before, progress, sceneIds, loadScene, still, pipA
   }
   function paintRoom() {
     const scene = inRoom, have = new Set(progress.found(scene.id)), c = progress.count(scene);
-    const pip = !scene.secret ? '' : progress.pipIn(scene.id) ? ' · Pip gevonden' : ' · Pip zit hier nog ergens';
+    const pip = !scene.secret ? '' : progress.pipIn(scene.id) ? ' · Pip gevonden' : ' · Pip nog zoek';
     $('#album-room h1').textContent = scene.title || scene.id;
     $('#album-room .page-sub').textContent = `${c.found} van ${c.total} gevonden${pip}`;
     const items = $('#album-room .items'), fr = framesOf(scene);

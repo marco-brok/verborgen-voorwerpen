@@ -31,7 +31,7 @@ export function whenNear(node, make) {
   if (!seers.has(root)) {
     const io = new IntersectionObserver((es) => {
       for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); const f = making.get(e.target); making.delete(e.target); f?.(); }
-    }, { root, rootMargin: '250px 0px' });
+    }, { root, rootMargin: '120px 0px' });
     seers.set(root, io);
   }
   seers.get(root).unobserve(node);   // asking again (a new day's picture) replaces what was asked before
@@ -146,6 +146,7 @@ export function createTabs({ menu, album, show, store, sfx, reduced, first }) {
       if (deepLink) store.set('speeltab', 'zoeken');
       split();
       select(deepLink ? 'spelen' : session.get(), { quiet: deepLink });
+      here = true;   // filled just now, or by wake() once the room of the link is open
       sync();
     },
     go, part, wake,
@@ -280,7 +281,7 @@ export function createPuzzles({ host, o, onMedals, onFail }) {
       if (!info?.title || typeof m.create !== 'function') throw new Error('contract');
       const game = m.create({
         ...o,
-        goMenu() { playing = null; o.goMenu(); tile.focus({ preventScroll: true }); },
+        goMenu() { playing = null; o.goMenu(); (tile.offsetParent ? tile : $('#go-on')).focus({ preventScroll: true }); },
       });
       if (typeof game?.open !== 'function') throw new Error('contract');
       const t = { id, info, game, tile };
