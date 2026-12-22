@@ -216,7 +216,13 @@ async function networkFirst(event) {
 
   // no-cache: ask the server whether the browser's own copy is still right. GitHub Pages lets it
   // keep files for 10 minutes, which gave old files (or a mix) right after a deploy.
-  const network = fetch(request, { cache: 'no-cache' }).then(async (res) => {
+  const network = fetch(request, { cache: 'no-cache' }).then((res) => {
+    // "Not changed" is an answer for the browser, not for the page: that would be an empty file.
+    if (res.status === 304) throw new Error('304');
+    return res;
+  }).catch(() => (navigator.onLine === false ? Promise.reject(new TypeError('offline'))
+    // Once more, asking for the whole file and with nothing from the page's own request.
+    : fetch(request.url, { cache: 'reload', credentials: 'same-origin' }))).then(async (res) => {
     if (cacheable(res)) {
       const copy = res.clone();
       // Store in the background; the page should not wait on disk.
@@ -233,7 +239,8 @@ async function networkFirst(event) {
 
   try {
     const winner = await Promise.race([network, timeout]);
-    if (winner !== 'timeout') return winner;
+    // The server is in trouble (429, 5xx): the copy we have is better than an error page.
+    if (winner !== 'timeout') return (winner.status === 429 || winner.status >= 500) ? (await fromCache(request)) || winner : winner;
     // Slow network: answer from cache if we can, otherwise keep waiting for it.
     return (await fromCache(request)) || await network;
   } catch (err) {

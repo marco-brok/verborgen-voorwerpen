@@ -1674,3 +1674,4 @@ setMood('menu');
 const wanted = new URLSearchParams(location.search).get('scene');
 tabs.start(!!wanted);
 if (wanted) startScene(wanted).then(tabs.wake);   // it did not load: then this is the menu after all
+window.vvReady = true;                   // index.html looks for this: everything that was needed has loaded

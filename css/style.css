@@ -37,6 +37,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body {
+  visibility: visible;                 /* index.html hides it until this file is here */
   font-family: var(--font);
   color: var(--ink);
   background: var(--play-bg);

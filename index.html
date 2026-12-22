@@ -17,6 +17,45 @@
   <link rel="icon" href="icons/favicon-48.png" sizes="48x48" type="image/png">
   <!-- "dev" becomes the commit at the deploy (js/update.js) -->
   <meta name="version" content="dev">
+  <!-- Until css/style.css is there: nothing to see instead of a bare page. It turns the body on again. -->
+  <style>html{background:#ffe9cf}body{visibility:hidden}.sprite{position:absolute;width:0;height:0}#boot{visibility:visible;position:fixed;inset:0;z-index:99;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;background:#fff3e0;color:#3a2a22;font:600 18px/1.45 system-ui,sans-serif;text-align:center}#boot button{padding:14px 28px;border:0;border-radius:999px;background:#c9562b;color:#fff;font:inherit}</style>
+  <script>
+    // A file that did not arrive (seen on an iPhone: the whole page without its stylesheets) must never be what
+    // the player is left with. Load again; still wrong: without the service worker; still wrong: say so.
+    (function () {
+      var KEY = 'vv:boot', lost = false;
+      addEventListener('error', function (e) {
+        var n = e.target;
+        if (n && (n.tagName === 'LINK' && n.rel === 'stylesheet' || n.tagName === 'SCRIPT')) lost = true;
+      }, true);
+      function left() { try { return +sessionStorage.getItem(KEY) || 0; } catch (e) { return 2; } }
+      function missing() {
+        return lost || getComputedStyle(document.body).visibility !== 'visible' || !window.vvReady;
+      }
+      function tell() {
+        if (document.getElementById('boot')) return;
+        var d = document.createElement('div'), p = document.createElement('p'), b = document.createElement('button');
+        d.id = 'boot'; d.setAttribute('role', 'alert'); p.style.margin = 0;
+        p.textContent = navigator.onLine === false ? 'Je hebt even geen internet. Probeer het zo nog eens.' : 'Het spel is niet goed geladen.';
+        b.type = 'button'; b.textContent = 'Opnieuw proberen';
+        b.onclick = function () { try { sessionStorage.removeItem(KEY); } catch (e) {} location.reload(); };
+        d.appendChild(p); d.appendChild(b);
+        [].slice.call(document.body.children).forEach(function (n) { n.style.display = 'none'; });
+        document.body.appendChild(d);
+      }
+      addEventListener('load', function () {
+        if (!missing()) { try { sessionStorage.removeItem(KEY); } catch (e) {} return; }
+        var n = left();
+        if (n >= 2) { tell(); return; }
+        try { sessionStorage.setItem(KEY, n + 1); } catch (e) { tell(); return; }
+        var again = function () { location.reload(); };
+        if (n === 0 || !navigator.serviceWorker || navigator.onLine === false) { setTimeout(again, 400); return; }
+        navigator.serviceWorker.getRegistrations().then(function (r) {
+          return Promise.all(r.map(function (x) { return x.unregister(); }));
+        }).then(again, again);
+      });
+    })();
+  </script>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/modes.css">
   <link rel="stylesheet" href="css/roundtypes.css">
