@@ -251,6 +251,7 @@ export function create(o) {
     return {
       level: s.level, room: s.room, picks: s.picks.slice(), solution: s.solution.slice(), puzzle: s.puzzle.slice(), val: s.val.slice(), notes: s.notes.slice(), undo,
       ms: Number.isFinite(s.ms) && s.ms >= 0 ? s.ms : 0, hints: int(s.hints, 0, 999) ? s.hints : 0,
+      at: Number.isFinite(s.at) && s.at > 0 ? s.at : 0,
     };
   }
 
@@ -337,7 +338,7 @@ export function create(o) {
     $('.page-back').addEventListener('click', () => { sfx('click'); leave(); o.goMenu(); });
     $('.su-back').addEventListener('click', () => { sfx('click'); openHome(); });
     ui.mute.addEventListener('click', () => { o.toggleMute(); syncMute(); });
-    ui.cont.addEventListener('click', () => { sfx('click'); resume(); });
+    ui.cont.addEventListener('click', () => { sfx('click'); resumeSaved(); });
     ui.undo.addEventListener('click', undo);
     ui.notes.addEventListener('click', toggleNotes);
     ui.hint.addEventListener('click', hint);
@@ -462,7 +463,7 @@ export function create(o) {
     }
     if (mine === token) openHome('De plaatjes konden niet geladen worden. Probeer het nog eens.');
   }
-  async function resume() {
+  async function resumeSaved() {
     const s = readSave();
     if (!s) { openHome(); return; }
     leave();
@@ -557,8 +558,8 @@ export function create(o) {
   }
   function save() {
     if (!G || G.over) return;
-    const { level, room, picks, solution, puzzle, val, notes, undo, ms, hints } = G;
-    store.set('sudoku:save', { v: 1, level, room, picks, solution, puzzle, val, notes, undo: undo.slice(-200), ms: Math.round(ms), hints });
+    const { level, room, picks, solution, puzzle, val, notes, undo, ms, hints, at } = G;
+    store.set('sudoku:save', { v: 1, level, room, picks, solution, puzzle, val, notes, undo: undo.slice(-200), ms: Math.round(ms), hints, at: at || 0 });
   }
   function leave() {
     token++;
@@ -665,6 +666,7 @@ export function create(o) {
   function change(cells) {
     G.undo.push(cells.map(([i]) => [i, G.val[i], G.notes[i]]));
     for (const [i, v, n] of cells) { G.val[i] = v; G.notes[i] = n; }
+    G.at = Date.now();
     G.hint = null;
     paint();
     save();
@@ -701,6 +703,7 @@ export function create(o) {
     const step = G.undo.pop();
     for (const [i, v, n] of step) { G.val[i] = v; G.notes[i] = n; }
     G.sel = step[0]?.[0] ?? -1;
+    G.at = Date.now();
     G.hint = null;
     sfx('whoosh');
     paint();
@@ -863,8 +866,20 @@ export function create(o) {
     else if (k === 'u') { handled(); undo(); }
   }
 
+  // For the home screen's "Ga verder" card: from storage alone, no screen and no scene needed.
+  const unfinished = () => { const s = readSave(); return s?.undo.length ? s : null; };
+  function resume() {
+    const s = unfinished();
+    if (!s) return '';
+    const empty = s.val.filter((v) => v < 0).length;
+    // A full board that is not solved still has something double or wrong on it.
+    return `${LEVELS[s.level].label}, ${empty ? `nog ${empty} ${empty === 1 ? 'vakje' : 'vakjes'}` : 'bijna klaar'}`;
+  }
+
   return {
-    open() { build(); openHome(); },
+    resume,
+    resumeAt: () => unfinished()?.at || 0,
+    open(opts) { build(); if (opts?.resume && readSave()) resumeSaved(); else openHome(); },
     close() { if (ui) leave(); },
     best,
   };
