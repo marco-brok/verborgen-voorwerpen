@@ -26,7 +26,7 @@
 //
 // Every path here is relative: the site is served from a GitHub Pages subpath.
 
-import { SCENES } from './scenes/index.js';
+import { SCENES, FRESH, ROOMS } from './scenes/index.js';
 import { createViewport } from './viewport.js';
 import * as sfx from './audio.js';
 import { confetti } from './confetti.js';
@@ -129,6 +129,7 @@ const store = {
 
 // ---- scene loading ---------------------------------------------------------------
 const sceneCache = new Map();
+let onScene = () => {};         // the album counts what is in a room as soon as it is loaded
 function loadScene(id) {
   if (!/^[a-z0-9_-]+$/i.test(id)) return Promise.reject(new Error('bad scene id'));
   if (!sceneCache.has(id)) {
@@ -146,7 +147,9 @@ function loadScene(id) {
         st.textContent = s.style;
         document.head.appendChild(st);
       }
-      return { width: 1600, height: 1000, ...s, id: s.id || id };
+      const scene = { width: 1600, height: 1000, ...s, id: s.id || id };
+      onScene(scene);
+      return scene;
     }));
   }
   return sceneCache.get(id);
@@ -355,7 +358,11 @@ const cardById = new Map();
 // Runs when the Spelen tab is first opened.
 function buildMenu() {
   el.cards.innerHTML = '';
-  SCENES.forEach((id) => {
+  const older = SCENES.filter((id) => !FRESH.includes(id));
+  const head = (text) => { const h = document.createElement('h2'); h.className = 'cards-sub'; h.textContent = text; el.cards.append(h); };
+  [...FRESH, ...older].forEach((id, i) => {
+    if (FRESH.length && i === 0) head('Nieuw');
+    if (FRESH.length && i === FRESH.length) head('Eerdere kamers');
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'card loading';
@@ -369,7 +376,9 @@ function buildMenu() {
       </div>`;
     el.cards.append(card);
     cardById.set(id, card);
-    loadScene(id).then((s) => fillCard(card, s)).catch(() => soonCard(card));
+    const known = ROOMS[id];
+    if (!known) { loadScene(id).then((s) => fillCard(card, s)).catch(() => soonCard(card)); return; }
+    fillCard(card, { id, title: known.title, thumbColor: known.color });
   });
 }
 
@@ -407,7 +416,7 @@ function fillCard(card, s) {
   card.disabled = false;
   card.style.setProperty('--accent-card', s.thumbColor || '#e07a3f');
   $('.card-title', card).textContent = s.title || s.id;
-  whenNear(card, () => $('.thumb', card).prepend(still(s)));
+  whenNear(card, () => loadScene(s.id).then((full) => $('.thumb', card).prepend(still(full)), () => soonCard(card)));
   card.onclick = () => { sfx.click(); startScene(s.id); };
   updateCardBest(card, s.id);
 }
@@ -474,16 +483,11 @@ let dailyScene = null;      // the loaded scene object for dailyDay, or null
 let dailyRender = 0;        // guards against a slow scene load landing on a newer render
 
 // The rotation needs every registered scene's `since` (a new scene joins the daily on
-// its own date — daily.js). That lives in the scene files, so all of them are loaded
-// first (the menu cards load them anyway). A file that fails to load counts as having
-// no `since`: a launch scene keeps its place, a new one stays out (fail closed).
-let sceneMetaP = null;
-function sceneMeta() {
-  sceneMetaP ||= Promise.all(SCENES.map((id) => loadScene(id).then((s) => ({ id, since: s.since }), () => ({ id }))));
-  return sceneMetaP;
-}
+// its own date — daily.js). The registry repeats it, so only the daily's own room is loaded
+// (tools/check-scenes.mjs keeps the two the same).
+const sceneMeta = SCENES.map((id) => ({ id, since: ROOMS[id]?.since }));
 async function dailyPuzzle(key) {
-  const id = daily.sceneFor(key, await sceneMeta());
+  const id = daily.sceneFor(key, sceneMeta);
   return { key, n: daily.puzzleNumber(key), sceneId: id, rules: daily.dailyRules(key) };
 }
 const COUNT_WORD = { 8: 'acht', 10: 'tien', 12: 'twaalf' };
@@ -1571,7 +1575,17 @@ el.nightOpt.addEventListener('change', () => {
 });
 // The album counts what is in the rooms, so it follows them as they load. Once they are all in,
 // medals that older saves already prove are handed out in one go.
-Promise.all(SCENES.map((id) => loadScene(id).then((s) => progress.addScene(s), () => {}))).then(() => {
+// The rooms nobody asked for yet come one by one, when the menu has been there for a while and never during a round.
+onScene = (s) => progress.addScene(s);
+(async () => {
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  await pause(3000);
+  for (const id of SCENES) {
+    while (G) await pause(1000);
+    if (!sceneCache.has(id)) { await loadScene(id).catch(() => {}); await pause(150); }
+  }
+  await Promise.all(SCENES.map((id) => loadScene(id).catch(() => {})));
+})().then(() => {
   const fresh = progress.award([], true);
   if (fresh.length && !G) showSnack(fresh.length === 1 ? `Medaille verdiend: ${fresh[0].name}` : `Je hebt al ${fresh.length} medailles! Kijk maar in je album.`, 3600);
   renderModeCards();

@@ -230,3 +230,13 @@ lock: { type, title, question, hint, answer, items },  // opens when everything 
 - Optional per use: `also: [{x, y, r}]` — other places where the item works just as well.
 - Optional per story: `faces: [who, who]` (menu card) and `ending: { faces, text: [] }` (last screen).
 - The page itself never pinch-zooms (`html { touch-action: pan-x pan-y }`). Zooming is the game's.
+
+## Round 6 — twenty rooms
+
+- Ten new rooms, all with `since: '2027-01-02'`: no daily before that day changes.
+- `js/scenes/index.js` holds `SCENES` (order), `FRESH` (shown first in the menu, under "Nieuw") and `ROOMS` (title, colour
+  and `since` of every room, so the menu and the daily need no room file). After adding or renaming a room:
+  `node tools/check-scenes.mjs --write`; `node tools/check-scenes.mjs` must pass.
+- Room files load when something shows or plays them; the rest follow one by one a few seconds after the menu, never during
+  a round. Do not load all rooms at startup: a cheap tablet stands still for seconds.
+- Look-alikes are real things that belong where they lie. Hide by neat company, colour and foreground, not by litter.

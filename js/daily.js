@@ -28,8 +28,8 @@
 // spot 0 (the round-1 puzzles, unchanged); from ROUND2 — 10 targets (Normaal) and a
 // seeded hiding spot per object. Objects not yet eligible are not drawn at all, so an
 // old day looks exactly as it did.
-// game.js reads every scene's `since` from the scene file itself (it loads them all
-// before computing the day), so js/scenes/index.js stays a plain list of ids.
+// js/scenes/index.js repeats every scene's `since`, so the day is known without loading any room
+// (tools/check-scenes.mjs checks that it says the same as the scene files).
 //
 // This module is pure logic plus localStorage bookkeeping (through the caller's
 // try/catch `store`); game.js owns all DOM.

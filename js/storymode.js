@@ -46,10 +46,12 @@ export function createStory(o) {
 
   // Which chapters have a playable scene: undefined (still loading) / true / false.
   const ready = CH.map(() => undefined);
-  const checked = Promise.all(CH.map((c, i) => loadScene(c.scene).then(
+  // Asked for when the chapters come on screen, not at startup: every room is a big file.
+  let checking = null;
+  const checked = () => (checking ||= Promise.all(CH.map((c, i) => loadScene(c.scene).then(
     (s) => { ready[i] = c.targets.every((t) => s.objects.some((x) => x.id === t)); },
     () => { ready[i] = false; },
-  )));
+  ))));
   const stateOf = (i) => (ready[i] === false ? 'soon' : isDone(i) ? 'done' : i === 0 || isDone(i - 1) ? 'open' : 'locked');
 
   // The portraits are optional: without js/pip.js a panel shows the speaker's initial.
@@ -294,7 +296,7 @@ export function createStory(o) {
     // On a phone the next chapter may be far down the list.
     if (cur && nextIndex() > 1) screen.scrollTop = cur.getBoundingClientRect().top - screen.getBoundingClientRect().top - screen.clientHeight * 0.35;
     screen.querySelector('h1').focus({ preventScroll: true });
-    if (!watching) { watching = true; checked.then(() => { if (ready.includes(false)) { const y = screen.scrollTop; render(); screen.scrollTop = y; } }); }
+    if (!watching) { watching = true; checked().then(() => { if (ready.includes(false)) { const y = screen.scrollTop; render(); screen.scrollTop = y; } }); }
   }
 
   // ---- menu card ---------------------------------------------------------------------------------------------------
@@ -318,7 +320,6 @@ export function createStory(o) {
     card.querySelector(`#${id}-open`).addEventListener('click', () => { sfx('click'); open(); });
   }
   facesReady.then(renderCard);
-  checked.then(renderCard);
 
   // Escape skips a conversation; elsewhere it goes one step back.
   window.addEventListener('keydown', (e) => {

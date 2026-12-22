@@ -6,6 +6,7 @@
 </head><body><div id="app"><section id="menu" class="screen active"><div class="menu-inner"><h1>Harness</h1><p id="best"></p><button class="btn primary" id="open" type="button">Open</button></div></section><section id="play" class="screen"></section></div>
 <script type="module">
 const id = new URLSearchParams(location.search).get('p');
+import { SCENES } from '../js/scenes/index.js';
 if (!/^[a-z]+$/.test(id || '')) throw new Error('?p=<id>');
 // The icons (#i-star, …) live in index.html.
 const page = new DOMParser().parseFromString(await (await fetch('../index.html')).text(), 'text/html');
@@ -18,7 +19,7 @@ window.__log = [];
 const o = {
   before: document.querySelector('#play'),
   store: { get(k, d) { try { const v = localStorage.getItem('vv:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('vv:' + k, JSON.stringify(v)); } catch { /* full or blocked */ } } },
-  sceneIds: ['keuken', 'zolder', 'strand', 'studeerkamer', 'werkplaats', 'markt', 'kas', 'kerstkamer', 'speelgoedwinkel', 'station'],
+  sceneIds: SCENES,
   loadScene: (s) => import(`../js/scenes/${s}.js`).then((m) => m.default),
   thumbImg(s) {
     const img = new Image(); img.alt = '';

@@ -196,6 +196,16 @@ export const PICKS = {
   kerstkamer: 'want:de sneeuwpop:de peperkoekmannetje:het belletje:het dennenappel:de vingerhoed:de envelop:de',
   speelgoedwinkel: 'jojo:de robotje:het puzzelstukje:het dinosaurus:de eendje:het tandwiel:het dobbelsteen:de bootje:het',
   station: 'koffertje:het paraplu:de treinkaartje:het croissant:de teddybeer:de hoefijzer:het postzegel:de',
+  camping: 'teddybeer:de sleutel:de frisbee:de wcrol:de zonnebril:de dennenappel:de tentharing:de speelkaart:de',
+  piratenschip: 'anker:het appel:de sleutel:de banaan:de sok:de zeester:de kroon:de vis:de',
+  bakkerij: 'schaar:de croissant:de garde:de munt:de eendje:het donut:de envelop:de cupcake:de',
+  koraalrif: 'zeester:de kwal:de schaar:de anker:het zeepaardje:het fles:de dobbelsteen:de krab:de',
+  slaapkamer: 'schaar:de sleutel:de kroon:de dinosaurus:de teddybeer:de dobbelsteen:de vliegtuigje:het wekker:de',
+  kermis: 'sleutel:de bril:de teddybeer:de trompet:de kroon:de paraplu:de ijsje:het kam:de',
+  boerderij: 'sleutel:de vlinder:de klompje:het wortel:de kikker:de ei:het hoefijzer:het schaar:de',
+  museum: 'appel:de vlinder:de vergrootglas:het kroon:de paraplu:de envelop:de veer:de spin:de',
+  ridderzaal: 'kroon:de sok:de schaar:de muis:de kaas:de telefoon:de hoefijzer:het ganzenveer:de',
+  ruimteschip: 'dobbelsteen:de sok:de badeendje:het schaar:de satelliet:de zaklamp:de tandwiel:het vis:de',
 };
 const pickList = (room) => (PICKS[room] || '').split(' ').filter(Boolean).map((s) => s.split(':'));
 
