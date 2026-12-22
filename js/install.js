@@ -86,7 +86,7 @@ function soon() {
   if (card || seen() || !possible()) return;
   timer = setTimeout(() => {
     const dialogs = [...document.querySelectorAll('[role="dialog"], dialog[open]')].some((n) => n.getClientRects().length);
-    if (!seen() && !document.hidden && menu.classList.contains('active') && !dialogs) show();
+    if (!seen() && !document.hidden && menu.classList.contains('active') && !document.querySelector('#tab-vandaag[aria-selected="false"]') && !dialogs) show();
   }, DELAY);
 }
 

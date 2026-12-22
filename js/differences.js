@@ -225,11 +225,11 @@ export function createDifferences(o) {
     const k = fit * st.z, d = dpr();
     const tx = Math.round((size.w / 2 - st.x * k) * d) / d, ty = Math.round((size.h / 2 - st.y * k) * d) / d;
     // The small copy is exactly as large as the screen shows it at rest: sharper than shrinking the big one.
+    // The big one stays ready underneath it: hidden, a tablet has to load it in the first frame of a zoom.
     const small = panes[0].lo.width > 0 && k * d * W <= panes[0].lo.width * 1.3;
     for (const p of panes) {
       p.layer.style.transform = `translate(${tx}px, ${ty}px) scale(${k * W / layerW})`;
       p.lo.style.visibility = small ? 'inherit' : 'hidden';
-      p.hi.style.visibility = small ? 'hidden' : 'inherit';
       p.marks.setAttribute('transform', `translate(${tx} ${ty}) scale(${k})`);
     }
     for (const b of $$('[data-zoom]', play)) b.disabled = +b.dataset.zoom > 1 ? st.z >= MAX - 0.01 : st.z <= 1.01;
@@ -306,8 +306,9 @@ export function createDifferences(o) {
   // finger counts, and a second quick tap on a difference is a tap and not a zoom.
   const fingers = new Map();
   let gest = null, lastTap = null;
-  const local = (e, node) => { const r = node.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-  const two = () => { const [a, b] = [...fingers.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1, still: a.still && b.still }; };
+  const local = (e, node) => { const r = node.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, cx: e.clientX, cy: e.clientY }; };
+  // Distance on the screen, not within a picture: with a finger on each picture squeezing would zoom in.
+  const two = () => { const [a, b] = [...fingers.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.cx - b.cx, a.cy - b.cy) || 1, still: a.still && b.still }; };
   const dropFingers = () => { fingers.clear(); gest = null; lastTap = null; };
   panes.forEach((p, i) => {
     // Browsers hand a touch within ~10 px of a button to that button, unless what is under the

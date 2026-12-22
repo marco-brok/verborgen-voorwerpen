@@ -1612,7 +1612,7 @@ window.addEventListener('keydown', (e) => {
 
 // Stop iOS double-tap-to-zoom / pinch on the page chrome (the game has its own zoom).
 document.addEventListener('dblclick', (e) => { if (e.target.closest('#play')) e.preventDefault(); });
-document.addEventListener('gesturestart', (e) => { if (e.target.closest?.('#play')) e.preventDefault(); });
+document.addEventListener('gesturestart', (e) => e.preventDefault());   // Safari's own page zoom: nowhere, see html in style.css
 
 syncMute();
 syncFullscreen();

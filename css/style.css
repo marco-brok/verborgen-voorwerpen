@@ -380,6 +380,9 @@ button { font: inherit; color: inherit; }
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 #play.active, #play.leaving { display: block; }
+/* The browser may scroll but never pinch the page itself: with one finger beside the picture it blew up the
+   whole page, and on the picture (which keeps every finger for the game) there was no way back out. */
+html { touch-action: pan-x pan-y; }
 #play, .overlay, #menu { touch-action: manipulation; }
 
 .frame {
