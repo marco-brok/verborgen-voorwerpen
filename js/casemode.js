@@ -92,7 +92,7 @@ export function createCase(o) {
     panels = createPanels({ sfx, confetti: o.confetti, thumbImg: o.thumbImg, face, nameOf: (who) => CASE.people[who] || '' });
     endBox = panels.overlay('zaak-eind', 'Het einde van de zaak');
     // The second tap of a double tap was for the button before: it must not press what came in its place.
-    for (const type of ['click', 'pointerup']) endBox.addEventListener(type, (e) => { if (performance.now() - newAt < 400) e.stopPropagation(); }, true);
+    for (const type of ['click', 'pointerdown', 'pointerup']) endBox.addEventListener(type, (e) => { if (performance.now() - newAt < 400) e.stopPropagation(); }, true);
     board = b.createSpeurbord({
       before: o.before, panels, sfx, reduced: o.reduced, data: CASE, onOpen: o.onOpen, onBack: leave, onLevel: setLevel, onCross: (crossed) => save({ crossed }),
       faceImg: face, cardImg, helpImg: (id) => pic('kaart-img', '0 0 400 300', art.HELP[id], CASE.cards[id].alt),
@@ -159,8 +159,9 @@ export function createCase(o) {
   }
 
   // The first time it takes a moment, and so does a room. Who started something else in the meantime, a puzzle or
-  // the talk of a story, is left in peace: that wait never answers, also when it went wrong.
-  const here = () => document.querySelector('.overlay:not([hidden])') || document.querySelector('.screen.active');
+  // the talk of a story, is left in peace: that wait never answers, also when it went wrong. Looking at a card or a photo
+  // of the board is not something else.
+  const here = () => document.querySelector('.overlay:not([hidden], #kaart, #persoon)') || document.querySelector('.screen.active');
   const stay = async (wait, what) => {
     const from = here();
     let v;
@@ -268,7 +269,7 @@ export function createCase(o) {
     async trust(s, wait, i) { save({ trust: await wait(ask(i, { kind: 'trust', ask: s.ask, note: s.note })) }); },
 
     async quiz(s, wait, i) {
-      const picture = s.view ? await wait(crop(s.view, i)) : s.card ? cardImg(s.card) : '';
+      const picture = s.view ? await stay(wait, crop(s.view, i)) : s.card ? cardImg(s.card) : '';
       while (await wait(ask(i, { kind: 'quiz', ask: s.ask, quote: s.quote, picture, options: s.options, hints: s.hints })) !== s.right) await wait(say(s.wrong, s, AGAIN));
       await wait(say(s.after, s));
     },

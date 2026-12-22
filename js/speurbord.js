@@ -96,6 +96,7 @@ export function createSpeurbord({ before, panels, sfx, reduced, data, faceImg, c
   let answer = null;          // gives the answer; null when there is nothing to answer (any more)
   let turn = 0;               // of this show(): what an older one still had planned does not happen
   let shownAt = 0;            // the second tap on the button before this question must not answer it
+  let tapped = null, tapAt = 0;      // and the second tap on a face or a card must not take the choice back
   let lined = null;           // who had a line last time, so only a new one is drawn
   let stamped = null;
   let asked = { of: '', n: 0 };        // hints already given for this question; it comes back after a wrong answer
@@ -489,9 +490,10 @@ export function createSpeurbord({ before, panels, sfx, reduced, data, faceImg, c
   screen.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    const d = b.dataset, K = TASKS[T.kind];
+    const d = b.dataset, K = TASKS[T.kind], now = performance.now(), twice = b === tapped && now - tapAt < TAP_GUARD_MS;
+    tapped = b; tapAt = now;
+    if (twice || now - shownAt < TAP_GUARD_MS) return;
     if (d.terug != null) { sfx('click'); turn++; onBack(); return; }
-    if (performance.now() - shownAt < TAP_GUARD_MS) return;
     if (d.stand) { if (d.stand !== S.level) { sfx('click'); onLevel(d.stand); } return; }
     if (d.look) { card(d.look); return; }
     if (d.meet) { meet(d.meet); return; }

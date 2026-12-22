@@ -1576,7 +1576,8 @@ function renderModeCards() {
 }
 
 // Leaving a round: a chapter goes back to the chapters, anything else to the menu.
-const leaveRound = () => (G?.story ? G.story.from.open() : goMenu());
+// The screen that fades out still takes a tap: then there is no round any more, and nothing to leave.
+const leaveRound = () => { if (G) (G.story ? G.story.from.open() : goMenu()); };
 
 function tapPip(cx, cy, near = false) {
   const hit = secret.tap(cx, cy, near);
