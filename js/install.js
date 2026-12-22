@@ -42,7 +42,7 @@ function close() {
   const c = card, hadFocus = c.contains(document.activeElement);
   card = null;
   c.remove();
-  if (hadFocus) $('#menu [role="tab"][aria-selected="true"], #menu button:not([hidden])')?.focus({ preventScroll: true });
+  if (hadFocus) $('[role="tab"][aria-selected="true"], #menu button:not([hidden])')?.focus({ preventScroll: true });
 }
 
 function show() {
@@ -52,17 +52,24 @@ function show() {
   card.className = 'install';
   card.setAttribute('role', 'dialog');
   card.setAttribute('aria-labelledby', 'ins-title');
-  card.innerHTML = `<img src="icons/icon.svg" alt="" width="64" height="64">
-    <div class="ins-text"><h2 id="ins-title">Zet het spel op je startscherm</h2>
-    <p>Dan speel je op volledig scherm, ook zonder internet.</p></div>
-    ${offer ? '' : `<div class="ins-how"><ol><li>Tik op ${SHARE} <b>Deel</b></li><li>Kies ${PLUS} <b>Zet op beginscherm</b></li></ol>
+  card.innerHTML = `<img src="icons/icon.svg" alt="" width="48" height="48">
+    <div class="ins-text"><h2 id="ins-title">Zet op je startscherm</h2>
+    <p>Volledig scherm, ook zonder internet.</p></div>
+    ${offer ? '' : `<div class="ins-how" id="ins-how" hidden><ol><li>Tik op ${SHARE} <b>Deel</b></li><li>Kies ${PLUS} <b>Zet op beginscherm</b></li></ol>
       <p class="ins-note">Zie je Deel niet? Tik dan eerst op <b>•••</b>.${played() ? ' Je begint daar met een nieuw spel: je sterren blijven hier in de browser.' : ''}</p></div>`}
-    <div class="ins-actions">${offer ? '<button class="btn ghost" type="button" data-no>Niet nu</button><button class="btn dark" type="button" data-yes>Toevoegen</button>' : '<button class="btn ghost" type="button" data-no>Oké</button>'}</div>`;
+    <div class="ins-actions">${offer ? '<button class="btn ghost" type="button" data-no>Niet nu</button><button class="btn dark" type="button" data-yes>Toevoegen</button>' : '<button class="btn ghost" type="button" data-no>Niet nu</button><button class="btn dark" type="button" data-how aria-expanded="false" aria-controls="ins-how">Hoe werkt dat?</button>'}</div>`;
   // Above the tab bar, when it is at the bottom of the screen.
   const bar = $('#menu [role="tablist"], [role="tablist"].tabbar')?.getBoundingClientRect();
   if (bar && bar.height && bar.height < 120 && bar.bottom > innerHeight - 40) card.style.setProperty('--ins-bottom', `${Math.round(innerHeight - bar.top)}px`);
   card.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
   card.querySelector('[data-no]').addEventListener('click', close);
+  // The steps only when asked for: the card stays small and off the menu's main button.
+  card.querySelector('[data-how]')?.addEventListener('click', (e) => {
+    card.querySelector('.ins-how').hidden = false;
+    card.querySelector('[data-no]').textContent = 'Oké';
+    card.querySelector('[data-no]').focus({ preventScroll: true });
+    e.currentTarget.remove();
+  });
   card.querySelector('[data-yes]')?.addEventListener('click', async () => {
     const o = offer;
     offer = null;           // it can be used only once

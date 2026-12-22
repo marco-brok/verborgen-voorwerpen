@@ -2,23 +2,28 @@
 .install {
   position: fixed; z-index: 35; left: 50%; bottom: calc(var(--ins-bottom, var(--sab)) + 12px);
   width: min(460px, calc(100vw - 24px - var(--sal) - var(--sar))); max-height: calc(100dvh - var(--ins-bottom, var(--sab)) - 24px); overflow-y: auto;
-  transform: translateX(-50%); box-sizing: border-box; padding: 16px;
+  transform: translateX(-50%); box-sizing: border-box; padding: 12px 14px;
   display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; align-items: center;
   border-radius: 24px; background: var(--paper); color: var(--ink);
   box-shadow: 0 18px 50px rgba(46, 24, 8, .34), 0 0 0 1px var(--line);
   animation: install-in .4s cubic-bezier(.2, .9, .3, 1.1) both;
 }
 @keyframes install-in { from { transform: translate(-50%, 40px); opacity: 0; } }
-.install img { border-radius: 15px; }
-.install h2 { margin: 0 0 4px; font-size: 1.12rem; line-height: 1.2; }
-.install p { margin: 0; color: var(--ink-soft); font-size: .95rem; line-height: 1.4; }
+.install img { border-radius: 11px; }
+.install h2 { margin: 0 0 2px; font-size: 1.08rem; line-height: 1.2; }
+.install p { margin: 0; color: var(--ink-soft); font-size: .9rem; line-height: 1.35; }
 .ins-how { grid-column: 1 / -1; }
 .install ol { margin: 8px 0 6px; padding: 0; list-style: none; counter-reset: i; display: flex; flex-wrap: wrap; gap: 7px 18px; font-size: 1rem; }
 .install li { counter-increment: i; display: flex; align-items: center; gap: 7px; }
 .install li::before { content: counter(i); flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--gold); font-size: .85rem; font-weight: 800; }
 .ins-ico { flex: none; width: 24px; height: 24px; color: #2f6fd0; }
 .install .ins-note { font-size: .86rem; }
-.ins-actions { grid-column: 1 / -1; display: flex; gap: 10px; margin-top: 12px; }
-.ins-actions .btn { flex: 1; min-height: 46px; }
+.ins-actions { grid-column: 1 / -1; display: flex; gap: 10px; margin-top: 8px; }
+.ins-actions .btn { flex: 1 1 auto; min-height: 46px; padding-inline: 12px; white-space: nowrap; }
 .install .btn.dark { background: var(--ink); color: #fff; border-color: transparent; }
+/* A phone on its side: over the story card, not over the daily's button. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .install { left: auto; right: calc(12px + var(--sar)); width: 316px; transform: none; }
+  @keyframes install-in { from { transform: translateY(40px); opacity: 0; } }
+}
 @media (prefers-reduced-motion: reduce) { .install { animation: none; } }
