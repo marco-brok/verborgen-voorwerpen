@@ -223,3 +223,10 @@ lock: { type, title, question, hint, answer, items },  // opens when everything 
 - No chain may be unsolvable: `node tools/check-story.mjs` checks both stories (targets exist, `item` is not itself
   revealed by its own use, every revealed id is a target, answers have the right form).
 - Storage: `vv:story2`. The first story's data and storage do not change.
+
+### Added while building the second story
+
+- One `createStory()` per story (`js/storymode.js`); the first keeps its storage keys, others get their own `id`.
+- Optional per use: `also: [{x, y, r}]` — other places where the item works just as well.
+- Optional per story: `faces: [who, who]` (menu card) and `ending: { faces, text: [] }` (last screen).
+- The page itself never pinch-zooms (`html { touch-action: pan-x pan-y }`). Zooming is the game's.

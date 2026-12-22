@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- The three locks (js/locks.js) with example data: tools/locks.html, or ?type=cijfers|klok|volgorde.
+     &digits=5 gives a longer combination. -->
+<html lang="nl"><head><meta charset="utf-8"><title>Sloten</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="../css/modes.css"><link rel="stylesheet" href="../css/locks.css">
+<style>#menu .btn { margin: 0 8px 8px 0; }</style>
+</head><body><div id="app"><section id="menu" class="screen active"><div class="menu-inner">
+<h1>Sloten</h1><p>Kies een slot om te testen.</p>
+<p><button class="btn primary" type="button" data-open="cijfers">Cijferslot</button><button class="btn primary" type="button" data-open="klok">Klok</button><button class="btn primary" type="button" data-open="volgorde">Volgorde</button></p>
+<p id="result" role="status"></p>
+</div></section></div>
+<script type="module">
+import { openLock } from '../js/locks.js';
+import * as audio from '../js/audio.js';
+
+const stroke = 'stroke="#5a3a20" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
+const items = [
+  { id: 'vis', label: 'Vis', svg: `<path d="M12 50q22-30 52-6l22-18v48L64 56Q34 80 12 50z" fill="#5aa7c9" ${stroke}/><circle cx="30" cy="46" r="4" fill="#2a1a10"/>` },
+  { id: 'ster', label: 'Ster', svg: `<path d="M50 8l12 27 30 3-22 20 6 30-26-15-26 15 6-30L8 38l30-3z" fill="#f6b92b" ${stroke}/>` },
+  { id: 'blad', label: 'Blad', svg: `<path d="M18 82C10 36 40 12 88 14 90 62 62 90 18 82z" fill="#6fae58" ${stroke}/><path d="M12 90L66 36" fill="none" ${stroke}/>` },
+  { id: 'maan', label: 'Maan', svg: `<path d="M62 10a42 42 0 1 0 28 62A36 36 0 0 1 62 10z" fill="#f2dc8a" ${stroke}/>` },
+  { id: 'hart', label: 'Hart', svg: `<path d="M50 86C20 66 10 50 10 36a21 21 0 0 1 40-9 21 21 0 0 1 40 9c0 14-10 30-40 50z" fill="#e0574d" ${stroke}/>` },
+  { id: 'huis', label: 'Huis', svg: `<path d="M20 46v42h60V46" fill="#f4dcb4" ${stroke}/><path d="M8 52L50 14l42 38z" fill="#c9612a" ${stroke}/><path d="M42 88V66h16v22" fill="#8a5530" ${stroke}/>` },
+];
+const params = new URLSearchParams(location.search);
+const five = params.get('digits') === '5';
+const LOCKS = {
+  cijfers: { type: 'cijfers', title: 'Het kistje van opa', question: 'Opa koos de dag waarop de winkel openging: 7 februari... of was het 25 juli? Op de kalender staat een rondje om 25 juli.', hint: 'Eerst de maand, dan de dag.', answer: five ? '07250' : '0725' },
+  klok: { type: 'klok', title: 'De oude klok', question: 'Zet de klok op het uur van de thee: twintig over drie.', hint: 'De lange wijzer wijst naar de 4.', answer: '3:20' },
+  volgorde: { type: 'volgorde', title: 'Het speeldoosje', question: 'Leg de plaatjes in de volgorde van het liedje: ster, maan, hart en dan het huis.', hint: 'De ster komt eerst.', answer: ['ster', 'maan', 'hart', 'huis'], items },
+};
+window.__locks = { openLock, LOCKS, log: [], results: [] };
+const log = window.__locks.log;
+window.__locks.sfx = (n, ...a) => { log.push('sfx ' + n); if (audio.isUnlocked() && typeof audio[n] === 'function') audio[n](...a); };
+window.__locks.open = async (type) => {
+  audio.unlock();
+  const r = await openLock({ ...LOCKS[type], mount: document.querySelector('#app'), sfx: window.__locks.sfx, buzz: (k) => log.push('buzz ' + k), reduced: false });
+  window.__locks.results.push({ type, ...r });
+  document.querySelector('#result').textContent = `${type}: ${r.solved ? 'open' : 'dicht'}, ${r.tries} keer geprobeerd, ${r.hints} hints`;
+};
+for (const b of document.querySelectorAll('[data-open]')) b.addEventListener('click', () => window.__locks.open(b.dataset.open));
+if (LOCKS[params.get('type')]) window.__locks.open(params.get('type'));
+</script></body></html>

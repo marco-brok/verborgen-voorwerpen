@@ -1,0 +1,105 @@
+/* The second story: the bag, using what is in it, and the way back to the lock (js/uses.js). */
+
+.story-card[hidden] { display: none; }
+
+/* ---- the bag: bottom left, the mirror image of the hint button --------------------------- */
+.bag { --slot: var(--fab); position: absolute; left: 0; bottom: 0; pointer-events: none; }
+.bag[hidden] { display: none; }
+.hud-bottom.with-bag { padding-left: calc(var(--fab) + var(--gap)); }
+.bag-slots { display: flex; flex-direction: column-reverse; gap: 14px; }
+.bag-slot {
+  position: relative; display: grid; place-items: center; width: var(--slot); height: var(--slot); padding: 0;
+  border-radius: 18px; border: 2px solid rgba(255, 255, 255, .75); pointer-events: auto;
+}
+/* Paper instead of glass: nothing behind it has to be blurred while it moves. */
+.bag-slot[data-item] {
+  background: var(--paper); cursor: pointer; touch-action: none;
+  box-shadow: 0 0 0 3px var(--gold), 0 8px 20px rgba(120, 70, 0, .4);
+  transition: transform .16s, background .16s, box-shadow .16s;
+}
+.bag-slot.empty { border: 2px dashed rgba(122, 97, 82, .55); background: rgba(255, 247, 235, .8); color: rgba(122, 97, 82, .75); }
+.bag-slot.empty svg { width: 46%; height: 46%; }
+.bag-pic { display: block; width: 74%; height: 74%; pointer-events: none; }
+.bag-pic svg, .use-ghost svg, .use-fly svg, .use-no svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.bag-slot.coming .bag-pic, .bag-slot.coming .bag-cue { visibility: hidden; }
+.bag-cue {
+  position: absolute; left: 50%; top: -11px; transform: translateX(-50%); pointer-events: none;
+  padding: 3px 7px; border-radius: 999px; background: var(--accent-2); color: #fff;
+  font-size: .66rem; line-height: 1.1; font-weight: 900; white-space: nowrap; box-shadow: 0 2px 6px rgba(70, 30, 0, .3);
+}
+.bag-slot.held { transform: translateY(-4px); background: #ffe9ad; box-shadow: 0 0 0 4px var(--accent), 0 12px 24px rgba(120, 50, 0, .45); }
+.bag-slot.held .bag-cue { background: var(--ink); color: #ffe1a0; }
+.bag-slot.nudge .bag-pic { animation: use-shake .5s ease; }
+@media (prefers-reduced-motion: no-preference) {
+  .bag-slot[data-item]:not(.coming):not(.held) .bag-pic { animation: bag-hop 3.2s ease-in-out .8s infinite; }
+  .bag-slot[data-item]:not(.coming).nudge .bag-pic { animation: use-shake .5s ease; }
+}
+@keyframes bag-hop { 0%, 72%, 100% { transform: none; } 79% { transform: translateY(-6px) rotate(-8deg); } 86% { transform: none; } 91% { transform: translateY(-3px) rotate(6deg); } }
+@keyframes use-shake { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-6px) rotate(-7deg); } 40%, 80% { transform: translateX(6px) rotate(7deg); } }
+
+.bag-say {
+  position: absolute; left: 0; bottom: max(100% + 22px, var(--tray-h, 50px) + 26px); width: max-content; max-width: min(300px, calc(100vw - 110px)); margin: 0;
+  padding: 10px 14px; border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 10px 26px rgba(40, 20, 5, .35);
+  font-weight: 800; font-size: .95rem; line-height: 1.3; text-wrap: pretty;
+  opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity .2s, transform .2s, visibility .2s;
+}
+.bag-say.show { opacity: 1; visibility: inherit; transform: none; }
+.bag-say::after {
+  content: ""; position: absolute; left: calc(var(--slot) / 2 - 8px); bottom: -7px; width: 16px; height: 16px;
+  background: var(--paper); transform: rotate(45deg);
+}
+/* Short landscape screens: beside the slot, not on top of a stack of two. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bag-say { left: calc(100% + 12px); bottom: calc(var(--tray-h, 50px) + 24px); max-width: 330px; }
+  .bag-say::after { display: none; }
+}
+@media (orientation: portrait) {
+  .hud-bottom.with-bag { padding-left: 0; }
+  .bag { bottom: calc(100% + 14px); transition: transform .32s cubic-bezier(.3, .8, .3, 1); }
+  .bag-slots { flex-direction: row; gap: 16px; }
+  .hud-bottom.collapsed .bag { transform: translateY(calc(var(--tray-h, 60px) + 14px)); }
+}
+#play.paused .bag-say.show { visibility: hidden; }
+
+/* ---- the list: what is still hidden ------------------------------------------------------------- */
+/* A chip keeps its own width here: alone on the last row it would stretch over the whole tray. */
+.with-bag .find-list { justify-content: center; }
+.with-bag .find-list li { flex-grow: 0; }
+.find-list li.later { background: rgba(255, 247, 235, .5); box-shadow: inset 0 0 0 1.5px rgba(122, 97, 82, .35); color: var(--ink-soft); }
+.later .q {
+  flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--ink-soft); color: #fff; font-size: .78rem; font-weight: 900; line-height: 1;
+}
+.later .name { font-style: italic; }
+.find-list li.fresh { animation: li-fresh 1.5s ease; }
+@keyframes li-fresh { 0% { transform: scale(.7); background: var(--gold); } 25% { transform: scale(1.12); background: #ffe08a; } 45% { transform: none; } 75% { background: #ffe08a; } }
+
+/* ---- in the room ----------------------------------------------------------------------------------- */
+#play.holding #scene { cursor: crosshair; }
+#scene .obj.arrive { animation: fade-in .55s ease; }
+.use-glow { fill: #ffe9a0; transform-box: fill-box; transform-origin: center; animation: use-glow 1s ease-out forwards; }
+.use-spark { transform-box: fill-box; transform-origin: center; }
+@keyframes use-glow { 0% { opacity: 0; transform: scale(.4); } 20% { opacity: .75; } 100% { opacity: 0; transform: scale(1.9); } }
+.use-ghost, .use-fly {
+  position: fixed; left: 0; top: 0; z-index: 8; width: 58px; height: 58px; margin: -29px 0 0 -29px; pointer-events: none;
+  filter: drop-shadow(0 0 8px rgba(255, 220, 120, .95)) drop-shadow(0 4px 6px rgba(0, 0, 0, .35)); will-change: transform;
+}
+.use-ghost { opacity: 0; }
+.use-ghost.on { opacity: 1; }
+.use-ghost svg { width: 74%; height: 74%; margin: 13%; }
+.use-ghost.drag svg { width: 100%; height: 100%; margin: 0; }
+.use-no { position: absolute; width: 50px; height: 50px; margin: -25px 0 0 -25px; animation: use-no .8s ease forwards; }
+.use-no svg { animation: use-shake .5s ease; filter: drop-shadow(0 0 5px #fff) drop-shadow(0 3px 5px rgba(0, 0, 0, .4)); }
+@keyframes use-no { 0% { opacity: 0; } 12%, 65% { opacity: 1; } 100% { opacity: 0; } }
+.toast.use { max-width: min(92vw, 400px); border-radius: 20px; padding: 10px 18px; line-height: 1.3; text-wrap: pretty; }
+/* What happened is part of the story: never under a medal that comes in at the same moment. */
+#app:has(.medal-toast.show) .toast.use { top: calc(100% + 66px); }
+
+/* ---- everything found, the lock waits ------------------------------------------------------------------ */
+.lock-back { pointer-events: auto; box-shadow: 0 8px 22px rgba(120, 50, 0, .45); }
+.lock-back[hidden], #play.looking .toast { display: none; }
+#play.looking :is(.tray, .hint-fab, .bag, #btn-pause) { display: none; }
+#play.looking .hud-bottom { padding: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .bag-slot.nudge .bag-pic, .use-no svg, .find-list li.fresh, #scene .obj.arrive { animation: none; }
+}

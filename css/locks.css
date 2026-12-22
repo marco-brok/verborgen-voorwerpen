@@ -1,0 +1,245 @@
+/* Locks (js/locks.js): a little wooden chest, an old clock and a box with picture tiles.
+   Tokens and buttons come from style.css. Only transform and opacity ever move. */
+
+.lk {
+  position: fixed; inset: 0; z-index: 60; display: flex; overflow-y: auto; overscroll-behavior: contain;
+  padding: calc(8px + var(--sat)) calc(8px + var(--sar)) calc(8px + var(--sab)) calc(8px + var(--sal));
+  background: rgba(30, 20, 15, .72); touch-action: manipulation;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  animation: lk-fade .25s ease-out;
+}
+.lk-card {
+  position: relative; margin: auto; width: min(430px, 100%); padding: 16px 14px 14px;
+  display: flex; flex-direction: column; align-items: stretch; gap: 10px;
+  background: var(--paper); color: var(--ink); border-radius: 24px; box-shadow: 0 30px 60px rgba(0, 0, 0, .4);
+  animation: lk-card .45s cubic-bezier(.2, 1.3, .4, 1) backwards;
+}
+.lk-card:focus { outline: none; }
+.lk-text { text-align: center; }
+.lk-text h2 { margin: 0 0 4px; font-size: 1.4rem; line-height: 1.15; letter-spacing: -.015em; color: #4a2f1f; text-wrap: balance; }
+.lk-text p { margin: 0; line-height: 1.4; overflow-wrap: anywhere; }
+#lk-q { font-size: 1.02rem; font-weight: 600; text-wrap: balance; }
+.lk-text .lk-hint { margin-top: 8px; padding: 8px 12px; border-radius: 14px; background: #fff0c4; font-size: .95rem; text-align: left; }
+.lk-hint[hidden] { display: none; }
+.lk-text .lk-msg { min-height: 1.4em; margin-top: 6px; font-weight: 800; font-size: .93rem; color: #9a4a1c; }
+.lk.solved .lk-msg { color: #24713c; }
+.lk-help { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.lk-help .btn:not([hidden]) { margin-top: 6px; background: #fff0c4; border-color: #ecd28a; }
+.lk-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.lk-actions .btn { flex: 1 1 auto; padding: 0 14px; white-space: nowrap; }
+.lk.busy .lk-actions, .lk.busy .lk-turns { opacity: .45; pointer-events: none; }
+.lk-sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.lk-object { position: relative; display: flex; justify-content: center; align-items: center; min-width: 0; }
+.lk-thing { position: relative; width: 100%; display: flex; justify-content: center; }
+.lk-thing.shake { animation: lk-shake .45s ease; }
+.lk-glow {
+  position: absolute; left: 50%; top: 40%; width: 340px; height: 260px; margin: -130px 0 0 -170px; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 205, 80, .7), rgba(255, 205, 80, 0));
+  opacity: 0; transform: scale(.5); transition: opacity .5s, transform .7s ease-out;
+}
+.lk.solved .lk-glow { opacity: 1; transform: none; }
+.lk-sparks { position: absolute; left: 50%; top: 40%; width: 0; height: 0; pointer-events: none; z-index: 3; }
+.lk-sparks i {
+  position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; background: var(--gold); opacity: 0;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: lk-spark .9s var(--d) ease-out;
+}
+
+/* ---- chest and box: a lid on a wooden front ------------------------------- */
+.lk-chest, .lk-box { position: relative; width: min(330px, 100%); }
+.lk-top { position: relative; }
+.lk-lid { position: relative; z-index: 1; transform-origin: 50% 0; transition: transform .7s cubic-bezier(.3, 1.5, .5, 1) .12s; }
+.lk-lid svg { display: block; width: 100%; height: auto; }
+.lk-inside { position: absolute; left: 3%; right: 3%; bottom: 0; height: 56%; overflow: hidden; border-radius: 8px 8px 0 0; background: linear-gradient(#2a170c, #6b4316); opacity: 0; transition: opacity .2s .15s; }
+.lk-inside svg { display: block; width: 100%; height: 100%; }
+.lk.solved .lk-lid { transform: perspective(520px) translateY(-6px) rotateX(64deg); }
+.lk.solved .lk-inside { opacity: 1; }
+.lk-front {
+  position: relative; padding: 12px 8px 12px; border: 3px solid #4a2712; border-radius: 4px 4px 18px 18px;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 46px, rgba(50, 24, 8, .4) 46px 48px, rgba(255, 220, 170, .14) 48px 50px),
+    linear-gradient(90deg, #7d4724, #a4673a 22%, #9a5c31 70%, #754020);
+  box-shadow: 0 10px 18px rgba(60, 30, 8, .35), inset 0 2px 0 rgba(255, 225, 180, .25);
+}
+.lk-front::before, .lk-front::after {   /* brass corners */
+  content: ""; position: absolute; bottom: -3px; width: 24px; height: 24px;
+  background: linear-gradient(135deg, #ffe59b, #b9842a);
+}
+.lk-front::before { left: -3px; border-radius: 0 0 0 18px; clip-path: polygon(0 0, 100% 100%, 0 100%); }
+.lk-front::after { right: -3px; border-radius: 0 0 18px 0; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+
+.lk-hasp { position: absolute; left: 50%; top: -18px; z-index: 2; width: 38px; height: 34px; margin-left: -19px; transform-origin: 50% 100%; transition: transform .3s ease-in, opacity .3s; border-radius: 8px 8px 19px 19px; background: linear-gradient(90deg, #b9842a, #ffe59b 45%, #a87420); border: 2px solid #8a5f17; }
+.lk-hasp i { position: absolute; left: 50%; top: 9px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #4a2f0c; box-shadow: 0 6px 0 -2px #4a2f0c; }
+.lk.solved .lk-hasp { transform: translateY(34px) rotate(14deg); opacity: 0; }
+
+/* ---- combination wheels ---------------------------------------------------- */
+.lk-plate {
+  display: flex; justify-content: center; gap: 6px; margin: 8px auto 0; padding: 4px 8px; width: fit-content; max-width: 100%;
+  border: 2px solid #8a5f17; border-radius: 16px;
+  background: linear-gradient(160deg, #ffe9a8, #dcaa43 35%, #b98529 70%, #edc765);
+  box-shadow: 0 4px 8px rgba(40, 20, 0, .45), inset 0 0 0 2px rgba(255, 245, 200, .5);
+}
+.lk-col { display: flex; flex-direction: column; align-items: center; flex: 0 1 54px; width: 54px; min-width: 44px; }
+.lk-step {
+  width: 100%; height: 44px; padding: 0; display: grid; place-items: center; cursor: pointer;
+  border: 0; border-radius: 12px; background: transparent; color: #4a2f08;
+}
+.lk-step svg { width: 28px; height: 28px; }
+.lk-step:hover { background: rgba(255, 250, 225, .4); }
+.lk-step:active svg { transform: scale(.82); }
+.lk-wheel {
+  position: relative; width: 100%; height: 90px; overflow: hidden; border-radius: 10px; cursor: ns-resize; touch-action: none;
+  background: #f8edd0; box-shadow: 0 0 0 2px #6d4a10;
+}
+.lk-wheel::after {   /* the roundness of the drum */
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(60, 32, 6, .78), rgba(60, 32, 6, .2) 26%, rgba(255, 255, 255, .1) 45%, rgba(255, 255, 255, 0) 62%, rgba(60, 32, 6, .2) 76%, rgba(60, 32, 6, .78)),
+    linear-gradient(90deg, rgba(60, 32, 6, .2), transparent 22%, transparent 78%, rgba(60, 32, 6, .2));
+}
+.lk-strip { position: absolute; inset: 0; transition: transform .16s ease-out; will-change: transform; }
+.lk-strip span { position: absolute; left: 0; right: 0; height: 34px; line-height: 34px; text-align: center; font-size: 1.9rem; font-weight: 900; font-variant-numeric: tabular-nums; color: #3a2208; }
+.lk-strip span:not(:nth-child(3)) { font-size: 1.35rem; opacity: .45; }
+.lk-wheel:focus-visible { outline: 3px solid #fff; box-shadow: 0 0 0 6px #3b2a20; outline-offset: 1px; }
+
+/* ---- the clock ------------------------------------------------------------- */
+.lk-clock { --dial: min(264px, 100vw - 76px, max(190px, 100vh - 460px)); display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+.lk-case {
+  position: relative; padding: 14px 14px 8px; border: 3px solid #4a2712;
+  border-radius: calc(var(--dial) / 2 + 17px) calc(var(--dial) / 2 + 17px) 18px 18px;
+  background:
+    repeating-linear-gradient(94deg, transparent 0 27px, rgba(50, 24, 8, .2) 27px 29px),
+    linear-gradient(90deg, #6f3d1f, #a4673a 30%, #935730 68%, #673719);
+  box-shadow: 0 10px 18px rgba(60, 30, 8, .35), inset 0 2px 0 rgba(255, 225, 180, .3);
+}
+.lk-dial { position: relative; width: var(--dial); height: var(--dial); border-radius: 50%; cursor: grab; touch-action: none; }
+.lk-clock.dragging .lk-dial { cursor: grabbing; }
+.lk-dial svg { display: block; width: 100%; height: 100%; }
+.lk-hand, .lk-pin { position: absolute; inset: 0; pointer-events: none; }
+.lk-hand { transition: transform .18s ease-out; will-change: transform; filter: drop-shadow(0 1px 2px rgba(50, 25, 0, .35)); }
+.lk-clock.dragging .lk-hand { transition: none; }
+.lk-clock.slow .lk-hand { transition: transform .85s ease-in-out; }
+.lk-drawer { position: relative; width: 58%; height: 26px; margin: 8px auto 0; }
+.lk-hole { position: absolute; inset: 0; border-radius: 6px; background: #2a170c; display: grid; place-items: center; overflow: hidden; }
+.lk-hole svg { width: 56px; height: 22px; opacity: 0; transition: opacity .2s .35s; }
+.lk-front-d { position: absolute; inset: 0; border-radius: 6px; border: 2px solid #4a2712; background: linear-gradient(#b4764a, #86512c); transition: transform .55s cubic-bezier(.3, 1.6, .5, 1) .1s; }
+.lk-front-d i { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff2c2, #d9a63c 55%, #8a5f17); }
+.lk.solved .lk-front-d { transform: translateY(17px) scale(1.07); }
+.lk.solved .lk-hole svg { opacity: 1; }
+.lk-turns { display: flex; justify-content: center; gap: 6px; width: 100%; max-width: 300px; }
+.lk-turn {
+  flex: 1; min-width: 0; min-height: 48px; padding: 2px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  border: 2px solid var(--line); border-radius: 14px; background: #fff; cursor: pointer; line-height: 1;
+}
+.lk-turn:nth-child(2) { margin-right: 10px; }
+.lk-turn b { font-size: 1.35rem; }
+.lk-turn span { font-size: .78rem; font-weight: 800; color: var(--ink-soft); }
+.lk-turn:active { transform: scale(.94); }
+
+/* ---- picture tiles ---------------------------------------------------------- */
+.lk-box { width: min(350px, 100%); }
+.lk-box .lk-top { width: 94%; margin: 0 auto; }
+.lk-box .lk-front {
+  padding: 10px 7px; border-color: #17352f; border-radius: 6px 6px 18px 18px;
+  background: linear-gradient(90deg, #2e5d53, #47806f 25%, #3f7566 70%, #29534a);
+}
+.lk-slots {
+  display: grid; grid-template-columns: repeat(var(--n), minmax(0, 60px)); justify-content: center; gap: 4px; padding: 6px 3px;
+  border: 2px solid #8a5f17; border-radius: 14px; background: linear-gradient(160deg, #ffe9a8, #dcaa43 40%, #b98529 75%, #edc765);
+}
+.lk-slot {
+  aspect-ratio: 1; min-height: 44px; min-width: 0; padding: 2px; display: grid; place-items: center; cursor: pointer;
+  border: 0; border-radius: 10px; background: #5a3b0e; box-shadow: inset 0 3px 6px rgba(0, 0, 0, .55);
+  color: #f3d98f; font-weight: 900; font-size: 1.15rem;
+}
+.lk-slot[aria-disabled="true"] { cursor: default; }
+.lk-slot.full { background: #fffaf0; box-shadow: inset 0 -3px 0 #d8c29a, 0 2px 4px rgba(40, 20, 0, .4); }
+.lk-slot svg, .lk-tile svg { display: block; width: 100%; height: 100%; min-height: 0; }
+.lk-slot.fresh svg { animation: lk-drop .25s cubic-bezier(.3, 1.6, .5, 1); }
+.lk-tiles { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 76px)); justify-content: center; gap: 7px; margin-top: 10px; }
+.lk-tile {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; min-height: 44px; padding: 5px 3px 3px; cursor: pointer;
+  border: 0; border-radius: 13px; background: linear-gradient(#fffdf6, #f3e2c0);
+  box-shadow: inset 0 -4px 0 #d3b985, 0 4px 6px rgba(10, 30, 25, .4); transition: transform .12s, opacity .2s;
+}
+.lk-tile svg { width: auto; height: auto; max-width: 100%; aspect-ratio: 1; flex: none; align-self: stretch; max-height: 54px; }
+.lk-tile span { max-width: 100%; font-size: .72rem; font-weight: 800; line-height: 1.15; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.lk-tile:active { transform: scale(.94); }
+/* Laid in a slot: pushed flat and faded, its picture now stands in the row above. */
+.lk-tile.used { opacity: .4; transform: translateY(3px); box-shadow: inset 0 3px 6px rgba(60, 40, 10, .35); }
+.lk-box .lk-slot:focus-visible, .lk-box .lk-tile:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* ---- narrow and short screens ------------------------------------------------ */
+/* A small phone upright: everything a notch tighter, so hint and help fit without scrolling. */
+@media (max-height: 640px) and (orientation: portrait) {
+  .lk-card { gap: 6px; padding-top: 10px; }
+  .lk-text h2 { font-size: 1.2rem; margin-bottom: 2px; }
+  .lk-text p, #lk-q { font-size: .9rem; line-height: 1.3; }
+  .lk-text .lk-hint { margin-top: 4px; padding: 4px 10px; font-size: .85rem; }
+  .lk-text .lk-msg { margin-top: 2px; font-size: .84rem; }
+  .lk-help .btn:not([hidden]) { margin-top: 2px; }
+  .lk-lid svg, .lk-box .lk-lid svg { height: 38px; }
+  .lk-front { padding-top: 7px; padding-bottom: 7px; }
+  .lk-plate { margin-top: 5px; padding-top: 0; padding-bottom: 0; }
+  .lk-wheel { height: 80px; }
+  .lk-strip { top: -5px; bottom: 5px; }
+  .lk-clock { --dial: 172px; gap: 6px; }
+  .lk-case { padding: 9px 12px 5px; }
+  .lk-drawer { height: 18px; margin-top: 5px; }
+  .lk-turn { min-height: 44px; }
+  .lk-box .lk-tiles { margin-top: 7px; gap: 5px; }
+  .lk-slots { padding-top: 4px; padding-bottom: 4px; }
+  .lk-tile { padding-top: 3px; }
+  .lk-tile svg { max-height: 40px; }
+}
+@media (max-width: 360px) {
+  .lk-card { padding: 12px 8px 10px; }
+  .lk-actions .btn { font-size: .95rem; }
+  .lk-actions .btn.big { padding: 0 8px; }
+  .lk-plate { gap: 4px; padding: 4px 5px; }
+  .lk-front { padding-left: 5px; padding-right: 5px; }
+}
+/* Phone on its side: the words and buttons left, the object right. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .lk-card {
+    width: min(720px, 100%); padding: 12px 14px; column-gap: 14px; row-gap: 8px;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 350px); grid-template-rows: 1fr auto;
+  }
+  .lk-text { grid-area: 1 / 1; align-self: center; }
+  .lk-actions { grid-area: 2 / 1; }
+  .lk-object { grid-area: 1 / 2 / 3 / 3; }
+  .lk-text h2 { font-size: 1.25rem; }
+  .lk-clock { --dial: min(230px, max(170px, 100vh - 150px)); gap: 8px; }
+  .lk-case { padding: 9px 12px 6px; }
+  .lk-drawer { height: 20px; margin-top: 6px; }
+  .lk-hole svg { height: 18px; }
+  .lk-turns { max-width: 260px; }
+  .lk-turn { min-height: 44px; }
+  .lk-lid svg { height: clamp(46px, 100vh - 325px, 62px); }
+  .lk-box .lk-lid svg { height: 46px; }
+  .lk-box .lk-front { padding-top: 7px; padding-bottom: 7px; }
+  .lk-box .lk-tiles { margin-top: 8px; }
+  .lk-tile svg { max-height: 46px; }
+}
+@media (orientation: landscape) and (max-height: 400px) {
+  .lk-card { padding-top: 8px; padding-bottom: 8px; }
+  .lk-text p, #lk-q { font-size: .93rem; line-height: 1.32; }
+  .lk-text .lk-hint { margin-top: 4px; padding: 5px 10px; font-size: .88rem; }
+  .lk-text .lk-msg { margin-top: 3px; font-size: .86rem; }
+}
+@media (min-width: 700px) and (min-height: 700px) {
+  .lk-card { width: 470px; padding: 24px 24px 20px; gap: 14px; }
+  .lk-text h2 { font-size: 1.7rem; }
+  #lk-q { font-size: 1.1rem; }
+  .lk-clock { --dial: min(300px, 100vh - 440px); }
+}
+
+@keyframes lk-fade { from { opacity: 0; } }
+@keyframes lk-card { from { opacity: 0; transform: translateY(26px) scale(.94); } }
+@keyframes lk-shake { 0%, 100% { transform: none; } 18% { transform: translateX(-9px) rotate(-1deg); } 38% { transform: translateX(8px) rotate(1deg); } 58% { transform: translateX(-5px); } 78% { transform: translateX(3px); } }
+@keyframes lk-spark { 0% { opacity: 0; transform: scale(.2); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(120deg) scale(1.1); } }
+@keyframes lk-drop { from { transform: translateY(-10px) scale(1.25); opacity: 0; } }
+
+/* Reduced motion (also when the engine says so): states change at once, nothing flies or shakes. */
+.lk.calm, .lk.calm * { animation: none !important; transition: none !important; }

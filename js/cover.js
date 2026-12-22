@@ -68,6 +68,7 @@ export function createCover({ svg, onSlow }) {
   let ready = false;
   let scale = 1;            // layout px per scene unit
   let patches = new Map();  // object id → what the room looks like there without it
+  let extras = new Map();   // object that comes later (js/uses.js) → what it looks like there with it
   let busy = 0;
   let mover = null;         // the animation object that carries the cover's transform
 
@@ -93,10 +94,13 @@ export function createCover({ svg, onSlow }) {
     for (const c of root.querySelectorAll('canvas')) free(c);
     root.replaceChildren();
     patches = new Map();
+    extras = new Map();
   }
 
   // `full` and `bare` are scene markup with and without the objects to find; `boxes` are those
-  // objects' boxes in scene units ({ id, x, y, w, h }). `calm()` says nothing is moving now.
+  // objects' boxes in scene units ({ id, x, y, w, h, later }). An object with `later` is not in the
+  // room yet: it is cut out of the bitmap and kept, so that showing it (came()) is one small canvas
+  // on top, at once, and never a new painting of the room. `calm()` says nothing is moving now.
   async function prepare({ full, bare, boxes, pxPerUnit, calm }) {
     clear();
     const my = token, stop = () => my !== token;
@@ -111,19 +115,26 @@ export function createCover({ svg, onSlow }) {
       if (stop()) return;
       const dpr = Math.min(3, window.devicePixelRatio || 1);
       scale = m / dpr;
-      const el = toElement(main);
-      el.style.cssText = `width:${W * scale}px;height:${H * scale}px`;
+      const cut = (from, x, y, pw, ph) => {
+        const c = Object.assign(document.createElement('canvas'), { width: pw, height: ph });
+        c.getContext('2d').drawImage(from, x, y, pw, ph, 0, 0, pw, ph);
+        c.style.cssText = `left:${x / dpr}px;top:${y / dpr}px;width:${pw / dpr}px;height:${ph / dpr}px`;
+        return c;
+      };
+      const wipe = [];
       for (const b of boxes) {
         const x = Math.max(0, Math.floor(b.x * m) - 3), y = Math.max(0, Math.floor(b.y * m) - 3);
         const pw = Math.min(w, Math.ceil((b.x + b.w) * m) + 3) - x, ph = Math.min(h, Math.ceil((b.y + b.h) * m) + 3) - y;
         if (pw < 1 || ph < 1) continue;
-        const c = Object.assign(document.createElement('canvas'), { width: pw, height: ph });
-        c.getContext('2d').drawImage(without, x, y, pw, ph, 0, 0, pw, ph);
-        c.style.cssText = `left:${x / dpr}px;top:${y / dpr}px;width:${pw / dpr}px;height:${ph / dpr}px`;
-        patches.set(b.id, c);
+        patches.set(b.id, cut(without, x, y, pw, ph));
+        if (b.later) { extras.set(b.id, cut(main, x, y, pw, ph)); wipe.push([patches.get(b.id), x, y]); }
       }
+      for (const w of wipe) main.getContext('2d').drawImage(...w);
+      const el = toElement(main);
+      el.style.cssText = `width:${W * scale}px;height:${H * scale}px`;
       without.width = 0; without.height = 0;
       root.append(el);
+      for (const id of come) if (extras.has(id)) root.append(extras.get(id));
       for (const id of gone) if (patches.has(id)) root.append(patches.get(id));
       ready = true;
       while (!judged && !stop()) {
@@ -136,6 +147,7 @@ export function createCover({ svg, onSlow }) {
     } catch (e) { console.warn(e); /* viewport.js then moves the svg itself */ }
   }
   let gone = new Set();     // found before the bitmap was finished
+  let come = new Set();     // … and what came into the room before that
 
   function rest(now = false) {
     const my = ++busy;
@@ -149,9 +161,10 @@ export function createCover({ svg, onSlow }) {
   return {
     fx,
     get ready() { return ready; },
-    start(o) { gone = new Set(); return prepare(o); },
+    start(o) { gone = new Set(); come = new Set(); return prepare(o); },
     clear,
     found(id) { gone.add(id); if (ready && patches.has(id)) root.append(patches.get(id)); },
+    came(id) { come.add(id); if (ready && extras.has(id)) root.append(extras.get(id)); },
     // The view starts to move: lie on top.
     show() { busy++; lie(true); },
     move(v, size) {

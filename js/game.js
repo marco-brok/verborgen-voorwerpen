@@ -21,6 +21,9 @@
 // Round 4: free play has a round TYPE (words, shadows, riddles). js/roundtypes.js has the
 // rules and the trays of the new two; G.type is always 'woorden' in the daily and the story.
 //
+// Round 5: in the second story found objects are USED and a chapter may end with a lock. All of
+// that is js/uses.js; without `uses` in the chapter every call to it here does nothing.
+//
 // Every path here is relative: the site is served from a GitHub Pages subpath.
 
 import { SCENES } from './scenes/index.js';
@@ -38,6 +41,7 @@ import { createDifferences } from './differences.js';
 import { createCover } from './cover.js';
 import { createTabs, createPuzzles, createGoOn, whenNear } from './menutabs.js';
 import { createStills } from './stills.js';
+import { createUses } from './uses.js';
 
 // ---- tuning --------------------------------------------------------------------
 // Difficulty (free play; the daily picks its own via daily.dailyRules). `tol` is the
@@ -160,13 +164,15 @@ function placement(o, k = 0) {
 // Free play: a random spot per object, avoiding the one it had last round in this
 // scene when it has another — so replaying a room really moves things around.
 const lastSpots = new Map();   // sceneId → Map(objectId → k)
-function randomSpots(scene) {
+// `fixed` (a chapter's `spot`): object id → the spot it must have this round.
+function randomSpots(scene, fixed = {}) {
   const prev = lastSpots.get(scene.id) || new Map();
   const out = new Map();
   for (const o of scene.objects) {
     let opts = Array.from({ length: spotCount(o) }, (_, k) => k);
     if (opts.length > 1) opts = opts.filter((k) => k !== prev.get(o.id));
-    out.set(o.id, opts[Math.floor(Math.random() * opts.length)]);
+    const f = fixed[o.id];
+    out.set(o.id, Number.isInteger(f) && f >= 0 && f < spotCount(o) ? f : opts[Math.floor(Math.random() * opts.length)]);
   }
   lastSpots.set(scene.id, out);
   return out;
@@ -241,7 +247,7 @@ function hudInsets() {
   // Full-width bands: the top bar and the tray (including the handle on top of it).
   const top = layoutBox(el.hudTop);
   if (top) p.top = Math.max(p.top, top.bottom + HUD_AIR);
-  for (const n of [el.tray, el.trayToggle]) {
+  for (const n of [el.tray, el.trayToggle, uses.back]) {
     const b = layoutBox(n);
     if (b) p.bottom = Math.max(p.bottom, H - b.top + HUD_AIR);
   }
@@ -253,6 +259,12 @@ function hudInsets() {
     if (!b || b.top >= H - p.bottom || b.bottom <= p.top) continue;
     const addR = W - b.left + HUD_AIR - p.right, addB = H - b.top + HUD_AIR - p.bottom;
     if (addR / W <= addB / H) p.right += Math.max(0, addR); else p.bottom += Math.max(0, addB);
+  }
+  // The bag (js/uses.js) is the same thing on the left.
+  const bag = layoutBox(uses.bag);
+  if (bag && bag.top < H - p.bottom) {
+    const addL = bag.right + HUD_AIR - p.left, addB = H - bag.top + HUD_AIR - p.bottom;
+    if (addL / W <= addB / H) p.left += Math.max(0, addL); else p.bottom += Math.max(0, addB);
   }
   return p;
 }
@@ -269,7 +281,7 @@ const vp = createViewport(el.svg, {
   ambient: '.layer-bg, .layer-fg',   // held still while the view moves
   onTap: (x, y) => onTap(x, y),
   // A quick second tap on something still to be found is a tap, not a double-tap zoom.
-  isTarget: (x, y) => !!(live() && performance.now() >= G.lockUntil && (hitTest(x, y) || secret.waiting(x, y))),
+  isTarget: (x, y) => !!(live() && performance.now() >= G.lockUntil && (uses.wants(x, y) || hitTest(x, y) || secret.waiting(x, y))),
   onDoubleTap: () => { if (G?.pendingMiss) { clearTimeout(G.pendingMiss); G.pendingMiss = null; } },
   onChange: (z) => {
     el.svg.classList.toggle('zoomed', z > 1.01);
@@ -635,7 +647,7 @@ function startRound(scene, dly = null, opts = {}) {
   const diff = chap ? { ...DIFFS[DEFAULT_DIFF], hints: chap.chapter.hints } : DIFFS[diffKey] || DIFFS[DEFAULT_DIFF];
   const type = dly || chap ? DEFAULT_TYPE : typeId();
   const objects = dly ? dly.objects : scene.objects;
-  const spots = dly ? new Map(Object.entries(dly.spots)) : randomSpots(scene);
+  const spots = dly ? new Map(Object.entries(dly.spots)) : randomSpots(scene, chap?.chapter.spot);
   const place = new Map(objects.map((o) => [o.id, placement(o, spots.get(o.id) || 0)]));
   const ids = dly ? dly.targets.slice() : chap ? chap.chapter.targets.slice() : shuffle(objects.map((o) => o.id)).slice(0, Math.min(diff.targets, objects.length));
   const byId = new Map(objects.map((o) => [o.id, o]));
@@ -682,9 +694,11 @@ function startRound(scene, dly = null, opts = {}) {
   el.fx.innerHTML = '';
   vp.cancelGesture();
 
-  const names = ids.map((id) => byId.get(id)).sort((a, b) => a.name.localeCompare(b.name, 'nl'));
-  if (!board.start(type, scene, ids.map((id) => byId.get(id)))) el.list.innerHTML = names.map((o) => `
-    <li data-id="${esc(o.id)}"><span class="tick" aria-hidden="true"><svg><use href="#i-check"/></svg></span><span class="name">${esc(o.name)}</span></li>`).join('');
+  uses.start(chap?.chapter, byId);
+  // What still has to come out of something is on the list from the start, as a "?", at the end.
+  const names = ids.map((id) => byId.get(id)).sort((a, b) => uses.later(a.id) - uses.later(b.id) || a.name.localeCompare(b.name, 'nl'));
+  if (!board.start(type, scene, ids.map((id) => byId.get(id)))) el.list.innerHTML = names.map((o) => (uses.later(o.id) ? uses.laterItem(o) : `
+    <li data-id="${esc(o.id)}">${listItem(o)}</li>`)).join('');
 
   el.list.dataset.count = String(ids.length);
 
@@ -695,12 +709,14 @@ function startRound(scene, dly = null, opts = {}) {
   vp.reset(false);
   night.start(G.night);
   startCover();
+  uses.hide();
   updateHud();
   timerIv = setInterval(updateTimer, 250);
   setMood(scene.id);
   if (G.tutorial) startCoach();
   else startToast();
 }
+const listItem = (o) => `<span class="tick" aria-hidden="true"><svg><use href="#i-check"/></svg></span><span class="name">${esc(o.name)}</span>`;
 // Paint the room to a bitmap for zooming and panning (js/cover.js), once the round is running.
 function startCover() {
   const { scene, byId, place, targetSet } = G;
@@ -708,9 +724,9 @@ function startCover() {
   const markup = (list) => sceneMarkup(scene, ENGINE_DEFS, list, place).replace('</g><g class="layer-fg"', () => `${pip}</g><g class="layer-fg"`);
   cover.start({
     full: markup(all), bare: markup(all.filter((o) => !targetSet.has(o.id))),
-    boxes: [...targetSet].map((id) => ({ id, ...sceneBox(id) })),
+    boxes: [...targetSet].map((id) => ({ id, ...sceneBox(id), later: uses.later(id) })),
     pxPerUnit: Math.min(3, window.devicePixelRatio || 1) / vp.unitsPerPx(),
-    calm: () => !vp.moving && live(),
+    calm: () => !vp.moving && (live() || uses.looking),
   });
 }
 
@@ -729,6 +745,7 @@ function endRound() {
   G = null;
   cover.clear();
   board.clear();
+  uses.stop();
   closeCoach();
   el.fx.innerHTML = '';
   document.title = 'Verborgen Voorwerpen';
@@ -777,6 +794,7 @@ function onTap(cx, cy) {
   sfx.unlock();
   if (!live()) return;
   if (performance.now() < G.lockUntil) { showLock(); return; }
+  if (uses.tap(cx, cy)) return;
   if (tapPip(cx, cy)) return;
   const id = hitTest(cx, cy);
   if (id) {
@@ -786,7 +804,7 @@ function onTap(cx, cy) {
     found(id);
     return;
   }
-  if (tapPip(cx, cy, true)) return;
+  if (tapPip(cx, cy, true) || uses.ask(cx, cy)) return;
   const token = G.token;
   const t = setTimeout(() => {
     if (!G || G.token !== token) return;
@@ -808,7 +826,7 @@ function hitTest(cx, cy) {
   const tol = Math.max(G.diff.tol, TOLERANCE_PX * vp.unitsPerPx());
   let best = null, bestD = Infinity, bestC = Infinity;
   for (const id of G.targets) {
-    if (G.found.has(id)) continue;
+    if (G.found.has(id) || uses.later(id)) continue;
     const b = sceneBox(id);
     const dx = Math.max(b.x - p.x, 0, p.x - (b.x + b.w));
     const dy = Math.max(b.y - p.y, 0, p.y - (b.y + b.h));
@@ -834,11 +852,13 @@ function found(id) {
   const token = G.token;
   setTray(true);
   board.found(id);
+  uses.found(id);
   revealInTray(li);
 
   if (reduced()) {
     g.classList.add('found');
     li?.classList.add('found');
+    uses.land(id);
   } else {
     // Pop: a glowing copy above the foreground (so a tucked-away object pops out
     // from behind the curtain), a ring burst and sparkles, then it flies to the list.
@@ -918,7 +938,7 @@ function combo(box) {
 }
 
 function flyToList(o, p, box, crect, li) {
-  const done = () => { li?.classList.add('found'); };
+  const done = () => { li?.classList.add('found'); uses.land(o.id); };
   if (!li) return done();
   const size = clamp(Math.max(crect.width, crect.height) * 1.5, 56, 140);
   const side = Math.max(box.w, box.h) * 1.3;
@@ -931,7 +951,7 @@ function flyToList(o, p, box, crect, li) {
   f.innerHTML = `<svg viewBox="${box.cx - side / 2} ${box.cy - side / 2} ${side} ${side}" width="100%" height="100%"><g transform="${objTransform(p)}">${o.svg}</g></svg>`;
   document.body.append(f);
   revealInTray(li);
-  const lr = (li.querySelector('.fly-to') || li).getBoundingClientRect();
+  const lr = (uses.slot(o.id) || li.querySelector('.fly-to') || li).getBoundingClientRect();
   const tx = lr.left + lr.width / 2 - cx, ty = lr.top + lr.height / 2 - cy;
   f.animate([
     { transform: 'translate(0,0) scale(1.15)', opacity: 1 },
@@ -1016,13 +1036,16 @@ function showToast(text, ms = 1500, kind = '') {
 // ---- hints ---------------------------------------------------------------------------------------
 function useHint() {
   if (!live() || G.hintsLeft <= 0 || G.hintActive) return;
-  const open = G.targets.filter((id) => !G.found.has(id));
-  if (!open.length) return;
+  const open = G.targets.filter((id) => !G.found.has(id) && !uses.later(id));
+  if (el.toast.classList.contains('use')) el.toast.className = 'toast';   // a long line, and the hint may be under it
+  // Something in hand, or nothing left to find before something is used: the hint is where to use it.
+  const place = uses.hint(!open.length);
+  if (!open.length && !place) return;
   // Shadows and riddles: the one the player is on. Words: any.
-  const id = board.hintTarget(HINT_MS) ?? open[Math.floor(Math.random() * open.length)];
+  const id = place ? null : board.hintTarget(HINT_MS) ?? open[Math.floor(Math.random() * open.length)];
   // The tray opens first: the hint is framed in the space the open tray leaves.
   setTray(true);
-  const b = sceneBox(id);
+  const b = place || sceneBox(id);
   const objR = Math.max(12, Math.hypot(b.w, b.h) / 2);
   // A circle 2–3× the object, centred off the object so it points at the area,
   // not the exact spot — but always containing the whole object. It is capped so
@@ -1030,8 +1053,8 @@ function useHint() {
   // has little room between the top bar and the tray), and kept inside the scene
   // so the pan clamp can always bring all of it out from under the overlays.
   // (Pulling the centre inwards never loses the object: it lies inside the scene.)
-  const r = Math.max(objR * 1.15, Math.min(clamp(objR * rand(2, 3), 70, 280), vp.fitRadius()));
-  const off = rand(0.35, 0.75) * Math.max(0, r - objR);
+  const r = place ? Math.min(Math.max(place.r * 1.4, 60), vp.fitRadius()) : Math.max(objR * 1.15, Math.min(clamp(objR * rand(2, 3), 70, 280), vp.fitRadius()));
+  const off = place ? 0 : rand(0.35, 0.75) * Math.max(0, r - objR);
   const ang = rand(0, Math.PI * 2);
   const cx = clamp(b.cx + Math.cos(ang) * off, Math.min(r, 800), 1600 - Math.min(r, 800));
   const cy = clamp(b.cy + Math.sin(ang) * off, Math.min(r, 500), 1000 - Math.min(r, 500));
@@ -1429,6 +1452,13 @@ async function showTutorial() {
 // The features live in their own modules; this is only where they meet the engine.
 const night = createNight({ play: el.play, frame: el.frame, svg: el.svg, above: cover.fx, vp, reduced, live });
 const secret = createSecret({ svg: el.svg, fxSvg: cover.fx, vp, reduced });
+const uses = createUses({
+  play: el.play, hud: el.hudBottom, frame: el.frame, fxDom: el.fx, list: el.list, listItem, svg: el.svg, cover, vp, night, store, reduced, live,
+  sfx: sfxCall, buzz, toast: showToast, tapPip,
+  // Using something is not finding something, but it does keep a running combo alive.
+  onUse: () => { const t = elapsed(); if (G.lastFindAt != null && t - G.lastFindAt <= COMBO_MS) G.lastFindAt = t; },
+});
+new ResizeObserver(() => vp.refresh(true)).observe(uses.bag);
 const progress = createProgress({
   store, sceneIds: SCENES, diffIds: Object.keys(DIFFS), getBest,
   onMedal: createMedalToast({ sfx: sfxCall }),
@@ -1437,14 +1467,30 @@ const album = createAlbum({
   before: el.play, progress, sceneIds: SCENES, loadScene, still,
   pipArt: () => secret.art, sfx: sfxCall, onOpen: (screen) => show(screen, true),
 });
-const story = createStory({
-  before: el.play, card: $('#story-card'), store, loadScene, thumbImg, starIcons, fmt, sfx: sfxCall,
+const storyDeps = {
+  before: el.play, store, loadScene, thumbImg, starIcons, fmt, sfx: sfxCall,
   confetti: (canvas) => (reduced() ? null : confetti(canvas)),
   startRound: (scene, st) => startRound(scene, null, { story: st }),
   goMenu,
   onOpen: (screen) => { endRound(); show(screen); setMood('menu'); },
-  onAllDone: () => progress.storyDone(),
-});
+};
+const story = createStory({ ...storyDeps, card: $('#story-card'), onAllDone: () => progress.storyDone() });
+// The second story is only there when its file is; without it there is no card.
+let story2 = null;
+{
+  const card = $('#story2-card') || Object.assign(document.createElement('section'), { id: 'story2-card', className: 'mode story-card' });
+  if (!card.isConnected) $('#story-card').after(card);
+  card.setAttribute('aria-labelledby', 'story2-card-title');
+  card.hidden = true;
+  import('./story2.js').then((m) => {
+    story2 = createStory({
+      ...storyDeps, id: 'story2', story: m.STORY2 || m.STORY || m.default, card, kicker: 'Verhaal 2',
+      onAllDone: () => progress.award(['verhaal2']),
+    });
+    card.hidden = false;
+    goOn.render();
+  }).catch((e) => { console.warn('[story2]', e); });
+}
 // What a game of its own gets from the engine (CONTRACT.md, round 5).
 const kit = {
   before: el.play, store, sceneIds: SCENES, loadScene, thumbImg, starIcons, fmt, confetti,
@@ -1475,10 +1521,10 @@ const goOn = createGoOn({ store, puzzles, toRooms: () => { tabs.go('spelen'); ta
 // One line for who has never played anything.
 const greet = () => { $('#hello').hidden = !!store.get('tutorial', false); };
 greet();
-function renderModeCards() { story.renderCard(); album.refresh(); }
+function renderModeCards() { story.renderCard(); story2?.renderCard(); album.refresh(); }
 
 // Leaving a round: a chapter goes back to the chapters, anything else to the menu.
-const leaveRound = () => (G?.story ? story.open() : goMenu());
+const leaveRound = () => (G?.story ? G.story.from.open() : goMenu());
 
 function tapPip(cx, cy, near = false) {
   const hit = secret.tap(cx, cy, near);
@@ -1491,13 +1537,16 @@ function tapPip(cx, cy, near = false) {
   return !!hit;
 }
 
-function finishChapter() {
-  const s = G.scene, zen = G.zen, n = G.targets.length;
+async function finishChapter() {
+  // A lock comes first; the clock has already stopped. Not solved: the player went away.
+  const mine = G, { lock } = G.story.chapter;
+  if (lock && (!(await uses.lock(lock)) || G !== mine)) return;
+  // Every use is a step of its own, worth the time of one object and a half.
+  const s = G.scene, zen = G.zen, n = G.targets.length + uses.count * 1.5;
   const stars = zen ? 0 : starsFor(G.final, G.hintsUsed, G.misses, n, G.night);
   progress.round({ scene: s, misses: G.misses, stars, diff: G.diffKey, night: G.night });
-  sfx.win();
-  buzz('win');
-  story.finish(G.story.index, {
+  if (!lock) { sfx.win(); buzz('win'); }   // a lock that opens has just done that
+  G.story.from.finish(G.story.index, {
     stars, time: G.final, misses: G.misses, hintsUsed: G.hintsUsed, zen, rule: zen ? '' : ruleHtml(n, G.night),
   });
 }
