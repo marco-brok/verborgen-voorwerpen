@@ -103,6 +103,7 @@ if (menu && !framed) {
   new MutationObserver(() => { if (menu.classList.contains('active')) soon(); else { clearTimeout(timer); close(); } })
     .observe(menu, { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('click', (e) => { if (e.target.closest?.('[data-install]')) setTimeout(show, 50); });
+  document.querySelector('#tab-vandaag')?.addEventListener('click', soon);   // back from another tab
   sync();
   soon();
 }
