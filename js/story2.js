@@ -27,6 +27,13 @@ export const STORY2 = {
   title: 'Pip en de brief die nooit aankwam',
   tagline: 'Een brutale ekster, een vergeelde envelop en een afspraak van vijftig jaar geleden.',
   people: { oma: 'Oma Toos', pip: 'Pip', professor: 'Professor Bloem', opa: 'Opa Jan', koopman: 'Koopman Sjaak', winkelier: 'Mevrouw Tol', conducteur: 'Conducteur Wim' },
+  // The two faces on the menu card, and the last screen (js/storymode.js).
+  faces: ['koopman', 'pip'],
+  ending: {
+    faces: ['winkelier', 'pip', 'koopman'],
+    text: ['Het bootje vaart, en Riet draagt haar ringetje weer. Tussen de markt en de speelgoedwinkel is het sindsdien nooit meer stil.',
+      'En Pip? Die zit boven op de brievenbus te wachten. Je weet maar nooit.'],
+  },
   chapters: [
     // ── 1. One very simple use, no lock: this chapter teaches the idea. ──
     { id: 'p1', scene: 'keuken', title: 'Post door het raam', hints: 3,
@@ -36,8 +43,9 @@ export const STORY2 = {
         { who: 'oma', text: 'Dat is Pip, een ekster. Hij liet een oude brief vallen. Hij zit nog dicht!' },
         { who: 'oma', text: 'Zonder bril kan ik niets lezen. Die ligt in een la. Zoek eerst het sleuteltje.' } ],
       uses: [
-        // Drawer with keyhole under the worktop. bril: any of its spots (table, shelf, floor).
-        { item: 'sleutel', at: { x: 882, y: 609, r: 55 }, label: 'de keukenla', reveals: ['bril'],
+        // The drawer under the stove. All ten in that row look alike, so each of them will do.
+        // bril: any of its spots (table, shelf, floor).
+        { item: 'sleutel', at: { x: 882, y: 609, r: 62 }, also: [357, 488, 620, 751, 1013, 1144, 1275, 1406, 1536].map((x) => ({ x, y: 609, r: 62 })), label: 'een keukenla', reveals: ['bril'],
           text: 'Klik! De la schiet zo hard open dat oma\'s bril door de keuken vliegt. Waar is hij geland?' } ],
       outro: [
         { who: 'oma', text: '"Voor S.", van ene R. En op de postzegel staat een vuurtoren.' },
@@ -99,11 +107,11 @@ export const STORY2 = {
       targets: ['sleutel', 'magneet', 'paperclip', 'potlood', 'vingerhoed', 'theelepel', 'fluitje', 'kompas'],
       intro: [
         { who: 'koopman', text: 'Daar staat hij nog, op de werkbank. Vijftig jaar te laat, maar hij komt af!' },
-        { who: 'koopman', text: 'Zoek de spullen bij elkaar. In de oranje kist ligt vast nog iets handigs.' } ],
+        { who: 'koopman', text: 'Zoek de spullen bij elkaar. In de oranje kist zit een vakje dat op slot is.' } ],
       uses: [
         // The orange toolbox under the bench. magneet: any spot (pegboard or shelf).
-        { item: 'sleutel', at: { x: 494, y: 825, r: 70 }, label: 'de oranje kist', reveals: ['magneet'],
-          text: 'De kist klapt open en de magneet stuitert eruit. Waar is hij gebleven?' },
+        { item: 'sleutel', at: { x: 494, y: 816, r: 85 }, label: 'de oranje kist', reveals: ['magneet'],
+          text: 'Klik! Het vakje springt open en de magneet stuitert eruit. Waar is hij gebleven?' },
         // The tray of nuts and bolts on the bench. paperclip: any spot.
         { item: 'magneet', at: { x: 812, y: 580, r: 55 }, label: 'de bak met boutjes', reveals: ['paperclip'],
           text: 'Tsjak! Alle boutjes aan de magneet. Van de herrie valt er ergens een paperclip op: een ankertje!' } ],
@@ -130,8 +138,9 @@ export const STORY2 = {
         // The trailing hanging plant in the middle. veer: any spot.
         { item: 'schaar', at: { x: 800, y: 250, r: 70 }, label: 'de middelste hangplant', reveals: ['veer'],
           text: 'Knip! Een paar slierten vallen en er dwarrelt een veer door de kas. Pip was hier!' },
-        // The top cactus shelf on the left. ring: any spot.
-        { item: 'handschoen', at: { x: 150, y: 285, r: 75 }, label: 'de cactusplank', reveals: ['ring'],
+        // The cactus rack on the left: the top shelf, but every shelf has cacti. ring: any spot.
+        { item: 'handschoen', at: { x: 150, y: 285, r: 75 },
+          also: [[60, 285], [245, 285], [60, 395], [150, 395], [245, 395], [60, 505], [150, 505], [245, 505]].map(([x, y]) => ({ x, y, r: 70 })), label: 'de cactusplank', reveals: ['ring'],
           text: 'Veilig tasten tussen de stekels... Ping! Je tikt iets weg. Daar rolt Riets ringetje!' } ],
       outro: [
         { who: 'pip', text: 'Krrr...' },
