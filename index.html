@@ -61,6 +61,8 @@
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.4C5.4 15.8 3 12.4 3 9a4.7 4.7 0 0 1 9-2 4.7 4.7 0 0 1 9 2c0 3.4-2.4 6.8-9 11.4z" fill="currentColor"/></symbol>
     <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="8" r="4.2" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M11 11l8.6 8.6M16 16l2.6-2.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
     <symbol id="i-glass" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15 15l5.5 5.5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M10.2 3h3.6l.5 2.5 1.7 1 2.4-.9 1.8 3.1-1.9 1.7v2l1.9 1.7-1.8 3.1-2.4-.9-1.7 1-.5 2.7h-3.6l-.5-2.7-1.7-1-2.4.9-1.8-3.1 1.9-1.7v-2L3.8 8.7l1.8-3.1 2.4.9 1.7-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="11.6" r="2.9" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><circle cx="16" cy="8" r="2.7" fill="none" stroke="currentColor" stroke-width="2.3"/><circle cx="8" cy="16" r="2.7" fill="none" stroke="currentColor" stroke-width="2.3"/></symbol>
     <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.4C9.8 4.9 7 4.4 3.4 4.6v13.6c3.6-.2 6.4.3 8.6 1.8 2.2-1.5 5-2 8.6-1.8V4.6C17 4.4 14.2 4.9 12 6.4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 6.4V20" stroke="currentColor" stroke-width="2.2"/></symbol>
     <symbol id="i-album" viewBox="0 0 24 24"><rect x="4.4" y="3.6" width="15.6" height="16.8" rx="2.8" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8.2 3.6v16.8" stroke="currentColor" stroke-width="2.2"/><path d="M14.1 8l1.2 2.5 2.7.4-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.4z" fill="currentColor"/></symbol>
   </svg>
@@ -80,51 +82,91 @@
     <section id="menu" class="screen active" aria-label="Menu">
       <div class="menu-inner">
         <!-- ---------------------------- Vandaag ---------------------------- -->
+        <!-- "What shall I do now?": today's puzzle, and the one thing you were in the middle of. -->
         <div class="panel" id="panel-vandaag" role="tabpanel" aria-labelledby="tab-vandaag">
-        <header class="hero">
-          <div class="hero-badge" aria-hidden="true"><svg><use href="#i-glass"/></svg></div>
-          <h1 id="menu-title">Verborgen Voorwerpen</h1>
-          <p class="hero-sub">Speur in gezellige kamers naar verstopte voorwerpen. Elke ronde liggen ze ergens anders.</p>
-        </header>
+          <header class="tab-head">
+            <img class="logo" src="icons/icon.svg" alt="" width="40" height="40">
+            <h1 id="menu-title">Verborgen Voorwerpen</h1>
+            <button class="gear" type="button" data-sheet="sheet-settings" aria-haspopup="dialog" aria-label="Instellingen"><svg aria-hidden="true"><use href="#i-gear"/></svg></button>
+          </header>
+          <p class="hello" id="hello" hidden>Zoek wat er in elke kamer verstopt ligt.</p>
 
-        <!-- Dagpuzzel: one puzzle per day, the same for everyone (js/daily.js).
-             Filled by game.js; the skeleton keeps the layout from jumping. -->
-        <section class="daily loading" id="daily" aria-labelledby="daily-title">
-          <div class="daily-thumb" id="daily-thumb">
-            <span class="daily-flag" id="daily-flag"><svg class="ico" aria-hidden="true"><use href="#i-cal"/></svg><span>Vandaag</span></span>
+          <div class="today">
+            <!-- Dagpuzzel: one puzzle per day, the same for everyone (js/daily.js).
+                 Filled by game.js; the skeleton keeps the layout from jumping. -->
+            <section class="daily loading" id="daily" aria-labelledby="daily-title">
+              <div class="daily-thumb" id="daily-thumb"></div>
+              <div class="daily-body">
+                <p class="daily-kicker"><span class="daily-num" id="daily-num">Dagpuzzel</span><span class="daily-date" id="daily-date"></span></p>
+                <h2 class="daily-title" id="daily-title">Laden…</h2>
+                <p class="daily-sub" id="daily-sub">Elke dag nieuw, voor iedereen dezelfde.</p>
+                <div class="daily-result" id="daily-result" hidden></div>
+                <div class="daily-meta">
+                  <span class="streak" id="daily-streak" hidden></span>
+                  <span class="countdown" id="daily-countdown" hidden></span>
+                </div>
+                <div class="daily-actions">
+                  <button class="btn primary big" id="daily-play" type="button" disabled><svg class="ico"><use href="#i-play"/></svg><span>Speel</span></button>
+                  <button class="btn" id="daily-share" type="button" hidden><svg class="ico"><use href="#i-share"/></svg><span>Deel</span></button>
+                  <button class="btn ghost" id="daily-practice" type="button" hidden><svg class="ico"><use href="#i-redo"/></svg><span>Oefenen</span></button>
+                </div>
+              </div>
+            </section>
+
+            <!-- A half finished puzzle, or else the story where you left it (js/menutabs.js). -->
+            <button class="go-on" id="go-on" type="button" hidden></button>
           </div>
-          <div class="daily-body">
-            <p class="daily-kicker"><span class="daily-num" id="daily-num">Dagpuzzel</span><span class="daily-date" id="daily-date"></span></p>
-            <h2 class="daily-title" id="daily-title">Laden…</h2>
-            <p class="daily-sub" id="daily-sub">Elke dag nieuw, en voor iedereen dezelfde voorwerpen.</p>
-            <div class="daily-result" id="daily-result" hidden></div>
-            <div class="daily-meta">
-              <span class="streak" id="daily-streak" hidden></span>
-              <span class="countdown" id="daily-countdown" hidden></span>
-            </div>
-            <div class="daily-actions">
-              <button class="btn primary big" id="daily-play" type="button" disabled><svg class="ico"><use href="#i-play"/></svg><span>Speel</span></button>
-              <button class="btn primary" id="daily-share" type="button" hidden><svg class="ico"><use href="#i-share"/></svg><span>Deel</span></button>
-              <button class="btn ghost" id="daily-practice" type="button" hidden><svg class="ico"><use href="#i-redo"/></svg><span>Oefenen</span></button>
-            </div>
+        </div>
+
+        <!-- ---------------------------- Verhaal ---------------------------- -->
+        <div class="panel" id="panel-verhaal" role="tabpanel" aria-labelledby="tab-verhaal" hidden>
+          <header class="tab-head"><h1>Verhaal</h1><button class="gear" type="button" data-sheet="sheet-settings" aria-haspopup="dialog" aria-label="Instellingen"><svg aria-hidden="true"><use href="#i-gear"/></svg></button></header>
+          <!-- Filled by js/storymode.js. An empty one does not show; js/menutabs.js makes the one you
+               are playing large (is-main) and the other small (is-small). -->
+          <div class="stories">
+            <section class="mode story-card" id="story-card" aria-labelledby="story-card-title"></section>
+            <section class="mode story-card" id="story2-card" aria-labelledby="story2-card-title"></section>
           </div>
-        </section>
+        </div>
 
-        <!-- The story where you left it: a copy of what the card on Verhaal says (js/menutabs.js). -->
-        <button class="go-on" id="go-on" type="button" hidden></button>
+        <!-- ---------------------------- Spelen ----------------------------- -->
+        <!-- Rooms and puzzles are only made when their half is first opened. -->
+        <div class="panel" id="panel-spelen" role="tabpanel" aria-labelledby="tab-spelen" hidden>
+          <header class="tab-head"><h1>Spelen</h1><button class="gear" type="button" data-sheet="sheet-settings" aria-haspopup="dialog" aria-label="Instellingen"><svg aria-hidden="true"><use href="#i-gear"/></svg></button></header>
+          <div class="seg part-tabs" id="play-tabs" role="radiogroup" aria-label="Wat wil je spelen?">
+            <label><input type="radio" name="play-tab" value="zoeken" checked><span>Zoeken</span></label>
+            <label><input type="radio" name="play-tab" value="puzzels"><span>Puzzels</span></label>
+          </div>
+          <div id="play-zoeken">
+            <!-- What the next round is like; the choices themselves are in #sheet-round. -->
+            <button class="round-chip" id="round-chip" type="button" data-sheet="sheet-round" aria-haspopup="dialog">
+              <svg class="ico" aria-hidden="true"><use href="#i-sliders"/></svg><span class="chip-now" id="chip-now"></span><span class="chip-go">Aanpassen</span>
+            </button>
+            <div class="cards" id="cards" role="group" aria-label="Kamers"></div>
+          </div>
+          <!-- Zoek de verschillen (js/differences.js), then one tile per puzzle in js/puzzles.js. -->
+          <div class="games" id="games" role="group" aria-label="Puzzels" hidden>
+            <section class="mode vs-card tile" id="vs-card" aria-labelledby="vs-card-title"></section>
+          </div>
+        </div>
+      </div>
+    </section>
 
-        <div class="menu-options">
-          <button class="btn ghost" id="menu-mute" type="button" aria-pressed="false">
+    <!-- The two sheets of the menu (js/menutabs.js). -->
+    <div class="sheet" id="sheet-settings" role="dialog" aria-modal="true" aria-labelledby="sheet-settings-title" hidden>
+      <div class="sheet-card">
+        <header class="sheet-head"><h2 id="sheet-settings-title" tabindex="-1">Instellingen</h2><button class="sheet-close" type="button" data-close aria-label="Sluiten"><svg aria-hidden="true"><use href="#i-close"/></svg></button></header>
+        <div class="set-list">
+          <button class="set-row" id="menu-mute" type="button" aria-pressed="false">
             <svg class="ico"><use href="#i-sound"/></svg><span>Geluid aan</span>
           </button>
-          <button class="btn ghost music-btn" id="menu-music" type="button" aria-pressed="true" hidden>
+          <button class="set-row music-btn" id="menu-music" type="button" aria-pressed="true" hidden>
             <svg class="ico"><use href="#i-music"/></svg><span>Muziek aan</span>
           </button>
-          <button class="btn ghost fs-btn" id="menu-fs" type="button" hidden>
+          <button class="set-row fs-btn" id="menu-fs" type="button" hidden>
             <svg class="ico"><use href="#i-fs-on"/></svg><span>Volledig scherm</span>
           </button>
         </div>
-
         <details class="howto">
           <summary>Hoe speel je?</summary>
           <ul>
@@ -141,67 +183,44 @@
             <li><b>Raadsel</b>: je krijgt raadsels, één tegelijk. Blader met de pijlen of veeg. Elk voorwerp telt, ook als je net een ander raadsel leest. Een combo mag hier 8 seconden duren, en voor de sterren krijg je 1,8 keer zoveel tijd.</li>
             <li><b>Nacht</b>: het licht is uit en je hebt een zaklamp. Die volgt je muis, of je vinger. Op een telefoon schuif en zoom je dan met twee vingers. Voor de sterren krijg je 1,6 keer zoveel tijd.</li>
             <li>Soms zit ekster Pip ergens in de kamer. Zie je hem? Tik hem aan!</li>
-            <li><b>Zen</b>: zonder klok, strafseconden en sterren. Ook in het verhaal.</li>
+            <li><b>Zen</b>: zonder klok, strafseconden en sterren. Ook in het verhaal. Je zet het aan bij <b>Aanpassen</b>.</li>
             <li>Alles wat je vindt, komt in je <b>album</b>.</li>
             <li><b>Zoek de verschillen</b>: twee keer dezelfde kamer, met 5, 7 of 9 verschillen. Tik ze aan, in welke plaat maakt niet uit.</li>
           </ul>
-          <button class="btn ghost howto-btn" id="btn-tutorial" type="button"><svg class="ico"><use href="#i-play"/></svg><span>Toon uitleg</span></button>
+          <button class="btn ghost howto-btn" id="btn-tutorial" type="button" data-close><svg class="ico"><use href="#i-play"/></svg><span>Toon uitleg</span></button>
         </details>
-        <p class="menu-foot">Alles is met de hand getekend in SVG. Veel zoekplezier!</p>
-        </div>
-
-        <!-- ---------------------------- Verhaal ---------------------------- -->
-        <div class="panel" id="panel-verhaal" role="tabpanel" aria-labelledby="tab-verhaal" hidden>
-          <h1 class="tab-title">Verhaal</h1>
-          <p class="tab-sub">Zoek mee, hoofdstuk voor hoofdstuk.</p>
-          <!-- Filled by js/storymode.js. An empty one does not show. -->
-          <div class="stories">
-            <section class="mode story-card" id="story-card" aria-labelledby="story-card-title"></section>
-            <section class="mode story-card" id="story2-card" aria-labelledby="story2-card-title"></section>
-          </div>
-        </div>
-
-        <!-- ---------------------------- Spelen ----------------------------- -->
-        <!-- Rooms and puzzles are only made when this tab is first opened. -->
-        <div class="panel" id="panel-spelen" role="tabpanel" aria-labelledby="tab-spelen" hidden>
-          <h1 class="tab-title">Spelen</h1>
-          <h2 class="cards-head" id="games-head">Puzzels</h2>
-          <!-- Zoek de verschillen (js/differences.js), then one tile per puzzle in js/puzzles.js. -->
-          <div class="games" id="games" role="group" aria-labelledby="games-head">
-            <section class="mode vs-card tile" id="vs-card" aria-labelledby="vs-card-title"></section>
-          </div>
-
-        <div class="cards-bar">
-          <h2 class="cards-head" id="cards-head">Zoek in de kamers</h2>
-          <!-- Round type and difficulty (free play only; the daily has its own). Remembered. -->
-          <div class="seg-wrap">
-            <div class="seg" id="round-type" role="radiogroup" aria-label="Opdracht">
-              <label><input type="radio" name="round-type" value="woorden" checked><span>Woorden</span></label>
-              <label><input type="radio" name="round-type" value="schaduw"><span>Schaduw</span></label>
-              <label><input type="radio" name="round-type" value="raadsel"><span>Raadsel</span></label>
-            </div>
-            <div class="seg" id="diff" role="radiogroup" aria-label="Moeilijkheid">
-              <label><input type="radio" name="diff" value="makkelijk"><span>Makkelijk</span></label>
-              <label><input type="radio" name="diff" value="normaal" checked><span>Normaal</span></label>
-              <label><input type="radio" name="diff" value="moeilijk"><span>Moeilijk</span></label>
-            </div>
-            <label class="switch night-switch">
-              <input type="checkbox" id="opt-night">
-              <span class="switch-track" aria-hidden="true"></span>
-              <span class="switch-label">Nacht</span>
-            </label>
-            <label class="switch zen-switch">
-              <input type="checkbox" id="opt-zen">
-              <span class="switch-track" aria-hidden="true"></span>
-              <span class="switch-label">Zen <small>zonder klok</small></span>
-            </label>
-            <p class="diff-note" id="diff-note">10 voorwerpen · 3 hints · misser +10 s</p>
-          </div>
-        </div>
-        <div class="cards" id="cards" aria-labelledby="cards-head"></div>
-        </div>
       </div>
-    </section>
+    </div>
+    <div class="sheet" id="sheet-round" role="dialog" aria-modal="true" aria-labelledby="sheet-round-title" hidden>
+      <div class="sheet-card">
+        <header class="sheet-head"><h2 id="sheet-round-title" tabindex="-1">Zo speel je</h2><button class="sheet-close" type="button" data-close aria-label="Sluiten"><svg aria-hidden="true"><use href="#i-close"/></svg></button></header>
+        <!-- Round type and difficulty (free play only; the daily has its own). Remembered. -->
+        <p class="set-name" aria-hidden="true">Opdracht</p>
+        <div class="seg" id="round-type" role="radiogroup" aria-label="Opdracht">
+          <label><input type="radio" name="round-type" value="woorden" checked><span>Woorden</span></label>
+          <label><input type="radio" name="round-type" value="schaduw"><span>Schaduw</span></label>
+          <label><input type="radio" name="round-type" value="raadsel"><span>Raadsel</span></label>
+        </div>
+        <p class="set-name" aria-hidden="true">Moeilijkheid</p>
+        <div class="seg" id="diff" role="radiogroup" aria-label="Moeilijkheid">
+          <label><input type="radio" name="diff" value="makkelijk"><span>Makkelijk</span></label>
+          <label><input type="radio" name="diff" value="normaal" checked><span>Normaal</span></label>
+          <label><input type="radio" name="diff" value="moeilijk"><span>Moeilijk</span></label>
+        </div>
+        <label class="switch night-switch">
+          <input type="checkbox" id="opt-night">
+          <span class="switch-label">Nacht <small>in het donker, met een zaklamp</small></span>
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+        <label class="switch zen-switch">
+          <input type="checkbox" id="opt-zen">
+          <span class="switch-label">Zen <small>zonder klok en sterren</small></span>
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+        <p class="diff-note" id="diff-note" role="status"></p>
+        <button class="btn sheet-done" type="button" data-close>Klaar</button>
+      </div>
+    </div>
 
     <!-- ============================== PLAY ============================== -->
     <!-- The scene fills the whole screen; every control floats on top of it. -->

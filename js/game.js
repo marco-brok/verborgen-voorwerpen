@@ -36,7 +36,8 @@ import { createStory } from './storymode.js';
 import { ROUND_TYPES, DEFAULT_TYPE, createBoard } from './roundtypes.js';
 import { createDifferences } from './differences.js';
 import { createCover } from './cover.js';
-import { createTabs, createPuzzles, whenNear } from './menutabs.js';
+import { createTabs, createPuzzles, createGoOn, whenNear } from './menutabs.js';
+import { createStills } from './stills.js';
 
 // ---- tuning --------------------------------------------------------------------
 // Difficulty (free play; the daily picks its own via daily.dailyRules). `tol` is the
@@ -203,7 +204,7 @@ const el = {
   pause: $('#btn-pause'), mute: $('#btn-mute'),
   confetti: $('#confetti'),
   tag: $('#play-tag'), snack: $('#snack'),
-  daily: $('#daily'), dailyThumb: $('#daily-thumb'), dailyFlag: $('#daily-flag'),
+  daily: $('#daily'), dailyThumb: $('#daily-thumb'),
   dailyNum: $('#daily-num'), dailyDate: $('#daily-date'), dailyTitle: $('#daily-title'), dailySub: $('#daily-sub'),
   dailyResult: $('#daily-result'), dailyStreak: $('#daily-streak'), dailyCountdown: $('#daily-countdown'),
   dailyPlay: $('#daily-play'), dailyShare: $('#daily-share'), dailyPractice: $('#daily-practice'),
@@ -342,17 +343,16 @@ const cardById = new Map();
 // Runs when the Spelen tab is first opened.
 function buildMenu() {
   el.cards.innerHTML = '';
-  SCENES.forEach((id, i) => {
+  SCENES.forEach((id) => {
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'card loading';
     card.disabled = true;
     card.dataset.scene = id;
     card.innerHTML = `
-      <div class="thumb"><span class="thumb-num">${i + 1}</span></div>
+      <div class="thumb"></div>
       <div class="card-body">
         <h3 class="card-title">Laden…</h3>
-        <p class="card-sub">&nbsp;</p>
         <div class="card-best"></div>
       </div>`;
     el.cards.append(card);
@@ -369,6 +369,7 @@ function syncDiff() {
   const d = diffId(), D0 = DIFFS[d], ty = typeId(), T0 = ROUND_TYPES[ty];
   for (const r of el.type.querySelectorAll('input')) r.checked = r.value === ty;
   for (const r of el.diff.querySelectorAll('input')) r.checked = r.value === d;
+  $('#chip-now').textContent = [T0.label, D0.label, nightOn() && 'Nacht', el.zen.checked && 'Zen'].filter(Boolean).join(' · ');
   el.diffNote.textContent = `${D0.targets} ${T0.noun} · ${D0.hints} hints · misser +${D0.missPen / 1000}\u00a0s${nightOn() || T0.stars > 1 ? ' · meer tijd voor sterren' : ''}`;
   for (const [id, card] of cardById) if (!card.classList.contains('soon') && !card.classList.contains('loading')) updateCardBest(card, id);
 }
@@ -394,22 +395,22 @@ function fillCard(card, s) {
   card.disabled = false;
   card.style.setProperty('--accent-card', s.thumbColor || '#e07a3f');
   $('.card-title', card).textContent = s.title || s.id;
-  $('.card-sub', card).textContent = s.subtitle || '';
-  card.setAttribute('aria-label', `${s.title || s.id} spelen`);
-  whenNear(card, () => $('.thumb', card).prepend(thumbImg(s)));
+  whenNear(card, () => $('.thumb', card).prepend(still(s)));
   card.onclick = () => { sfx.click(); startScene(s.id); };
   updateCardBest(card, s.id);
 }
 
-// Thumbnail = the whole scene as an <img> data URI. Being its own document it
-// cannot clash with the play screen's ids (and display:none gradients).
+// The whole scene as an <img> data URI. Being its own document it cannot clash with the play
+// screen's ids (and display:none gradients). The menu shows small photographs of it (js/stills.js).
+const sceneUri = (s, w = s.width, h = s.height) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+  `<svg xmlns="${NS}" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="0 0 ${s.width} ${s.height}">${sceneMarkup(s)}</svg>`);
+const still = createStills(sceneUri);
 function thumbImg(s) {
-  const svg = `<svg xmlns="${NS}" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${s.width} ${s.height}">${sceneMarkup(s)}</svg>`;
   const img = new Image();
   img.alt = '';
   img.decoding = 'async';
   img.onerror = () => img.remove();
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  img.src = sceneUri(s);
   return img;
 }
 
@@ -418,8 +419,7 @@ function soonCard(card) {
   card.classList.add('soon');
   card.disabled = true;
   $('.card-title', card).textContent = 'Binnenkort';
-  $('.card-sub', card).textContent = 'Deze kamer wordt nog ingericht.';
-  $('.card-best', card).innerHTML = '<span class="pill">binnenkort</span>';
+  $('.card-best', card).innerHTML = '';
 }
 
 function starIcons(n) {
@@ -428,9 +428,8 @@ function starIcons(n) {
 
 function updateCardBest(card, id) {
   const best = getBest(id, diffId(), nightOn(), typeId());
-  $('.card-best', card).innerHTML = best
-    ? `<span class="stars-mini" aria-label="${best.stars} van 3 sterren">${starIcons(best.stars)}</span><span class="best-time">Beste: ${fmt(best.time)}</span>`
-    : '<span class="pill">Nog niet gespeeld</span>';
+  $('.card-best', card).innerHTML = `<span class="stars-mini">${starIcons(best?.stars || 0)}</span>${best ? `<span class="best-time">${fmt(best.time)}</span>` : ''}`;
+  card.setAttribute('aria-label', `${$('.card-title', card).textContent}, ${best ? `${best.stars} van 3 sterren, beste tijd ${fmt(best.time)}` : 'nog niet gespeeld'}`);
 }
 
 function goMenu() {
@@ -442,6 +441,8 @@ function goMenu() {
   renderDaily();
   renderModeCards();
   puzzles.refresh();
+  goOn.render();
+  greet();
   show(el.menu);
   setMood('menu');
   // Drop ?scene= (a reload should land on the menu) but keep the ?day= test override.
@@ -486,25 +487,23 @@ async function renderDaily() {
   tabs.dot(!res);
 
   el.dailyNum.textContent = `Dagpuzzel #${p.n}`;
-  el.dailyDate.textContent = daily.dutchDate(key);
+  el.dailyDate.textContent = res ? 'Opgelost' : daily.dutchDate(key);
   el.daily.classList.toggle('done', !!res);
-  el.dailyFlag.lastElementChild.textContent = res ? 'Opgelost' : 'Vandaag';
-  $('use', el.dailyFlag).setAttribute('href', res ? '#i-check' : '#i-cal');
 
+  el.dailySub.hidden = !!res;
   if (res) {
-    el.dailySub.textContent = 'Je uitslag van vandaag:';
     el.dailyResult.hidden = false;
     el.dailyResult.innerHTML = `<span class="stars-mini" aria-label="${res.stars} van 3 sterren">${starIcons(res.stars)}</span>`
       + `<span class="daily-time">${fmt(res.time)}</span>`
       + `<span class="daily-detail">${res.misses} ${res.misses === 1 ? 'misser' : 'missers'} · ${res.hints} ${res.hints === 1 ? 'hint' : 'hints'}</span>`;
   } else {
     const n = p.rules.targets;
-    el.dailySub.textContent = `Elke dag nieuw, en voor iedereen dezelfde ${COUNT_WORD[n] || n} voorwerpen op dezelfde plekken. Altijd met klok.`;
+    const word = String(COUNT_WORD[n] || n);
+    el.dailySub.textContent = `${word[0].toUpperCase()}${word.slice(1)} voorwerpen, voor iedereen dezelfde.`;
     el.dailyResult.hidden = true;
   }
   el.dailyStreak.hidden = st.streak < 1;
-  el.dailyStreak.innerHTML = `<span class="flame" aria-hidden="true">🔥</span>${st.streak} ${st.streak === 1 ? 'dag' : 'dagen'} op rij`
-    + (!res && st.streak > 0 ? '<small>speel vandaag om hem te houden</small>' : '');
+  el.dailyStreak.innerHTML = `<span class="flame" aria-hidden="true">🔥</span>${st.streak} ${st.streak === 1 ? 'dag' : 'dagen'} op rij`;
   el.dailyPlay.hidden = !!res;
   el.dailyShare.hidden = !res;
   el.dailyPractice.hidden = !res;
@@ -522,7 +521,8 @@ async function renderDaily() {
       el.daily.classList.remove('loading');
       el.daily.classList.add('broken');
       el.dailyTitle.textContent = 'Vandaag even niet';
-      el.dailySub.textContent = 'De kamer van vandaag kon niet geladen worden. Probeer het straks nog eens.';
+      el.dailySub.hidden = false;
+      el.dailySub.textContent = 'De kamer kon niet geladen worden. Probeer het straks nog eens.';
     });
 }
 
@@ -532,7 +532,7 @@ function fillDaily(s) {
   el.dailyTitle.textContent = s.title || s.id;
   el.dailyPlay.disabled = false;
   if ($('img', el.dailyThumb)?.dataset.scene !== s.id) whenNear(el.dailyThumb, () => {
-    const img = thumbImg(s);
+    const img = still(s);
     img.dataset.scene = s.id;
     $('img', el.dailyThumb)?.remove();
     el.dailyThumb.prepend(img);
@@ -1274,7 +1274,7 @@ function closeWin(animated = false) {
 function flashMenuNotice(text) {
   let n = $('.menu-notice', el.menu);
   if (!n) { n = document.createElement('p'); n.className = 'menu-notice'; n.setAttribute('role', 'alert'); }
-  document.querySelector('.panel:not([hidden]) > :is(.daily, .stories, .cards-head)')?.before(n);
+  $('.panel:not([hidden]) > .tab-head', el.menu)?.after(n);
   n.textContent = text;
   setTimeout(() => n.remove(), 4000);
 }
@@ -1434,8 +1434,8 @@ const progress = createProgress({
   onMedal: createMedalToast({ sfx: sfxCall }),
 });
 const album = createAlbum({
-  before: el.play, progress, sceneIds: SCENES, loadScene,
-  pipArt: () => secret.art, sfx: sfxCall, onClose: goMenu, onOpen: (screen) => show(screen, true),
+  before: el.play, progress, sceneIds: SCENES, loadScene, still,
+  pipArt: () => secret.art, sfx: sfxCall, onOpen: (screen) => show(screen, true),
 });
 const story = createStory({
   before: el.play, card: $('#story-card'), store, loadScene, thumbImg, starIcons, fmt, sfx: sfxCall,
@@ -1459,9 +1459,22 @@ const puzzles = createPuzzles({
   onFail: () => { show(el.menu); flashMenuNotice('Deze puzzel doet het even niet. Probeer het later nog eens.'); },
 });
 const tabs = createTabs({
-  menu: el.menu, album, show, sfx: sfxCall, reduced,
-  first: { spelen: () => { buildMenu(); puzzles.load(); }, album: puzzles.load },
+  menu: el.menu, album, show, store, sfx: sfxCall, reduced,
+  first: {
+    zoeken: buildMenu, puzzels: puzzles.load, album: puzzles.load,
+    vandaag: () => setTimeout(() => puzzles.loadKnown().then(() => goOn.render()), 200),   // after the first paint
+  },
 });
+const goOn = createGoOn({ store, puzzles, toRooms: () => { tabs.go('spelen'); tabs.part('zoeken'); },
+  // A room to show there: another one every day, but not the daily's own.
+  roomPicture(node) {
+    const d = new Date().getDate(), id = [d, d + 1].map((n) => SCENES[n % SCENES.length]).find((x) => x !== dailyScene?.id);
+    loadScene(id).then((s) => whenNear(node, () => node.append(still(s))), () => {});
+  },
+});
+// One line for who has never played anything.
+const greet = () => { $('#hello').hidden = !!store.get('tutorial', false); };
+greet();
 function renderModeCards() { story.renderCard(); album.refresh(); }
 
 // Leaving a round: a chapter goes back to the chapters, anything else to the menu.
@@ -1539,7 +1552,7 @@ el.coachSkip.addEventListener('click', () => { sfx.click(); endCoach(); });
 $('#btn-tutorial').addEventListener('click', showTutorial);
 new ResizeObserver(() => renderCoach()).observe(el.play);
 el.zen.checked = !!store.get('zen', false);
-el.zen.addEventListener('change', () => store.set('zen', el.zen.checked));
+el.zen.addEventListener('change', () => { store.set('zen', el.zen.checked); sfxCall('tick'); syncDiff(); });
 $('#btn-back').addEventListener('click', leaveRound);
 $('#btn-pause-menu').addEventListener('click', leaveRound);
 el.pause.addEventListener('click', () => (G?.pausedAt != null ? resume() : pause()));

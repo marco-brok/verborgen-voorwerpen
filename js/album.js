@@ -1,8 +1,8 @@
-// The album screen (found objects per room + medals), which is the fourth tab of the menu
-// (js/menutabs.js), and the "medaille verdiend" toast. What is collected lives in js/medals.js.
+// The album: the fourth tab of the menu (js/menutabs.js). A list of the rooms with how much of each you
+// found, a page per room with its objects, and the medals. Also the "medaille verdiend" toast.
+// What is collected lives in js/medals.js.
 //
-// Speed: 200 little drawings are not free on a phone. All rooms are laid out at once as empty
-// cells of a fixed shape, and a room's drawings are only made when it nears the screen.
+// Speed: 200 little drawings are not free on a phone, so only the room you open is drawn.
 
 import { MEDALS } from './medals.js';
 
@@ -13,32 +13,36 @@ const ico = (id, cls = 'ico') => `<svg class="${cls}" aria-hidden="true"><use hr
 const medalIco = (m) => (/^\s*<svg/.test(m.icon) ? m.icon.replace('<svg', '<svg class="ico" aria-hidden="true"') : ico(document.getElementById(`i-${m.icon}`) ? m.icon : 'star'));
 export const svgUri = (viewBox, body) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="${NS}" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${viewBox}">${body}</svg>`);
 
-export function createAlbum({ before, progress, sceneIds, loadScene, pipArt, sfx, onClose, onOpen }) {
+export function createAlbum({ before, progress, sceneIds, loadScene, still, pipArt, sfx, onOpen }) {
   const screen = document.createElement('section');
   screen.id = 'album';
   screen.className = 'screen page';
-  screen.setAttribute('aria-labelledby', 'album-title');
+  screen.setAttribute('aria-label', 'Album');
   screen.innerHTML = `
-    <div class="menu-inner page-inner">
-      <header class="page-head">
-        <button class="page-back" type="button" aria-label="Terug naar menu">${ico('back')}</button>
-        <div class="page-heading">
-          <h1 id="album-title" tabindex="-1">Album</h1>
-          <p class="page-sub" id="album-sub"></p>
+    <div class="menu-inner">
+      <div id="album-top">
+        <header class="tab-head"><h1 id="album-title" tabindex="-1">Album</h1>
+          <button class="gear" type="button" data-sheet="sheet-settings" aria-haspopup="dialog" aria-label="Instellingen"><svg aria-hidden="true"><use href="#i-gear"/></svg></button></header>
+        <div class="seg part-tabs album-tabs" role="radiogroup" aria-label="Wat wil je zien?">
+          <label><input type="radio" name="album-tab" value="rooms" checked><span>Kamers</span></label>
+          <label><input type="radio" name="album-tab" value="medals"><span>Medailles</span></label>
         </div>
-      </header>
-      <div class="seg album-tabs" role="radiogroup" aria-label="Wat wil je zien?">
-        <label><input type="radio" name="album-tab" value="rooms" checked><span>Kamers</span></label>
-        <label><input type="radio" name="album-tab" value="medals"><span>Medailles</span></label>
+        <p class="album-sub" id="album-sub"></p>
+        <ul class="album-list" id="album-rooms"></ul>
+        <ul class="medals" id="album-medals" hidden></ul>
       </div>
-      <div id="album-rooms"></div>
-      <ul class="medals" id="album-medals" hidden></ul>
+      <div id="album-room" hidden>
+        <header class="page-head">
+          <button class="page-back" type="button" aria-label="Terug naar het album">${ico('back')}</button>
+          <div class="page-heading"><h1 tabindex="-1"></h1><p class="page-sub"></p></div>
+        </header>
+        <ul class="items"></ul>
+      </div>
     </div>`;
   before.before(screen);
   const $ = (s) => screen.querySelector(s);
-  const rooms = $('#album-rooms'), medals = $('#album-medals');
-  let token = 0;
-  let shown = '';               // what the rooms were last drawn from
+  const list = $('#album-rooms'), medals = $('#album-medals'), top = $('#album-top'), room = $('#album-room');
+  let tab = 'rooms';
 
   // ---- one room -----------------------------------------------------------------------------
   // Each drawing is its own <img> document, like the menu thumbnails, so ids inside it can
@@ -64,62 +68,81 @@ export function createAlbum({ before, progress, sceneIds, loadScene, pipArt, sfx
     return out;
   }
 
-  function draw(sec, scene) {
-    const fr = framesOf(scene);
+  let inRoom = null, listY = 0;
+  function openRoom(scene) {
+    listY = screen.scrollTop;
+    inRoom = scene;
+    paintRoom();
+    top.hidden = true;
+    room.hidden = false;
+    screen.scrollTop = 0;
+    $('#album-room h1').focus({ preventScroll: true });
+  }
+  function closeRoom() {
+    const id = inRoom.id;
+    inRoom = null;
+    room.hidden = true;
+    top.hidden = false;
+    $('#album-room .items').innerHTML = '';
+    screen.scrollTop = listY;
+    rows.get(id)?.focus({ preventScroll: true });
+  }
+  function paintRoom() {
+    const scene = inRoom, have = new Set(progress.found(scene.id)), c = progress.count(scene);
+    const pip = !scene.secret ? '' : progress.pipIn(scene.id) ? ' · Pip gevonden' : ' · Pip zit hier nog ergens';
+    $('#album-room h1').textContent = scene.title || scene.id;
+    $('#album-room .page-sub').textContent = `${c.found} van ${c.total} gevonden${pip}`;
+    const items = $('#album-room .items'), fr = framesOf(scene);
+    items.innerHTML = scene.objects.map((o) => (have.has(o.id)
+      ? `<li class="item"><span class="art"></span><span class="item-name">${esc(o.name)}</span></li>`
+      : '<li class="item todo"><span class="art"><b aria-hidden="true">?</b></span><span class="item-name"><span class="sr">Nog niet gevonden</span></span></li>')).join('');
     scene.objects.forEach((o, i) => {
       const img = new Image();
       img.alt = '';
       img.decoding = 'async';
       const defs = scene.defs && /url\(|href=/.test(o.svg) ? `<defs>${scene.defs}</defs>` : '';
       img.src = svgUri(fr.get(o.id), defs + o.svg);
-      sec.querySelectorAll('.item .art')[i]?.prepend(img);
+      items.children[i].querySelector('.art').prepend(img);
     });
   }
 
-  function roomHtml(scene) {
-    const have = new Set(progress.found(scene.id));
-    const c = progress.count(scene);
-    const pip = !scene.secret ? '' : progress.pipIn(scene.id)
-      ? `<span class="room-pip yes"><img alt="" src="${svgUri('-42 -36 84 72', pipArt())}">Pip gevonden</span>`
-      : '<span class="room-pip">Pip nog niet gevonden</span>';
-    return `
-      <header class="room-head">
-        <h2>${esc(scene.title || scene.id)}</h2>
-        <span class="room-count${c.found === c.total ? ' full' : ''}">${c.found === c.total ? ico('check') : ''}${c.found}/${c.total}</span>
-        ${pip}
-      </header>
-      <ul class="items">${scene.objects.map((o) => (have.has(o.id)
-        ? `<li class="item"><span class="art"></span><span class="item-name">${esc(o.name)}</span></li>`
-        : '<li class="item todo"><span class="art"><b aria-hidden="true">?</b></span><span class="item-name"><span class="sr">Nog niet gevonden</span></span></li>')).join('')}</ul>`;
-  }
-
-  let io = null;
-  async function renderRooms() {
-    const mine = ++token;
-    io?.disconnect();
-    const loaded = (await Promise.all(sceneIds.map((id) => loadScene(id).catch(() => null)))).filter(Boolean);
-    if (mine !== token) return;
-    const y = screen.scrollTop;
-    rooms.innerHTML = '';
-    const pairs = new Map();
-    for (const s of loaded) {
-      const sec = document.createElement('section');
-      sec.className = 'room';
-      sec.dataset.scene = s.id;
-      sec.style.setProperty('--accent-card', s.thumbColor || '#e07a3f');
-      sec.innerHTML = roomHtml(s);
-      rooms.append(sec);
-      pairs.set(sec, s);
+  // ---- the list of rooms -----------------------------------------------------------------------
+  const rows = new Map();       // scene id → its button
+  let scenes = null;
+  async function loadRooms() {
+    scenes = [];
+    scenes = (await Promise.all(sceneIds.map((id) => loadScene(id).catch(() => null)))).filter(Boolean);
+    const pipUri = svgUri('-42 -36 84 72', pipArt());
+    for (const s of scenes) {
+      const li = document.createElement('li');
+      li.innerHTML = `<button class="album-row" type="button">
+        <span class="row-pic"></span>
+        <span class="row-body"><span class="row-name">${esc(s.title || s.id)}</span><span class="row-line"><span class="row-bar" aria-hidden="true"><i></i></span><span class="row-count"></span></span></span>
+        ${s.secret ? `<span class="row-pip"><img alt="" src="${pipUri}"><span class="sr"></span></span>` : ''}
+      </button>`;
+      const b = li.firstElementChild;
+      b.style.setProperty('--accent-card', s.thumbColor || '#e07a3f');
+      b.querySelector('.row-pic').append(still(s));
+      b.addEventListener('click', () => { sfx('click'); openRoom(s); });
+      list.append(li);
+      rows.set(s.id, b);
     }
-    io = new IntersectionObserver((es) => {
-      for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); draw(e.target, pairs.get(e.target)); }
-    }, { root: screen, rootMargin: '300px 0px' });
-    for (const sec of pairs.keys()) io.observe(sec);
-    screen.scrollTop = y;
-    $('#album-sub').textContent = sub();     // the totals count loaded rooms only
+    fill();
+  }
+  function fillRows() {
+    for (const s of scenes) {
+      const b = rows.get(s.id), c = progress.count(s), pip = progress.pipIn(s.id);
+      if (!b) continue;
+      b.querySelector('.row-count').textContent = `${c.found}/${c.total}`;
+      b.querySelector('.row-bar i').style.width = `${c.total ? c.found / c.total * 100 : 0}%`;
+      b.classList.toggle('full', c.found === c.total);
+      b.querySelector('.row-pip')?.classList.toggle('yes', pip);
+      const say = b.querySelector('.row-pip .sr');
+      if (say) say.textContent = pip ? 'Pip gevonden' : 'Pip nog niet gevonden';
+    }
   }
 
-  function renderMedals() {
+  function fillMedals() {
     const have = progress.earned();
     medals.innerHTML = MEDALS.map((m) => {
       const on = !!have[m.id];
@@ -128,38 +151,40 @@ export function createAlbum({ before, progress, sceneIds, loadScene, pipArt, sfx
     }).join('');
   }
 
-  function setTab(tab) {
-    for (const r of screen.querySelectorAll('[name="album-tab"]')) r.checked = r.value === tab;
-    rooms.hidden = tab !== 'rooms';
-    medals.hidden = tab !== 'medals';
-  }
-
-  const sub = () => {
-    const t = progress.totals();
-    if (!t.total) return '\u00a0';
-    return `${t.found} van ${t.total} voorwerpen · ${t.medals} van ${t.medalTotal} medailles`;
-  };
-
-  screen.querySelector('.album-tabs').addEventListener('change', (e) => { sfx('tick'); setTab(e.target.value); screen.scrollTop = 0; });
-  $('.page-back').addEventListener('click', () => { sfx('click'); onClose(); });
-
-  // Opening it again leaves it as you left it (rooms or medals, and how far you scrolled); the rooms
-  // are only drawn again when something was found since.
-  function open({ focus = true } = {}) {
-    fill();
-    const now = JSON.stringify(sceneIds.map((id) => [progress.found(id), progress.pipIn(id)]));
-    if (now !== shown) { shown = now; renderRooms(); }
-    onOpen(screen);
-    if (focus) $('#album-title').focus({ preventScroll: true });
-  }
   function fill() {
-    $('#album-sub').textContent = sub();
-    renderMedals();
+    const t = progress.totals();   // counts loaded rooms only
+    $('#album-sub').textContent = tab === 'medals' ? `${t.medals} van ${t.medalTotal} medailles verdiend` : t.total ? `${t.found} van ${t.total} voorwerpen gevonden` : '\u00a0';
+    list.hidden = tab !== 'rooms';
+    medals.hidden = tab !== 'medals';
+    fillRows();
+    fillMedals();
   }
-  // Something changed (a medal, or a puzzle that brought its own): only matters while it is open.
-  function refresh() { if (screen.classList.contains('active')) fill(); }
 
-  return { screen, open, refresh };
+  screen.querySelector('.album-tabs').addEventListener('change', (e) => { sfx('tick'); tab = e.target.value; fill(); screen.scrollTop = 0; });
+  $('.page-back').addEventListener('click', () => { sfx('click'); closeRoom(); });
+  // Before game.js, where Escape on a page means: to the menu.
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !inRoom || screen.inert || !screen.classList.contains('active')) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    closeRoom();
+  }, true);
+
+  return {
+    screen,
+    // Opening it again leaves it as you left it: the half, the room, how far you scrolled.
+    open({ focus = true } = {}) {
+      if (!scenes) loadRooms();
+      if (inRoom) paintRoom();
+      fill();
+      onOpen(screen);
+      if (focus) $('#album-title').focus({ preventScroll: true });
+    },
+    // To the list, if a room is open.
+    home() { if (!inRoom) return false; closeRoom(); return true; },
+    // Something changed (a medal, or a puzzle that brought its own): only matters while it is open.
+    refresh() { if (screen.classList.contains('active')) fill(); },
+  };
 }
 
 // ---- medal toast ---------------------------------------------------------------------------------

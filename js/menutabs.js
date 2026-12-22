@@ -1,50 +1,74 @@
-// The four tabs of the menu (Vandaag, Verhaal, Spelen, Album), the "Ga verder" card and the puzzle tiles.
+// The menu: its four tabs (Vandaag, Verhaal, Spelen, Album), the one "Ga verder" card, the puzzle tiles
+// and the two sheets (settings, how you play).
 //
 // Vandaag, Verhaal and Spelen are panels inside #menu, one shown at a time; Album is the album's own
-// screen (js/album.js) with the same tab bar under it. game.js switches screens as it always did: the bar
+// screen (js/album.js) with the same tab bar over it. game.js switches screens as it always did: the bar
 // follows by watching which screen is active, so a game, the chapters or an overlay just covers it, and
 // going back to the menu lands on the tab you left.
 //
-//   sessionStorage vv:tab = 'spelen'   the last tab, for as long as the browser tab lives
+//   sessionStorage vv:tab = 'spelen'            the last tab, for as long as the browser tab lives
+//   vv:speeltab = 'zoeken' | 'puzzels'          the half of Spelen that is open
+//   vv:verder   = 'story-card' | 'story2-card'  the story you last opened from its card
 
 import { PUZZLES } from './puzzles.js';
 import { addMedals } from './medals.js';
 
 const TABS = ['vandaag', 'verhaal', 'spelen', 'album'];
+const SAVED_MS = 3 * 24 * 60 * 60e3;   // a half finished puzzle comes before the story for this long
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ico = (id) => `<svg class="ico" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 const session = {   // can throw, like localStorage
   get() { try { return sessionStorage.getItem('vv:tab'); } catch { return null; } },
   set(v) { try { sessionStorage.setItem('vv:tab', v); } catch { /* ignore */ } },
 };
 
 // Runs `make` once, when `node` comes near the screen. Never while its tab or screen is hidden.
-let io = null;
+const seers = new Map();     // screen → IntersectionObserver
 const making = new Map();
 export function whenNear(node, make) {
-  io ||= new IntersectionObserver((es) => {
-    for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); const f = making.get(e.target); making.delete(e.target); f?.(); }
-  }, { root: $('#menu'), rootMargin: '250px 0px' });
-  io.unobserve(node);   // asking again (a new day's picture) replaces what was asked before
+  const root = node.closest('.screen');
+  if (!seers.has(root)) {
+    const io = new IntersectionObserver((es) => {
+      for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); const f = making.get(e.target); making.delete(e.target); f?.(); }
+    }, { root, rootMargin: '250px 0px' });
+    seers.set(root, io);
+  }
+  seers.get(root).unobserve(node);   // asking again (a new day's picture) replaces what was asked before
   making.set(node, make);
-  io.observe(node);
+  seers.get(root).observe(node);
 }
 
-// deps: menu · album (createAlbum) · show(screen, instant) · sfx · reduced() ·
-//       first: { <tab>: fn }, run the first time that tab is really on screen.
-export function createTabs({ menu, album, show, sfx, reduced, first }) {
+// ---- tabs ------------------------------------------------------------------------------------------------
+// deps: menu · album (createAlbum) · show(screen, instant) · store · sfx · reduced() ·
+//       first: { vandaag, zoeken, puzzels, album }, each run the first time that part is really on screen.
+export function createTabs({ menu, album, show, store, sfx, reduced, first }) {
   const app = $('#app'), bar = $('#tabs'), page = album.screen;
   const tab = (id) => $(`#tab-${id}`);
   const scroller = (id) => (id === 'album' ? page : menu);
   const active = (s) => s.classList.contains('active');
-  let cur = null, last = 'vandaag';   // last: the tab the album's back button returns to
+  let cur = null, last = 'vandaag';   // last: the tab Escape in the album returns to
   const seen = new Set(), top = {};
   page.setAttribute('role', 'tabpanel');
 
+  // ---- the two halves of Spelen ----
+  const half = () => (store.get('speeltab', '') === 'puzzels' ? 'puzzels' : 'zoeken');
+  function split() {
+    const h = half();
+    for (const r of $('#play-tabs').querySelectorAll('input')) r.checked = r.value === h;
+    $('#play-zoeken').hidden = h !== 'zoeken';
+    $('#games').hidden = h !== 'puzzels';
+  }
+  $('#play-tabs').addEventListener('change', (e) => { sfx('tick'); part(e.target.value); menu.scrollTop = 0; });
+  function part(h) { store.set('speeltab', h); split(); wake(); }
+  split();
+
   function wake() {
-    if (!cur || seen.has(cur) || !active(scroller(cur))) return;
-    seen.add(cur);
-    first[cur]?.();
+    if (!cur || !active(scroller(cur))) return;
+    const what = cur === 'spelen' ? half() : cur;
+    if (seen.has(what)) return;
+    seen.add(what);
+    first[what]?.();
   }
   const restore = () => { const s = scroller(cur), y = top[cur] || 0; if (s.scrollTop !== y) s.scrollTop = y; };
 
@@ -69,7 +93,10 @@ export function createTabs({ menu, album, show, sfx, reduced, first }) {
   }
 
   function go(id) {
-    if (id === cur) { scroller(cur).scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' }); return; }
+    if (id === cur) {   // once more on the open tab: back to its beginning
+      if (id !== 'album' || !album.home()) scroller(cur).scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });
+      return;
+    }
     sfx('tick');
     select(id);
     const inner = id === 'album' ? $('.menu-inner', page) : $(`#panel-${id}`);
@@ -98,7 +125,7 @@ export function createTabs({ menu, album, show, sfx, reduced, first }) {
   // The bar belongs to the menu and the album. While a dialog of the story makes those inert it is too.
   let here = false;
   function sync() {
-    if (cur === 'album' && active(menu)) {   // the album's own back button, or Escape
+    if (cur === 'album' && active(menu)) {   // Escape in the album
       select(last);
       tab(last).focus({ preventScroll: true });
     }
@@ -112,100 +139,185 @@ export function createTabs({ menu, album, show, sfx, reduced, first }) {
   const watch = new MutationObserver(sync);
   for (const s of [menu, page]) watch.observe(s, { attributes: true, attributeFilter: ['class', 'inert'] });
 
-  goOn((id) => go(id));
+  createSheets({ menu, page, sfx });
 
   return {
-    start: (deepLink) => { select(deepLink ? 'spelen' : session.get(), { quiet: deepLink }); sync(); },
-    wake,
+    start(deepLink) {
+      if (deepLink) store.set('speeltab', 'zoeken');
+      split();
+      select(deepLink ? 'spelen' : session.get(), { quiet: deepLink });
+      sync();
+    },
+    go, part, wake,
     // The dot on Vandaag: today's puzzle is still waiting.
     dot(on) { $('#tab-dot').hidden = !on; $('#tab-dot-text').hidden = !on; },
   };
 }
 
-// ---- "Ga verder" on Vandaag ---------------------------------------------------------------------------
-// Says what the story card on Verhaal says and presses its button. With two stories it is about the
-// first one that has something to play.
-function goOn(go) {
+// ---- sheets ------------------------------------------------------------------------------------------------
+// A button with data-sheet="<id>" opens it. Closing: its own buttons, Escape, or a tap beside it.
+function createSheets({ menu, page, sfx }) {
+  let open = null, from = null;
+  const stops = () => [...open.querySelectorAll('button, input, summary, a[href]')].filter((n) => n.getClientRects().length && !n.disabled);
+  function close() {
+    if (!open) return;
+    open.hidden = true;
+    open = null;
+    menu.inert = page.inert = false;
+    from?.focus({ preventScroll: true });
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest?.('[data-sheet]');
+    if (!b) return;
+    sfx('click');
+    from = b;
+    open = document.getElementById(b.dataset.sheet);
+    open.hidden = false;
+    $('.sheet-card', open).scrollTop = 0;
+    menu.inert = page.inert = true;
+    $('h2', open).focus({ preventScroll: true });
+  });
+  for (const s of document.querySelectorAll('.sheet')) {
+    // Pressed AND released beside it: letting go there after a drag inside does not close it.
+    let down = null;
+    s.addEventListener('pointerdown', (e) => { down = e.target; });
+    s.addEventListener('click', (e) => {
+      if (e.target.closest('[data-close]')) { if (!e.target.closest('#btn-tutorial')) sfx('click'); close(); } else if (e.target === s && down === s) close();
+    });
+  }
+  window.addEventListener('keydown', (e) => {
+    if (!open) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); return; }
+    if (e.key !== 'Tab') return;
+    const all = stops(), at = document.activeElement;
+    // A group of radios is one stop: from any of them the last one counts as the edge.
+    const edge = e.shiftKey ? all[0] : all[all.length - 1];
+    if (at === edge || !open.contains(at) || (e.shiftKey && at === $('h2', open))) { e.preventDefault(); (e.shiftKey ? all[all.length - 1] : all[0]).focus(); }
+  }, true);
+}
+
+// ---- "Ga verder" on Vandaag, and which story is the large one ---------------------------------------------
+// One card, never a list: a puzzle that is half finished (and not forgotten), or else the story. It says
+// what the story's own card on Verhaal says and presses its button, so js/storymode.js decides everything.
+export function createGoOn({ store, puzzles, toRooms, roomPicture }) {
   const card = $('#go-on'), stories = [...document.querySelectorAll('.story-card')];
   const playOf = (s) => s.querySelector('.mode-actions .btn.primary:not(:disabled)');
-  let from = null;
+  const begun = (s) => !!s.querySelector('.story-bar .on');
+  let act = null;
+
   function render() {
-    const told = stories.filter((s) => s.querySelector('.mode-title'));
-    from = told.find(playOf) || told[0];
-    card.hidden = !from;
-    if (!from) return;
-    const play = playOf(from), begun = !!from.querySelector('.story-bar .on');
-    const text = (sel) => esc(from.querySelector(sel)?.textContent.trim() || '');
+    const told = stories.filter((s) => s.querySelector('.mode-title')), open = told.filter(playOf);
+    const main = open.find((s) => begun(s) && s.id === store.get('verder', '')) || open.find(begun) || open[0] || (told.length === 1 ? told[0] : null);
+    for (const s of told) { s.classList.toggle('is-main', s === main); s.classList.toggle('is-small', s !== main); }
+
+    const text = (sel) => main?.querySelector(sel)?.textContent.trim() || '';
+    const saved = puzzles.saved();
+    let c;
+    if (saved) c = { kicker: 'Ga verder', title: saved.title, step: saved.text, go: 'Verder', puzzle: saved.id, act: saved.play };
+    else if (main && playOf(main)) {
+      c = { kicker: begun(main) ? 'Ga verder' : 'Verhaal', title: text('.mode-title'), step: text('.story-step > span:last-child') || text('.mode-sub'), go: begun(main) ? 'Verder' : 'Speel', act: () => { store.set('verder', main.id); playOf(main)?.click(); } };
+    } else if (told.length) c = { kicker: 'Nog een rondje?', title: 'Kies een kamer', step: 'Alles ligt steeds ergens anders.', go: 'Kies', act: toRooms };
+    card.hidden = !c;
+    if (!c) return;
+    act = c.act;
     card.innerHTML = `
-      <span class="go-body"><span class="mode-kicker">${play && begun ? 'Ga verder' : 'Verhaal'}</span>
-        <span class="go-title">${text('.mode-title')}</span>
-        <span class="go-step">${text('.story-step > span:last-child') || text('.mode-sub')}</span></span>
-      <span class="go-mark"><svg class="ico" aria-hidden="true"><use href="#i-${play ? 'play' : 'book'}"/></svg></span>`;
-    const art = from.querySelector('.story-art');
+      <span class="go-body"><span class="mode-kicker">${esc(c.kicker)}</span><span class="go-title">${esc(c.title)}</span><span class="go-step">${esc(c.step)}</span></span>
+      <span class="go-mark">${ico('play')}<span class="go-word">${c.go}</span></span>`;
+    const art = c.puzzle || !main || !playOf(main) ? null : main.querySelector('.story-art');
     if (art) card.prepend(art.cloneNode(true));
+    else card.insertAdjacentHTML('afterbegin', `<span class="tile-art" aria-hidden="true"${c.puzzle ? ` data-puzzle="${c.puzzle}"` : ''}>${c.puzzle ? saved.icon : ''}</span>`);
+    if (act === toRooms) roomPicture($('.tile-art', card));
   }
-  card.addEventListener('click', () => { const play = from && playOf(from); if (play) play.click(); else go('verhaal'); });
+  card.addEventListener('click', () => act?.());
   const watch = new MutationObserver(render);
-  for (const s of stories) watch.observe(s, { childList: true });
+  for (const s of stories) {
+    watch.observe(s, { childList: true });
+    s.addEventListener('click', (e) => { if (e.target.closest('button')) { store.set('verder', s.id); } }, true);
+  }
   render();
+  return { render };
 }
 
 // ---- the puzzles (js/puzzles.js) -------------------------------------------------------------------------
 // One tile per puzzle after Zoek de verschillen. A module that is missing or does not follow the contract
 // has no tile, and nothing is said about it.
 export function createPuzzles({ host, o, onMedals, onFail }) {
-  let all = null, playing = null;
-  const tiles = [];
+  const tiles = new Map();      // id → its button
+  const jobs = new Map();       // id → Promise, once it is being fetched
+  const ready = [];             // { id, info, game, tile }
+  let playing = null;
 
-  const best = ({ game, line, info }) => {
-    let b = '';
-    try { b = game.best?.() || ''; } catch { /* no best then */ }
-    line.textContent = b || info.tagline || '';
-    line.classList.toggle('best', !!b);
-  };
+  const ask = (f, or) => { try { return f() || or; } catch { return or; } };
+  const resumeOf = (t) => String(ask(() => t.game.resume?.(), ''));
 
-  async function add({ id, load }, tile) {
+  function paint(t) {
+    const going = resumeOf(t), best = String(ask(() => t.game.best?.(), ''));
+    $('.mode-sub', t.tile).textContent = going || best || t.info.tagline || '';
+    $('.tile-flag', t.tile).hidden = !going;
+  }
+  function play(t, opts) {
+    const fail = () => { playing = null; onFail(); };
+    playing = t.game;
+    try { Promise.resolve(t.game.open(opts)).catch(fail); } catch { fail(); }
+  }
+
+  for (const { id } of PUZZLES) {
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = 'tile puzzle loading';
+    tile.dataset.puzzle = id;
+    tile.disabled = true;
+    tile.innerHTML = '<span class="tile-art"></span><span class="tile-body"><span class="mode-title">Laden…</span></span>';
+    host.append(tile);
+    tiles.set(id, tile);
+  }
+  $('.vs-card .mode-sub', host).textContent = 'Zie jij het verschil?';   // one line, like the others
+
+  async function fetchOne({ id, load }) {
+    const tile = tiles.get(id);
     try {
       const m = await load(), info = m.info;
       if (!info?.title || typeof m.create !== 'function') throw new Error('contract');
-      const t = { info, line: null };
-      t.game = m.create({
+      const game = m.create({
         ...o,
         goMenu() { playing = null; o.goMenu(); tile.focus({ preventScroll: true }); },
       });
-      if (typeof t.game?.open !== 'function') throw new Error('contract');
+      if (typeof game?.open !== 'function') throw new Error('contract');
+      const t = { id, info, game, tile };
       tile.innerHTML = `<span class="tile-art" aria-hidden="true">${info.icon || ''}</span>
-        <span class="tile-body"><span class="mode-title">${esc(info.title)}</span><span class="mode-sub"></span></span>`;
-      t.line = tile.querySelector('.mode-sub');
-      best(t);
+        <span class="tile-body"><span class="mode-title">${esc(info.title)}</span><span class="mode-sub"></span></span>
+        <span class="tile-flag" hidden>${ico('play')}Verder</span>`;
+      paint(t);
       tile.classList.remove('loading');
       tile.disabled = false;
-      const fail = () => { playing = null; onFail(); };
-      tile.addEventListener('click', () => {
-        o.sfx('click');
-        playing = t.game;
-        try { Promise.resolve(t.game.open()).catch(fail); } catch { fail(); }
-      });
-      tiles.push(t);
+      tile.addEventListener('click', () => { o.sfx('click'); play(t); });
+      ready.push(t);
       addMedals(m.medals);
     } catch { tile.remove(); }
   }
+  const load = (list) => Promise.all(list.map((p) => {
+    if (!jobs.has(p.id)) jobs.set(p.id, fetchOne(p));
+    return jobs.get(p.id);
+  }));
+
+  // Has this puzzle ever stored anything (vv:<id>:…)?
+  function known({ id }) {
+    try { return Object.keys(localStorage).some((k) => k.startsWith(`vv:${id}:`)); } catch { return false; }
+  }
 
   return {
-    load() {
-      all ||= Promise.all(PUZZLES.map((p) => {
-        const tile = document.createElement('button');
-        tile.type = 'button';
-        tile.className = 'tile puzzle loading';
-        tile.dataset.puzzle = p.id;
-        tile.disabled = true;
-        tile.innerHTML = '<span class="tile-art"></span><span class="tile-body"><span class="mode-title">Laden…</span></span>';
-        host.append(tile);
-        return add(p, tile);
-      })).then(onMedals);
-      return all;
+    load: () => load(PUZZLES).then(onMedals),
+    // Only the ones that may have a game waiting: for the card on Vandaag.
+    loadKnown: () => load(PUZZLES.filter(known)),
+    // The half finished puzzle of the last days, the latest one if there are more.
+    saved() {
+      const all = ready.map((t) => ({ t, text: resumeOf(t), at: +ask(() => t.game.resumeAt?.(), 0) || 0 }))
+        .filter((s) => s.text && Date.now() - s.at < SAVED_MS).sort((a, b) => b.at - a.at);
+      if (!all.length) return null;
+      const { t, text } = all[0];
+      return { id: t.id, title: t.info.title, icon: t.info.icon || '', text, play: () => { o.sfx('click'); play(t, { resume: true }); } };
     },
-    refresh() { tiles.forEach(best); },
+    refresh() { ready.forEach(paint); },
     // The engine goes to the menu by itself (Escape): the puzzle that was open tidies up.
     leave() { const g = playing; playing = null; try { g?.close?.(); } catch { /* it is gone anyway */ } },
   };
