@@ -24,6 +24,13 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      # Lets an open game notice that there is a newer version (js/update.js).
+      - name: Stamp the version
+        run: |
+          V="${GITHUB_SHA::12}"
+          sed -i "s/<meta name=\"version\" content=\"dev\">/<meta name=\"version\" content=\"$V\">/" index.html
+          grep -q "name=\"version\" content=\"$V\"" index.html
+          printf '{"version":"%s"}\n' "$V" > version.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

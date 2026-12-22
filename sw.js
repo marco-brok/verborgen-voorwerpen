@@ -194,6 +194,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (!inScope(url)) return;              // cross-origin or outside the game: browser default
   if (request.headers.has('range')) return; // partial content cannot be cached whole
+  if (url.pathname === SCOPE.pathname + 'version.json') return; // js/update.js wants the truth or nothing
   event.respondWith(networkFirst(event));
 });
 
@@ -213,7 +214,9 @@ async function fromCache(request) {
 async function networkFirst(event) {
   const { request } = event;
 
-  const network = fetch(request).then(async (res) => {
+  // no-cache: ask the server whether the browser's own copy is still right. GitHub Pages lets it
+  // keep files for 10 minutes, which gave old files (or a mix) right after a deploy.
+  const network = fetch(request, { cache: 'no-cache' }).then(async (res) => {
     if (cacheable(res)) {
       const copy = res.clone();
       // Store in the background; the page should not wait on disk.
