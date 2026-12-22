@@ -81,6 +81,12 @@
   [data-n="5"] .met-kaart .groot > .pol:nth-child(n) { grid-column: span 2; }
   [data-n="5"] .met-kaart .groot > .pol:nth-child(4) { grid-column: 2 / span 2; }
 }
+/* Pointing out on a tablet upright: all in a row, and then the cards under them can be seen too. */
+@media (min-width: 640px) and (orientation: portrait) {
+  #zaak[data-n="5"] .wijzen .groot { --foto: calc((var(--mw) - 4 * var(--gap)) / 5 - 14px); grid-template-columns: repeat(5, auto); }
+  [data-n="5"] .wijzen .groot > .pol:nth-child(n) { grid-column: auto; }
+  .wijzen .rooster:has(> :nth-child(9)) { --k: 5; }
+}
 /* Who did it hangs next to Pip: the stamp comes down on the ones before him. */
 .opgelost.eerder { bottom: 60%; }
 @media (orientation: landscape) { .opgelost.eerder { right: auto; left: 21%; bottom: 20%; } }

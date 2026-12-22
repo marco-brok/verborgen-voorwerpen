@@ -167,7 +167,7 @@ export const CASE = {
         { who: 'oma', text: 'Het gaat sneeuwen. Kom, iedereen eet soep bij mij. Vóór twaalf uur gaan we terug.' } ] },
     { id: 'soep', kind: 'talk', room: 'kamer', next: 'Naar het huis van Oma', go: 'Ik denk na',
       panels: [
-        { who: 'oma', text: 'Hang je jas maar op! Wie rommelde daar net bij de boekenplank?' },
+        { who: 'oma', text: 'Hang je spullen maar op! Wie rommelde daar net bij de boekenplank?' },
         { who: 'floor', keep: true, text: 'Ik! Ik zocht een boek zonder enge plaatjes.' },
         { who: 'milo', keep: true, text: 'Ik tel zes mensen van de kermis en vijf kommen. Geeft niets. Ik eet wel uit de pan.' },
         { who: 'oma', text: 'O jee! Al jaren pak ik er vijf. Dat doen mijn handen vanzelf.' } ] },
@@ -187,7 +187,7 @@ export const CASE = {
     { id: 'jassen', kind: 'talk', room: 'kamer', next: 'Luister naar Oma', go: 'Leg ze goed',
       panels: [
         { who: 'oma', text: 'Het toestel dat jij vond, doet het nog! Ik maakte vanavond vier foto\'s van jullie.' },
-        { who: 'pip', text: 'Van jullie jassen. Mooi scherp. Krah!' },
+        { who: 'pip', text: 'Van de kapstok. Mooi scherp. Krah!' },
         { who: 'oma', text: 'En toen liet ik ze vallen.' } ] },
     { id: 'volgorde', kind: 'order', next: 'Leg de foto\'s goed', go: 'Zo ging het', ask: 'Welke foto kwam eerst? Leg ze op volgorde.', note: 'Wie binnen is, blijft binnen. Er is soep.',
       items: [{ id: 'boek', text: 'De foto met het ezelsoor' }, { id: 'een', text: 'De foto met de scheur' }, { id: 'vijf', text: 'De foto met de duim' }, { id: 'drie', text: 'De foto met de vlek' }],
