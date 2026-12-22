@@ -169,3 +169,57 @@ spots, and never change spot 0 of an existing object.
   a number of generated differences.
 - `node tools/check-riddles.mjs` must pass whenever an object is added or renamed.
 - New storage keys never replace old ones; bests are stored separately per round type.
+
+## Round 5: puzzles and the second story (added 2026-12-22)
+
+The menu gets four tabs at the bottom: **Vandaag** (daily, continue story), **Verhaal** (both stories),
+**Spelen** (rooms, Zoek de verschillen, puzzles), **Album**. Puzzles are games of their own, each in its own
+files, and never touch game.js. They plug in through `js/puzzles.js`, one literal `import()` per puzzle so the
+service worker's crawler finds them.
+
+A puzzle module (`js/puzzle-<id>.js`, styles in `css/puzzle-<id>.css`) exports:
+```js
+export const info = { id: 'leg', title: 'Legpuzzel', tagline: '…', icon: '<svg…>' };   // the card
+export function create(o) { return { open() {}, close() {}, best() { return 'Beste tijd 1:23' /* or '' */; } }; }
+```
+`o` is supplied by the engine: `{ before, store, sceneIds, loadScene, thumbImg, starIcons, fmt, confetti, sfx, buzz,
+award, onOpen(screen), goMenu, music: { mood, pause, resume }, isMuted, toggleMute, reduced }`, with the same
+meanings as in `createDifferences({…})` in game.js (`sfx(name, …args)`,
+`award(medalId)`). `create` builds its screen (`<section class="screen">`) lazily on the first `open()`, calls
+`onOpen(screen)` to show it, and `goMenu()` to leave. The module adds its own `<link rel=stylesheet>` only through
+index.html (the lead adds the line at the merge). Storage keys: `<id>:…` through `store`.
+Medals: export `medals = [{ id, name, how, icon }]` (same fields as js/medals.js); the lead registers them.
+`tools/puzzle.html?p=<id>` opens one puzzle on its own with a working `o`, for building and testing.
+
+`before` is the element to insert the screen in front of (`before.before(screen)`), not `mount`, exactly as in
+js/differences.js. `thumbImg(scene)` returns an `<img>` of a whole room (drawing it is heavy: turn it into a
+bitmap once). `store.get(key, fallback)` / `store.set(key, value)` add the `vv:` prefix themselves.
+
+### Locks (`js/locks.js` + `css/locks.css`)
+
+Small puzzles in a dialog over the current screen, used by the second story:
+```js
+openLock({ mount, title, question, hint, type, answer, items, sfx, buzz, reduced }) → Promise<{ solved, hints, tries }>
+//  type 'cijfers'  — combination wheels.            answer: '0725'   (2–5 digits)
+//  type 'klok'     — set the hands of a clock.      answer: '3:20'   (12-hour, steps of 5 minutes)
+//  type 'volgorde' — tap the pictures in order.     answer: ['ster','maan',…], items: [{ id, label, svg }]  (viewBox 0 0 100 100)
+```
+A wrong try never costs anything but a shake; after 2 wrong tries the hint is offered, after the hint and 3 more
+tries "Laat maar zien" appears, so nobody gets stuck. `solved` is false only when the player closes the lock.
+There is a way back to look at the room again (closing), and reopening keeps what was set.
+
+### The second story (`js/story2.js`, data only, played by `js/storymode.js`)
+
+Same shape as js/story.js, with two extra, optional things per chapter:
+```js
+uses: [{ item: 'sleutel',                  // a target: once found it stays in the player's bag
+         at: { x, y, r }, label: 'het laatje', // where it is used: scene units, a real thing drawn in that room
+         reveals: ['ring', 'munt'],        // targets that are NOT in the room (nor findable) until then
+         text: 'Klik! Het laatje gaat open.' }],
+lock: { type, title, question, hint, answer, items },  // opens when everything is found, before the outro
+```
+- Every fact a lock asks for must be visible in that room (or told in the story) and TRUE: check it on a rendered picture.
+- `reveals` objects appear at one of their own existing positions, near `at` where possible.
+- No chain may be unsolvable: `node tools/check-story.mjs` checks both stories (targets exist, `item` is not itself
+  revealed by its own use, every revealed id is a target, answers have the right form).
+- Storage: `vv:story2`. The first story's data and storage do not change.
