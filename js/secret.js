@@ -29,6 +29,12 @@ export function createSecret({ svg, vp, reduced }) {
     return { l: r.left, t: r.top, r: r.right, b: r.bottom };
   }
 
+  function hits(cx, cy, near) {
+    const b = box(), t = near ? TOL_PX : 0;
+    return document.elementFromPoint(cx, cy)?.closest?.('.secret') === S.g
+      || (near && cx >= b.l - t && cx <= b.r + t && cy >= b.t - t && cy <= b.b + t);
+  }
+
   function celebrate() {
     const layer = svg.querySelector('.layer-fx');
     S.g.firstElementChild.classList.add('hop');
@@ -83,9 +89,7 @@ export function createSecret({ svg, vp, reduced }) {
     // false, 'new' (first time this round, celebrated) or 'again'.
     tap(cx, cy, near = false) {
       if (!S) return false;
-      const b = box(), t = near ? TOL_PX : 0;
-      const direct = document.elementFromPoint(cx, cy)?.closest?.('.secret') === S.g;
-      if (!direct && !(near && cx >= b.l - t && cx <= b.r + t && cy >= b.t - t && cy <= b.b + t)) return false;
+      if (!hits(cx, cy, near)) return false;
       const first = !S.found;
       S.found = true;
       if (first) celebrate();
@@ -97,6 +101,8 @@ export function createSecret({ svg, vp, reduced }) {
       }
       return first ? 'new' : 'again';
     },
+    // Not found yet and under this point? Lets a quick second tap count instead of zooming.
+    waiting: (cx, cy) => !!S && !S.found && hits(cx, cy, true),
     clear() { S = null; },
   };
 }

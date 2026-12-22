@@ -22,6 +22,8 @@
 
 const LIFT = 70;          // px the light floats above the finger
 const SLOP = 12;          // px a finger may wobble before it moves the light
+const QUICK_MS = 250;     // … and in the first moments it may slide a little further, as in viewport.js
+const QUICK_SLOP = 15;
 const PAN_SPEED = 620;    // px/s of auto-pan with the light right on the edge
 const FOLLOW_MS = 45;     // how lazily the light catches up with a finger
 
@@ -116,10 +118,10 @@ export function createNight({ play, frame, svg, vp, reduced, live }) {
     const mid = () => { const v = vp.view; return { x: v.x + v.w / 2, y: v.y + v.h / 2 }; };
     const a = mid();
     const f = vp.zoom() * 1.2 <= vp.MAX ? 1.2 : 1 / 1.2;
-    vp.zoomAt(a.x, a.y, f, false);
+    vp.zoomAt(a.x, a.y, f, false, true);   // true: slide the painted picture, don't repaint
     const b = mid();               // not simply `a`: zooming out may already have clamped
     // Zooming by 1/f around p moves the centre b to b·f + p·(1 − f); solve for p.
-    vp.zoomAt((a.x + dx - b.x * f) / (1 - f), (a.y + dy - b.y * f) / (1 - f), 1 / f, false);
+    vp.zoomAt((a.x + dx - b.x * f) / (1 - f), (a.y + dy - b.y * f) / (1 - f), 1 / f, false, true);
     const e = mid();
     return Math.hypot(e.x - a.x, e.y - a.y) > 0.05;
   }
@@ -144,7 +146,7 @@ export function createNight({ play, frame, svg, vp, reduced, live }) {
     T.fingers.set(e.pointerId, { cx: e.clientX, cy: e.clientY });
     if (T.fingers.size === 1) {
       T.mode = 'tap';
-      T.start = { cx: e.clientX, cy: e.clientY };
+      T.start = { cx: e.clientX, cy: e.clientY, t: e.timeStamp };
     } else if (T.fingers.size === 2) {
       if (T.mode === 'light' || T.mode === 'rest') {
         // The viewport was told to forget the first finger; give it back where it is now.
@@ -167,7 +169,7 @@ export function createNight({ play, frame, svg, vp, reduced, live }) {
     if (T.mode === 'pinch') return;    // the viewport's business
     e.stopPropagation();
     if (T.mode !== 'light') {
-      if (Math.hypot(f.cx - T.start.cx, f.cy - T.start.cy) < SLOP) return;
+      if (Math.hypot(f.cx - T.start.cx, f.cy - T.start.cy) < (T.mode === 'tap' && e.timeStamp - T.start.t < QUICK_MS ? QUICK_SLOP : SLOP)) return;
       vp.cancelGesture();
       T.mode = 'light';
     }
@@ -182,13 +184,18 @@ export function createNight({ play, frame, svg, vp, reduced, live }) {
       if (!hint) { aim = p; put(p.x, p.y); }
     }
     if (T.mode === 'pinch' && T.fingers.size === 1) {
-      vp.cancelGesture();              // or the finger left over would go on panning
+      T.drop = true;
       T.mode = 'rest';
       T.start = { ...[...T.fingers.values()][0] };
     } else if (!T.fingers.size) T.mode = null;
   }
   frame.addEventListener('pointerup', lift, true);
   frame.addEventListener('pointercancel', lift, true);
+  // After the viewport has had the event (a tap beside a resting finger must still count):
+  // forget the gesture, or the finger left over would go on panning.
+  const drop = () => { if (T.drop) { T.drop = false; vp.cancelGesture(); } };
+  frame.addEventListener('pointerup', drop);
+  frame.addEventListener('pointercancel', drop);
 
   // ---- mouse -----------------------------------------------------------------------------------
   // Listened to on the window, so the light is already under the pointer when a round starts.
