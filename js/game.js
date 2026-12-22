@@ -238,7 +238,10 @@ const vp = createViewport(el.svg, {
   box: el.frame,
   insets: hudInsets,
   reducedMotion: reduced,
+  ambient: '.layer-bg, .layer-fg',   // held still while the view moves
   onTap: (x, y) => onTap(x, y),
+  // A quick second tap on something still to be found is a tap, not a double-tap zoom.
+  isTarget: (x, y) => !!(live() && performance.now() >= G.lockUntil && hitTest(x, y)),
   onDoubleTap: () => { if (G?.pendingMiss) { clearTimeout(G.pendingMiss); G.pendingMiss = null; } },
   onChange: (z) => {
     el.svg.classList.toggle('zoomed', z > 1.01);
@@ -665,7 +668,9 @@ const scoreTime = () => Math.max(0, elapsed() + G.penalty - G.bonus);
 function updateTimer() {
   if (!G) return;
   // Only the text span: the timer also hosts the floating "+10s" badge.
-  el.timerText.textContent = G.zen ? 'Zen' : fmt(G.over ? G.final : scoreTime());
+  // Written only when it changes: every write repaints, and that is slow over a busy scene.
+  const text = G.zen ? 'Zen' : fmt(G.over ? G.final : scoreTime());
+  if (el.timerText.textContent !== text) el.timerText.textContent = text;
 }
 function updateHud() {
   if (!G) return;
@@ -697,13 +702,21 @@ function onTap(cx, cy) {
   if (!live()) return;
   if (performance.now() < G.lockUntil) { showLock(); return; }
   const id = hitTest(cx, cy);
-  if (id) { found(id); return; }
+  if (id) {
+    // A miss still waiting for a possible double tap came first: score it first, so it
+    // is not dropped when this find ends the round, nor breaks this find's combo.
+    if (G.pendingMiss) { clearTimeout(G.pendingMiss); G.pendingMiss = null; miss(...G.pendingAt); }
+    found(id);
+    return;
+  }
   const token = G.token;
-  G.pendingMiss = setTimeout(() => {
+  const t = setTimeout(() => {
     if (!G || G.token !== token) return;
-    G.pendingMiss = null;
+    if (G.pendingMiss === t) G.pendingMiss = null;   // a later tap may own the slot by now
     miss(cx, cy);
   }, MISS_DELAY);
+  G.pendingMiss = t;
+  G.pendingAt = [cx, cy];
 }
 
 function hitTest(cx, cy) {

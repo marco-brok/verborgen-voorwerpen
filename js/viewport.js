@@ -22,9 +22,23 @@
 //   one pointer, moved ≥ TAP_SLOP px      → drag-pan (never a tap)
 //   two pointers                          → pinch-zoom + pan around the midpoint
 //   mouse wheel / trackpad pinch          → zoom at the cursor
-// Only events that start ON the svg count: taps on overlay UI never reach it.
+//   …but a second tap that lands on something to find is a tap, not a zoom, and a
+//   finger that never moved still taps while another one rests on the glass.
+// Only events that start ON the scene count: taps on overlay UI never reach it.
+//
+// Smoothness: rewriting the viewBox repaints a few thousand shapes, far too slow to do
+// per frame on a phone. So while the view MOVES the picture that is already painted is
+// slid and scaled as one GPU layer ("glide"), and once it stops the viewBox is written
+// and the transform dropped in the same frame ("settle"), which is crisp and lands on
+// the same pixels. `st` is always the true view; toScene() and the browser's own hit
+// testing agree with it in both phases.
 
 const TAP_SLOP = 8;          // px a finger may wobble before a tap becomes a drag
+const QUICK_MS = 250;        // a touch this short …
+const QUICK_SLOP = 15;       // … may slide this far and still be a tap (a fast thumb rolls)
+const REST_MS = 500;         // of several fingers down, only one lifted within this long taps
+const SETTLE_MS = 120;       // no movement for this long → redraw crisp …
+const SETTLE_HELD_MS = 400;  // … or this long while a finger is still down (it may move on)
 const DOUBLE_MS = 320;       // max gap between the two taps of a double tap
 const DOUBLE_PX = 32;        // max distance between them
 const FIT_MARGIN = 1.2;      // ensureVisible leaves this much air around a circle (incl. its pulse)
@@ -46,6 +60,11 @@ export function createViewport(svg, opts) {
   const pointers = new Map();
   let gesture = null;
   let lastTap = null;
+  let drawn = null;      // the state the current viewBox shows
+  let glideFx = null;    // the animation object that carries the glide transform
+  let gliding = false;
+  let settleT = 0;
+  let frozen = [];       // ambient-animated elements held still during a glide
 
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const ready = () => size.w > 0 && size.h > 0;
@@ -59,12 +78,54 @@ export function createViewport(svg, opts) {
     return { x: s.x - w / 2, y: s.y - h / 2, w, h };
   }
 
+  // At rest: the viewBox carries the view, no transform.
   function apply() {
+    clearTimeout(settleT);
     if (!ready()) return;
     const v = vbOf(st);
     svg.setAttribute('viewBox', `${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.w.toFixed(2)} ${v.h.toFixed(2)}`);
+    drawn = { ...st };
+    if (gliding) {
+      gliding = false;
+      if (glideFx) glideFx.cancel(); else svg.style.transform = '';
+      glideFx = null;
+      for (const n of frozen) n.style.animationPlayState = '';
+      frozen = [];
+    }
     opts.onChange?.(st.z);
   }
+
+  // In motion: move the painted picture instead. A paused animation whose keyframes are
+  // replaced carries the transform, because Chromium then updates only the compositor;
+  // the same value through style.transform re-layers the whole scene every frame.
+  // It exists only during the glide: at rest it would leave some scenes slightly blurred.
+  function setTransform(t) {
+    const kf = [{ transform: t }, { transform: t }];
+    if (glideFx) glideFx.effect.setKeyframes(kf);
+    else if (svg.animate && window.KeyframeEffect?.prototype.setKeyframes) {
+      glideFx = svg.animate(kf, { duration: 1e6, fill: 'both' });
+      glideFx.pause();
+    } else svg.style.transform = t;
+  }
+  function glide() {
+    if (!ready()) return;
+    if (!drawn) { apply(); return; }
+    if (!gliding) {
+      gliding = true;
+      // Running ambient animations would cost that same re-layering on every frame.
+      frozen = !opts.ambient ? [] : (svg.getAnimations?.({ subtree: true }) || [])
+        .map((a) => a.effect?.target).filter((n) => n?.closest(opts.ambient));
+      for (const n of frozen) n.style.animationPlayState = 'paused';
+    }
+    const k = st.z / drawn.z, u = upp(st.z);
+    const tx = size.w / 2 * (1 - k) + (drawn.x - st.x) / u, ty = size.h / 2 * (1 - k) + (drawn.y - st.y) / u;
+    setTransform(`translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${k.toFixed(5)})`);
+    clearTimeout(settleT);
+    settleT = setTimeout(settleIdle, pointers.size ? SETTLE_HELD_MS : SETTLE_MS);
+  }
+  function settle() { if (gliding) apply(); }
+  // Slow frames can outlast the timer: an animation still on its way settles itself.
+  function settleIdle() { if (raf) settleT = setTimeout(settleIdle, SETTLE_MS); else settle(); }
 
   // Zoom within [MIN, MAX]; each scene edge may come inwards by its overlay band.
   function clampState(s) {
@@ -81,10 +142,11 @@ export function createViewport(svg, opts) {
     };
   }
 
-  function set(s, animate) {
+  function set(s, animate, gesturing = false) {
     const to = clampState(s);
     cancelAnimationFrame(raf); raf = 0;
-    if (!animate || opts.reducedMotion?.() || !ready()) { st = to; apply(); return; }
+    if (!animate || opts.reducedMotion?.() || !ready()) { st = to; if (gesturing) glide(); else apply(); return; }
+    if (to.x === st.x && to.y === st.y && to.z === st.z) return;   // already there: nothing to animate
     // Interpolate units-per-px linearly (not zoom) so the motion feels even.
     const from = { ...st }, u0 = upp(from.z), u1 = upp(to.z);
     const t0 = performance.now(), D = 300;
@@ -96,14 +158,14 @@ export function createViewport(svg, opts) {
         y: from.y + (to.y - from.y) * e,
         z: 1 / (base() * (u0 + (u1 - u0) * e)),
       };
-      apply();
+      if (k < 1) glide(); else apply();
       raf = k < 1 ? requestAnimationFrame(step) : 0;
     };
     raf = requestAnimationFrame(step);
   }
 
   const zoom = () => st.z;
-  const rect = () => svg.getBoundingClientRect();
+  const rect = () => box.getBoundingClientRect();   // not the svg's: that one moves during a glide
 
   // Client (CSS px) → scene units.
   function toScene(cx, cy) {
@@ -121,10 +183,10 @@ export function createViewport(svg, opts) {
   }
 
   // Zoom by `factor`, keeping scene point (sx, sy) where it is on screen.
-  function zoomAt(sx, sy, factor, animate) {
+  function zoomAt(sx, sy, factor, animate, gesturing) {
     const z = clamp(st.z * factor, MIN, MAX);
     const u = upp(st.z), u2 = upp(z);
-    set({ x: sx - (sx - st.x) / u * u2, y: sy - (sy - st.y) / u * u2, z }, animate);
+    set({ x: sx - (sx - st.x) / u * u2, y: sy - (sy - st.y) / u * u2, z }, animate, gesturing);
   }
   // Buttons/keys zoom around the middle of the clear area, not of the element.
   function zoomBy(f) {
@@ -189,14 +251,21 @@ export function createViewport(svg, opts) {
     gesture = { type: 'pan', sx: p.x, sy: p.y, st0: { ...st } };
   }
 
-  svg.addEventListener('pointerdown', (e) => {
+  // Browsers move a touch that lands within a fingertip (~10–15 px) of a button onto that
+  // button, unless what is under the finger is clickable itself. Being clickable is all
+  // this listener is for: without it a tap on an object just above the tray handle folded
+  // the tray (or, near the bulb, took a hint) and the scene never heard of it.
+  svg.addEventListener('click', () => {});
+
+  // On the box: mid-glide the svg may not reach every corner of it.
+  box.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     // A new primary pointer means no other finger/mouse is down: anything still in
     // the map is a stale entry whose up event never reached us, and must not turn
     // this tap into a phantom pinch.
     if (e.isPrimary && pointers.size) { pointers.clear(); gesture = null; }
     try { svg.setPointerCapture(e.pointerId); } catch { /* not fatal */ }
-    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: e.timeStamp, still: true });
     cancelAnimationFrame(raf); raf = 0;
     if (pointers.size === 1) {
       gesture = { type: 'tap', sx: e.clientX, sy: e.clientY, st0: { ...st } };
@@ -209,32 +278,53 @@ export function createViewport(svg, opts) {
     const p = pointers.get(e.pointerId);
     if (!p || !gesture) return;
     p.x = e.clientX; p.y = e.clientY;
+    const moved = Math.hypot(p.x - p.x0, p.y - p.y0);
+    if (moved >= TAP_SLOP) p.still = false;
+    if (moved >= QUICK_SLOP) p.far = true;
     if (gesture.type === 'tap' && Math.hypot(p.x - gesture.sx, p.y - gesture.sy) >= TAP_SLOP) {
+      if (gesture.rest) { gesture.sx = p.x; gesture.sy = p.y; gesture.st0 = { ...st }; }
       gesture.type = 'pan';
-      svg.classList.add('dragging');
+      gesture.fromTap = !gesture.rest;
+      // Only a mouse shows the cursor this sets, and it restyles the whole scene.
+      if (e.pointerType === 'mouse') svg.classList.add('dragging');
     }
     if (gesture.type === 'pan') {
       const g = gesture, u = upp(g.st0.z);
-      set({ x: g.st0.x - (p.x - g.sx) * u, y: g.st0.y - (p.y - g.sy) * u, z: g.st0.z }, false);
+      set({ x: g.st0.x - (p.x - g.sx) * u, y: g.st0.y - (p.y - g.sy) * u, z: g.st0.z }, false, true);
     } else if (gesture.type === 'pinch' && pointers.size >= 2) {
       const [a, b] = [...pointers.values()];
+      // Two fingers that merely rest or tap must not nudge the view.
+      if (!gesture.on) { if (a.still && b.still) return; startPinch(); gesture.on = true; }
       const d = Math.hypot(a.x - b.x, a.y - b.y);
       const z = clamp(gesture.z0 * d / gesture.d0, MIN, MAX);
       const r = rect(), u = upp(z);
       const mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
       // Keep the scene point that started under the fingers' midpoint under it.
-      set({ x: gesture.p0.x - (mx - size.w / 2) * u, y: gesture.p0.y - (my - size.h / 2) * u, z }, false);
+      set({ x: gesture.p0.x - (mx - size.w / 2) * u, y: gesture.p0.y - (my - size.h / 2) * u, z }, false, true);
     }
   });
 
   function end(e) {
     if (!pointers.has(e.pointerId)) return;
-    const isTap = e.type === 'pointerup' && gesture?.type === 'tap' && pointers.size === 1;
+    const p = pointers.get(e.pointerId), held = e.timeStamp - p.t0;
+    let isTap = false;
+    if (e.type === 'pointerup') {
+      if (gesture?.type === 'tap') isTap = !gesture.rest || held < REST_MS;
+      else if (gesture?.type === 'pinch') isTap = !gesture.on && held < REST_MS;
+      else if (gesture?.type === 'pan' && gesture.fromTap && e.pointerType === 'touch' && held < QUICK_MS && !p.far) {
+        isTap = true;
+        set(gesture.st0, false);   // undo the few px it dragged along
+      }
+    }
     pointers.delete(e.pointerId);
-    if (isTap) handleTap(gesture.sx, gesture.sy);
+    if (isTap) handleTap(p.x0, p.y0);
     if (pointers.size === 1 && gesture?.type === 'pinch') {
-      // One finger lifted from a pinch: continue as a pan, never as a tap.
-      startPan([...pointers.values()][0]);
+      // One finger lifted from a pinch: continue as a pan, never as a tap. If the two
+      // never moved it was no pinch, and the finger still down is only resting (or is
+      // the second of two overlapping taps).
+      const q = [...pointers.values()][0];
+      if (gesture.on) startPan(q);
+      else gesture = { type: 'tap', rest: true, sx: q.x0, sy: q.y0, st0: { ...st } };
     } else if (pointers.size === 0) {
       gesture = null;
       svg.classList.remove('dragging');
@@ -250,8 +340,9 @@ export function createViewport(svg, opts) {
   }
 
   function handleTap(x, y) {
+    settle();
     const now = performance.now();
-    if (lastTap && now - lastTap.t < DOUBLE_MS && Math.hypot(x - lastTap.x, y - lastTap.y) < DOUBLE_PX) {
+    if (lastTap && now - lastTap.t < DOUBLE_MS && Math.hypot(x - lastTap.x, y - lastTap.y) < DOUBLE_PX && !opts.isTarget?.(x, y)) {
       lastTap = null;
       opts.onDoubleTap?.(x, y);
       if (st.z >= MAX - 0.01) reset(true);
@@ -262,7 +353,7 @@ export function createViewport(svg, opts) {
     opts.onTap?.(x, y);
   }
 
-  svg.addEventListener('wheel', (e) => {
+  box.addEventListener('wheel', (e) => {
     e.preventDefault();
     let dy = e.deltaY;
     if (e.deltaMode === 1) dy *= 16;
@@ -270,12 +361,16 @@ export function createViewport(svg, opts) {
     // ctrlKey = trackpad pinch (small deltas) → more sensitive.
     const f = Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0018));
     const p = toScene(e.clientX, e.clientY);
-    zoomAt(p.x, p.y, f, false);
+    zoomAt(p.x, p.y, f, false, true);
   }, { passive: false });
 
   // Safari's own pinch gesture would zoom the page instead of the scene.
   for (const t of ['gesturestart', 'gesturechange']) svg.addEventListener(t, (e) => e.preventDefault());
 
+  box.style.touchAction = 'none';
+  // The part of the scene outside the screen is painted too, so a glide can bring it in.
+  svg.style.overflow = 'visible';
+  svg.style.transformOrigin = '0 0';
   measure();
   return {
     toScene, unitsPerPx, zoom, zoomBy, zoomAt, reset, ensureVisible, fitRadius, clearArea,
