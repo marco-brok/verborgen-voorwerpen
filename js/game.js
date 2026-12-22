@@ -14,6 +14,10 @@
 // combo/whoosh/star/streak/tick, and js/music.js is imported dynamically — the game
 // runs unchanged without either.
 //
+// Round 3 (CONTRACT.md "Round 3") lives in its own modules, wired up in the "round 3"
+// section below: js/storymode.js (chapters), js/night.js (the flashlight), js/secret.js (Pip),
+// js/medals.js + js/album.js (what you collected).
+//
 // Every path here is relative: the site is served from a GitHub Pages subpath.
 
 import { SCENES } from './scenes/index.js';
@@ -21,6 +25,11 @@ import { createViewport } from './viewport.js';
 import * as sfx from './audio.js';
 import { confetti } from './confetti.js';
 import * as daily from './daily.js';
+import { createNight } from './night.js';
+import { createSecret } from './secret.js';
+import { createProgress } from './medals.js';
+import { createAlbum, createMedalToast } from './album.js';
+import { createStory } from './storymode.js';
 
 // ---- tuning --------------------------------------------------------------------
 // Difficulty (free play; the daily picks its own via daily.dailyRules). `tol` is the
@@ -50,6 +59,7 @@ const HINT_MS = 3_000;
 // seconds, i.e. exactly against the clock the player saw.
 const STAR3_S = 7, STAR3_MISSES = 2;     // ★★★: ≤ 7 s per target, no hints, ≤ 2 misses
 const STAR2_S = 14, STAR2_HINTS = 1;     // ★★:  ≤ 14 s per target, ≤ 1 hint
+const NIGHT_STARS = 1.6;                 // in the dark both limits are this much longer
 
 const NS = 'http://www.w3.org/2000/svg';
 const $ = (s, r = document) => r.querySelector(s);
@@ -68,15 +78,17 @@ function shuffle(a) {
   for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; }
   return r;
 }
-function starsFor(ms, hints, misses, n) {
+const starLimit = (perTarget, n, night) => Math.round(perTarget * n * (night ? NIGHT_STARS : 1));   // s
+function starsFor(ms, hints, misses, n, night = false) {
   const s = Math.floor(Math.max(0, ms) / 1000);
-  if (s <= STAR3_S * n && hints === 0 && misses <= STAR3_MISSES) return 3;
-  if (s <= STAR2_S * n && hints <= STAR2_HINTS) return 2;
+  if (s <= starLimit(STAR3_S, n, night) && hints === 0 && misses <= STAR3_MISSES) return 3;
+  if (s <= starLimit(STAR2_S, n, night) && hints <= STAR2_HINTS) return 2;
   return 1;
 }
-function ruleHtml(n) {
-  return `<span>★★★ binnen ${fmt(STAR3_S * n * 1000)} zonder hints en met hooguit ${STAR3_MISSES} missers</span>`
-    + `<span>★★ binnen ${fmt(STAR2_S * n * 1000)} met hooguit ${STAR2_HINTS} hint · ★ altijd</span>`;
+function ruleHtml(n, night = false) {
+  return `<span>★★★ binnen ${fmt(starLimit(STAR3_S, n, night) * 1000)} zonder hints en met hooguit ${STAR3_MISSES} missers</span>`
+    + `<span>★★ binnen ${fmt(starLimit(STAR2_S, n, night) * 1000)} met hooguit ${STAR2_HINTS} hint · ★ altijd</span>`
+    + (night ? '<span>In het donker krijg je 1,6 keer zoveel tijd.</span>' : '');
 }
 
 // Optional sound effects (the sound module grows over time): call only if exported.
@@ -187,7 +199,7 @@ const el = {
   dailyResult: $('#daily-result'), dailyStreak: $('#daily-streak'), dailyCountdown: $('#daily-countdown'),
   dailyPlay: $('#daily-play'), dailyShare: $('#daily-share'), dailyPractice: $('#daily-practice'),
   shareBox: $('#share-box'), shareText: $('#share-text'),
-  diff: $('#diff'), diffNote: $('#diff-note'), menuMusic: $('#menu-music'),
+  diff: $('#diff'), diffNote: $('#diff-note'), nightOpt: $('#opt-night'), menuMusic: $('#menu-music'),
   coach: $('#coach'), coachHole: $('#coach-hole'), coachBubble: $('#coach-bubble'),
   coachText: $('#coach-text'), coachStep: $('#coach-step'), coachNext: $('#coach-next'), coachSkip: $('#coach-skip'),
 };
@@ -263,15 +275,17 @@ new ResizeObserver(() => vp.refresh(true)).observe(el.hudTop);
 // reduced motion.
 let screenAnims = [];
 let leaveT = 0;
+// In DOM order, i.e. bottom to top: the menu, its sub-pages (story, album), the play screen.
+const SCREENS = () => [el.menu, ...document.querySelectorAll('.screen.page'), el.play];
 function show(screen) {
-  const prev = [el.menu, el.play].find((s) => s.classList.contains('active'));
-  for (const s of [el.menu, el.play]) s.classList.toggle('active', s === screen);
+  const prev = SCREENS().find((s) => s.classList.contains('active'));
+  for (const s of SCREENS()) s.classList.toggle('active', s === screen);
   for (const a of screenAnims) a.cancel();
   screenAnims = [];
   clearTimeout(leaveT);
-  for (const s of [el.menu, el.play]) s.classList.remove('leaving');
+  for (const s of SCREENS()) s.classList.remove('leaving');
   if (!prev || prev === screen || reduced()) return;
-  sfxCall('whoosh', screen === el.play ? 'in' : 'out');
+  if (prev === el.play || screen === el.play) sfxCall('whoosh', screen === el.play ? 'in' : 'out');
   prev.classList.add('leaving');
   const ease = 'cubic-bezier(.2,.8,.2,1)';
   const anim = (node, kf, o) => { if (node) screenAnims.push(node.animate(kf, { easing: ease, fill: 'backwards', ...o })); };
@@ -283,13 +297,19 @@ function show(screen) {
     anim(el.frame, [{ transform: 'scale(1.14)' }, { transform: 'none' }], { duration: ms });
     anim(el.hudTop, [{ transform: 'translateY(-24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 360, delay: 140 });
     anim(el.hudBottom, [{ transform: 'translateY(30px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 360, delay: 180 });
-    anim($('.menu-inner', el.menu), [{ transform: 'none' }, { transform: 'scale(.96)' }], { duration: ms, fill: 'forwards' });
+    anim($('.menu-inner', prev), [{ transform: 'none' }, { transform: 'scale(.96)' }], { duration: ms, fill: 'forwards' });
+  } else if (prev !== el.play) {
+    // Menu ↔ story/album: the sub-page lies on top, so it is always the one that moves.
+    ms = 260;
+    const away = [{ opacity: 0, transform: 'translateY(22px)' }, { opacity: 1, transform: 'none' }];
+    if (screen === el.menu) anim(prev, away.reverse(), { duration: ms, fill: 'forwards', easing: 'ease-in' });
+    else anim(screen, away, { duration: ms });
   } else {
     // Back to the menu: the scene fades and drifts away, the menu settles in under it.
     ms = 400;
     anim(el.play, [{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: 'forwards', easing: 'ease-in' });
     anim(el.frame, [{ transform: 'none' }, { transform: 'scale(1.06)' }], { duration: ms, fill: 'forwards' });
-    anim($('.menu-inner', el.menu), [{ transform: 'translateY(18px) scale(.98)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: ms, delay: 60 });
+    anim($('.menu-inner', screen), [{ transform: 'translateY(18px) scale(.98)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: ms, delay: 60 });
   }
   leaveT = setTimeout(() => {
     prev.classList.remove('leaving');
@@ -322,26 +342,28 @@ function buildMenu() {
 }
 
 // ---- difficulty ------------------------------------------------------------------------------
+const nightOn = () => store.get('night', false) === true;   // free play's "Nacht" switch
 const diffId = () => (DIFFS[store.get('difficulty', DEFAULT_DIFF)] ? store.get('difficulty', DEFAULT_DIFF) : DEFAULT_DIFF);
 function syncDiff() {
   const d = diffId(), D0 = DIFFS[d];
   for (const r of el.diff.querySelectorAll('input')) r.checked = r.value === d;
-  el.diffNote.textContent = `${D0.targets} voorwerpen · ${D0.hints} hints · misser +${D0.missPen / 1000} s`;
+  el.diffNote.textContent = `${D0.targets} voorwerpen · ${D0.hints} hints · misser +${D0.missPen / 1000} s${nightOn() ? ' · meer tijd voor sterren' : ''}`;
   for (const [id, card] of cardById) if (!card.classList.contains('soon') && !card.classList.contains('loading')) updateCardBest(card, id);
 }
 
 // Bests are kept per scene PER difficulty: vv:best:<scene>:<difficulty>. Round 1 kept
 // one per scene (vv:best:<scene>, 8 targets) — that is Makkelijk now, so it is read as
 // Makkelijk's (merged with any newer one) and never deleted.
-const bestKey = (id, d) => `best:${id}:${d}`;
+// A night round has its own best: the same key with :nacht behind it.
+const bestKey = (id, d, night = false) => `best:${id}:${d}${night ? ':nacht' : ''}`;
 const okBest = (b) => (b && Number.isFinite(b.time) ? { time: b.time, stars: clamp(+b.stars || 1, 1, 3) } : null);
 function mergeBest(a, b) {
   if (!a || !b) return a || b;
   return { time: Math.min(a.time, b.time), stars: Math.max(a.stars, b.stars) };
 }
-function getBest(id, d) {
-  const b = okBest(store.get(bestKey(id, d), null));
-  return d === 'makkelijk' ? mergeBest(b, okBest(store.get('best:' + id, null))) : b;
+function getBest(id, d, night = false) {
+  const b = okBest(store.get(bestKey(id, d, night), null));
+  return d === 'makkelijk' && !night ? mergeBest(b, okBest(store.get('best:' + id, null))) : b;
 }
 
 function fillCard(card, s) {
@@ -382,7 +404,7 @@ function starIcons(n) {
 }
 
 function updateCardBest(card, id) {
-  const best = getBest(id, diffId());
+  const best = getBest(id, diffId(), nightOn());
   $('.card-best', card).innerHTML = best
     ? `<span class="stars-mini" aria-label="${best.stars} van 3 sterren">${starIcons(best.stars)}</span><span class="best-time">Beste: ${fmt(best.time)}</span>`
     : '<span class="pill">Nog niet gespeeld</span>';
@@ -394,6 +416,7 @@ function goMenu() {
   closeShareBox();
   for (const [id, card] of cardById) if (!card.classList.contains('soon') && !card.classList.contains('loading')) updateCardBest(card, id);
   renderDaily();
+  renderModeCards();
   show(el.menu);
   setMood('menu');
   // Drop ?scene= (a reload should land on the menu) but keep the ?day= test override.
@@ -577,15 +600,18 @@ async function startScene(id, opts) {
 // `dly` (Dagpuzzel only): { key, n, practice, diff, targets, objects, spots } — the
 // day's fixed targets, drawn objects and spots (daily.puzzleFor); always timed.
 // `opts.tutorial` forces the coach marks (they also show on the first round ever).
+// `opts.story` (js/storymode.js only): { index, chapter } — the chapter's own targets, hints
+// and night, on Normaal's penalty and tolerance; spots are random like in free play.
 function startRound(scene, dly = null, opts = {}) {
   endRound();
   closeWin();
-  const diffKey = dly ? dly.diff : diffId();
-  const diff = DIFFS[diffKey] || DIFFS[DEFAULT_DIFF];
+  const chap = opts.story || null;   // { index, chapter }
+  const diffKey = dly ? dly.diff : chap ? DEFAULT_DIFF : diffId();
+  const diff = chap ? { ...DIFFS[DEFAULT_DIFF], hints: chap.chapter.hints } : DIFFS[diffKey] || DIFFS[DEFAULT_DIFF];
   const objects = dly ? dly.objects : scene.objects;
   const spots = dly ? new Map(Object.entries(dly.spots)) : randomSpots(scene);
   const place = new Map(objects.map((o) => [o.id, placement(o, spots.get(o.id) || 0)]));
-  const ids = dly ? dly.targets.slice() : shuffle(objects.map((o) => o.id)).slice(0, Math.min(diff.targets, objects.length));
+  const ids = dly ? dly.targets.slice() : chap ? chap.chapter.targets.slice() : shuffle(objects.map((o) => o.id)).slice(0, Math.min(diff.targets, objects.length));
   const byId = new Map(objects.map((o) => [o.id, o]));
   const tutorial = !!opts.tutorial || !store.get('tutorial', false);
   const now = performance.now();
@@ -607,15 +633,23 @@ function startRound(scene, dly = null, opts = {}) {
     // Zen never applies to the daily: its result is shared and compared.
     zen: dly ? false : el.zen.checked,
     daily: dly,
+    story: chap, night: dly ? false : chap ? !!chap.chapter.night : nightOn(),
     over: false, final: 0,
   };
 
   el.svg.innerHTML = sceneMarkup(scene, ENGINE_DEFS, objects, place) + '<g class="layer-fx" style="pointer-events:none"></g>';
+  secret.place(scene, !dly);
   el.svg.setAttribute('aria-label', `Zoekplaat: ${scene.title || scene.id}`);
   el.title.textContent = scene.title || scene.id;
   el.tag.hidden = !dly;
   el.tag.classList.toggle('practice', !!dly?.practice);
   el.tag.innerHTML = dly ? `<span class="tag-word">Dagpuzzel </span>#${dly.n}${dly.practice ? '<span class="tag-prac"> · oefenronde</span>' : ''}` : '';
+  if (chap) {
+    el.tag.hidden = false;
+    el.tag.innerHTML = `<span class="tag-word">Hoofdstuk </span>${chap.index + 1}`;
+  }
+  $('#btn-back').setAttribute('aria-label', chap ? 'Terug naar de hoofdstukken' : 'Terug naar menu');
+  $('#btn-pause-menu').textContent = chap ? 'Naar de hoofdstukken' : 'Naar het menu';
   document.title = `${dly ? `Dagpuzzel #${dly.n} · ` : ''}${scene.title || scene.id} · Verborgen Voorwerpen`;
   el.play.classList.toggle('zen', G.zen);
   el.fx.innerHTML = '';
@@ -632,6 +666,7 @@ function startRound(scene, dly = null, opts = {}) {
   show(el.play);
   vp.resize();
   vp.reset(false);
+  night.start(G.night);
   updateHud();
   timerIv = setInterval(updateTimer, 250);
   setMood(scene.id);
@@ -643,7 +678,8 @@ function startToast() {
   maybeRotateTip();
   const n = G.targets.length;
   showToast(dly?.practice ? 'Oefenronde — je uitslag van vandaag blijft staan'
-    : dly ? `Zoek ${n} voorwerpen!` : `${G.diff.label}: zoek ${n} voorwerpen!`, dly?.practice ? 2400 : 1800);
+    : dly || G.story ? `Zoek ${n} voorwerpen!` : `${G.diff.label}: zoek ${n} voorwerpen!`, dly?.practice ? 2400 : 1800);
+  if (G.night) nightTip();
 }
 
 function endRound() {
@@ -696,8 +732,10 @@ function onTap(cx, cy) {
   sfx.unlock();
   if (!live()) return;
   if (performance.now() < G.lockUntil) { showLock(); return; }
+  if (tapPip(cx, cy)) return;
   const id = hitTest(cx, cy);
   if (id) { found(id); return; }
+  if (tapPip(cx, cy, true)) return;
   const token = G.token;
   G.pendingMiss = setTimeout(() => {
     if (!G || G.token !== token) return;
@@ -736,6 +774,7 @@ function found(id) {
   const p = G.place.get(id);
   const box = sceneBox(id);
   combo(box);
+  progress.find(G.scene, id, G.chain);
   const crect = g.getBoundingClientRect();
   const li = el.list.querySelector(`li[data-id="${CSS.escape(id)}"]`);
   const token = G.token;
@@ -787,6 +826,7 @@ function found(id) {
     clearInterval(timerIv);
     updateTimer();
     el.hint.disabled = true;
+    night.lightsOn();
     setTimeout(() => { if (G && G.token === token) showWin(); }, reduced() ? 500 : 1400);
   } else {
     buzz(G.chain >= 2 ? 'combo' : 'find');
@@ -954,6 +994,7 @@ function useHint() {
     + `<circle class="hint-ring r2" cx="${cx}" cy="${cy}" r="${r}"/>`;
   fxLayer.append(h);
   vp.ensureVisible(cx, cy, r);
+  night.hint(cx, cy, r, HINT_MS);
   const token = G.token;
   setTimeout(() => {
     h.classList.add('out');
@@ -1067,7 +1108,8 @@ function showWin() {
   const s = G.scene;
   const t = G.final;
   const n = G.targets.length;
-  $('#win-scene').textContent = `${s.title || s.id} · ${G.diff.label}`;
+  if (G.story) { finishChapter(); return; }
+  $('#win-scene').textContent = `${s.title || s.id} · ${G.diff.label}${G.night ? ' · Nacht' : ''}`;
   $('#win-misses').textContent = String(G.misses);
   $('#win-hints').textContent = `${G.hintsUsed} / ${G.diff.hints}`;
   const winCombo = $('#win-combo');
@@ -1125,17 +1167,18 @@ function showWin() {
     rec.hidden = true;
   } else {
     $('#win-best').removeAttribute('aria-label');
-    stars = starsFor(t, G.hintsUsed, G.misses, n);
-    const prev = getBest(s.id, G.diffKey);
+    stars = starsFor(t, G.hintsUsed, G.misses, n, G.night);
+    const prev = getBest(s.id, G.diffKey, G.night);
     const isRecord = !prev || t < prev.time;
     const best = mergeBest(prev, { time: Math.round(t), stars });
-    store.set(bestKey(s.id, G.diffKey), best);
+    store.set(bestKey(s.id, G.diffKey, G.night), best);
     $('#win-time').textContent = fmt(t);
     $('#win-best').textContent = fmt(best.time);
     $('#win-penalty').textContent = penaltyLine();
-    $('#win-rule').innerHTML = ruleHtml(n);
+    $('#win-rule').innerHTML = ruleHtml(n, G.night);
     rec.hidden = !(isRecord && prev);
   }
+  progress.round({ scene: s, misses: G.misses, stars, diff: G.diffKey, night: G.night });
   if (stars) {
     // Stars pop in one by one, each with its own sound.
     starsEl.hidden = false;
@@ -1242,7 +1285,9 @@ const toggleMusic = () => {
 // of the round (G.pausedAt) and released when the coach closes. Done-ness is stored.
 const COACH = [
   { text: 'Zoek de voorwerpen uit deze lijst.', target: () => el.tray, place: 'above' },
-  { text: 'Knijp of scroll om in te zoomen, sleep om rond te kijken.', target: 'scene', place: 'center', gesture: true },
+  { text: () => (!G?.night ? 'Knijp of scroll om in te zoomen, sleep om rond te kijken.'
+    : matchMedia('(pointer: coarse)').matches ? 'Het is donker! Sleep met één vinger om bij te lichten. Schuiven en zoomen doe je met twee.'
+      : 'Het is donker! Je muis is een zaklamp. Scroll om in te zoomen, sleep om rond te kijken.'), target: 'scene', place: 'center', gesture: true },
   { text: 'Vast? Gebruik een hint.', target: () => el.hint, place: 'above' },
 ];
 let coachStep = -1;
@@ -1273,7 +1318,7 @@ function renderCoach() {
   const h = el.coachHole.style;
   h.left = `${r.left}px`; h.top = `${r.top}px`; h.width = `${r.width}px`; h.height = `${r.height}px`;
   el.coachHole.classList.toggle('round', step.target !== 'scene' && step.target() === el.hint);
-  el.coachText.textContent = step.text;
+  el.coachText.textContent = typeof step.text === 'function' ? step.text() : step.text;
   el.coachStep.textContent = `${coachStep + 1} / ${COACH.length}`;
   el.coachBubble.classList.toggle('gesture', !!step.gesture);
   el.coachNext.textContent = coachStep === COACH.length - 1 ? 'Begin!' : 'Volgende';
@@ -1323,6 +1368,82 @@ async function showTutorial() {
   }
 }
 
+// ---- round 3: night, Pip, album + medals, story --------------------------------------------------
+// The features live in their own modules; this is only where they meet the engine.
+const night = createNight({ play: el.play, frame: el.frame, svg: el.svg, vp, reduced, live });
+const secret = createSecret({ svg: el.svg, vp, reduced });
+const progress = createProgress({
+  store, sceneIds: SCENES, diffIds: Object.keys(DIFFS), getBest,
+  onMedal: createMedalToast({ sfx: sfxCall }),
+});
+const album = createAlbum({
+  before: el.play, card: $('#album-card'), progress, sceneIds: SCENES, loadScene,
+  pipArt: () => secret.art, sfx: sfxCall, onClose: goMenu, onOpen: show,
+});
+const story = createStory({
+  before: el.play, card: $('#story-card'), store, loadScene, thumbImg, starIcons, fmt, sfx: sfxCall,
+  confetti: (canvas) => (reduced() ? null : confetti(canvas)),
+  startRound: (scene, st) => startRound(scene, null, { story: st }),
+  goMenu,
+  onOpen: (screen) => { endRound(); show(screen); setMood('menu'); },
+  onAllDone: () => progress.storyDone(),
+});
+function renderModeCards() { story.renderCard(); album.renderCard(); }
+
+// Leaving a round: a chapter goes back to the chapters, anything else to the menu.
+const leaveRound = () => (G?.story ? story.open() : goMenu());
+
+function tapPip(cx, cy, near = false) {
+  const hit = secret.tap(cx, cy, near);
+  if (hit === 'new') {
+    sfxCall(typeof sfx.pip === 'function' ? 'pip' : 'streak');
+    buzz('combo');
+    showToast('Je hebt Pip gevonden!', 2400);
+    progress.foundPip(G.scene);
+  }
+  return !!hit;
+}
+
+function finishChapter() {
+  const s = G.scene, zen = G.zen, n = G.targets.length;
+  const stars = zen ? 0 : starsFor(G.final, G.hintsUsed, G.misses, n, G.night);
+  progress.round({ scene: s, misses: G.misses, stars, diff: G.diffKey, night: G.night });
+  sfx.win();
+  buzz('win');
+  story.finish(G.story.index, {
+    stars, time: G.final, misses: G.misses, hintsUsed: G.hintsUsed, zen, rule: zen ? '' : ruleHtml(n, G.night),
+  });
+}
+
+// How the flashlight works, the first two times it is dark.
+function nightTip() {
+  const seen = +store.get('nightTip', 0) || 0;
+  if (seen >= 2) return;
+  store.set('nightTip', seen + 1);
+  const token = G.token;
+  setTimeout(() => {
+    if (!live() || G.token !== token) return;
+    showToast(matchMedia('(pointer: coarse)').matches ? 'Eén vinger: licht. Twee vingers: schuiven en zoomen.' : 'Je muis is je zaklamp.', 4000);
+  }, 1900);
+}
+
+el.nightOpt.checked = nightOn();
+el.nightOpt.addEventListener('change', () => {
+  store.set('night', el.nightOpt.checked);
+  sfxCall('tick');
+  syncDiff();
+});
+// The album counts what is in the rooms, so it follows them as they load. Once they are all in,
+// medals that older saves already prove are handed out in one go.
+Promise.all(SCENES.map((id) => loadScene(id).then((s) => progress.addScene(s), () => {}))).then(() => {
+  const fresh = progress.award([], true);
+  if (fresh.length && !G) showSnack(fresh.length === 1 ? `Medaille verdiend: ${fresh[0].name}` : `Je hebt al ${fresh.length} medailles! Kijk maar in je album.`, 3600);
+  renderModeCards();
+});
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && document.querySelector('.screen.page.active')) goMenu();
+});
+
 // ---- wiring ------------------------------------------------------------------------------------------
 el.mute.addEventListener('click', toggleMute);
 el.menuMute.addEventListener('click', toggleMute);
@@ -1339,8 +1460,8 @@ $('#btn-tutorial').addEventListener('click', showTutorial);
 new ResizeObserver(() => renderCoach()).observe(el.play);
 el.zen.checked = !!store.get('zen', false);
 el.zen.addEventListener('change', () => store.set('zen', el.zen.checked));
-$('#btn-back').addEventListener('click', goMenu);
-$('#btn-pause-menu').addEventListener('click', goMenu);
+$('#btn-back').addEventListener('click', leaveRound);
+$('#btn-pause-menu').addEventListener('click', leaveRound);
 el.pause.addEventListener('click', () => (G?.pausedAt != null ? resume() : pause()));
 $('#btn-resume').addEventListener('click', resume);
 el.hint.addEventListener('click', useHint);

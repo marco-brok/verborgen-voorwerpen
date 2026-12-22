@@ -15,6 +15,7 @@
   <meta name="claude:search" content="Een zoekspel voor in de browser: vind verstopte voorwerpen in drukke, getekende scènes zoals een studeerkamer, een strand, een keuken en een zolder. Tik of klik op voorwerpen uit de lijst, zoom in, gebruik hints en speel tegen de klok voor sterren. Een hidden object game in warme, handgetekende stijl.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f6b92b'/%3E%3Ccircle cx='27' cy='27' r='14' fill='%23fff6e4' stroke='%233b2a20' stroke-width='6'/%3E%3Cpath d='M37 37l13 13' stroke='%233b2a20' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/modes.css">
 </head>
 <body>
   <!-- Icon sprite (inline so there are no extra requests). -->
@@ -39,6 +40,15 @@
     <symbol id="i-redo" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.05-4.95" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M19.5 4v4.5H15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="15" r="2" fill="currentColor"/></symbol>
     <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17.5V5.8l10-2.3v11.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="6.5" cy="17.6" rx="2.9" ry="2.4" fill="currentColor"/><ellipse cx="16.5" cy="15.3" rx="2.9" ry="2.4" fill="currentColor"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.5" rx="2.6" fill="currentColor"/><path d="M8.2 11V8a3.8 3.8 0 0 1 7.6 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.6 14.6A8.4 8.4 0 0 1 9.4 4.4a8.4 8.4 0 1 0 10.2 10.2z" fill="currentColor"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.6 2.6L5 13.6h5.6l-1.4 7.8L18.6 10h-6z" fill="currentColor"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.6 12S6 5.8 12 5.8 21.4 12 21.4 12 18 18.2 12 18.2 2.6 12 2.6 12z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
+    <symbol id="i-house" viewBox="0 0 24 24"><path d="M3.5 11.6L12 4l8.5 7.6M6 10.5V20h12v-9.5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 20v-5.5h4V20" fill="currentColor"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><g fill="currentColor"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></g></symbol>
+    <symbol id="i-feather" viewBox="0 0 24 24"><path d="M19.6 4.2c-6.6-.6-12.4 3-12.8 9.4l-.2 3.6 3.8-.2c6-.4 9.2-5.6 9.2-12.8z" fill="currentColor"/><path d="M4 20.4L13.4 10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.4C5.4 15.8 3 12.4 3 9a4.7 4.7 0 0 1 9-2 4.7 4.7 0 0 1 9 2c0 3.4-2.4 6.8-9 11.4z" fill="currentColor"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="8" r="4.2" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M11 11l8.6 8.6M16 16l2.6-2.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
     <symbol id="i-glass" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15 15l5.5 5.5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
   </svg>
 
@@ -75,6 +85,12 @@
           </div>
         </section>
 
+        <!-- Story + album. Filled by js/storymode.js and js/album.js. -->
+        <div class="modes">
+          <section class="mode story-card" id="story-card" aria-labelledby="story-card-title"></section>
+          <section class="mode album-card" id="album-card" aria-labelledby="album-card-title"></section>
+        </div>
+
         <div class="cards-bar">
           <h2 class="cards-head" id="cards-head">Vrij spelen</h2>
           <!-- Difficulty (free play only; the daily has its own). Remembered. -->
@@ -84,6 +100,11 @@
               <label><input type="radio" name="diff" value="normaal" checked><span>Normaal</span></label>
               <label><input type="radio" name="diff" value="moeilijk"><span>Moeilijk</span></label>
             </div>
+            <label class="switch night-switch">
+              <input type="checkbox" id="opt-night">
+              <span class="switch-track" aria-hidden="true"></span>
+              <span class="switch-label">Nacht</span>
+            </label>
             <p class="diff-note" id="diff-note">10 voorwerpen · 3 hints · misser +10 s</p>
           </div>
         </div>
@@ -118,6 +139,9 @@
             <li><b>Makkelijk</b>: 8 voorwerpen, 3 hints · <b>Normaal</b>: 10 voorwerpen, 3 hints · <b>Moeilijk</b>: 12 voorwerpen, 2 hints en je moet preciezer tikken.</li>
             <li>Sterren: ★★★ gemiddeld binnen 7 seconden per voorwerp, zonder hints en met hooguit 2 missers; ★★ binnen 14 seconden per voorwerp met hooguit 1 hint.</li>
             <li>Wild rondtikken? Dan moet je even wachten.</li>
+            <li><b>Nacht</b>: het licht is uit en je hebt een zaklamp. Die volgt je muis, of je vinger. Op een telefoon schuif en zoom je dan met twee vingers. Voor de sterren krijg je 1,6 keer zoveel tijd.</li>
+            <li>Soms zit ekster Pip ergens in de kamer. Zie je hem? Tik hem aan!</li>
+            <li>Alles wat je vindt, komt in je <b>album</b>.</li>
           </ul>
           <button class="btn ghost howto-btn" id="btn-tutorial" type="button"><svg class="ico"><use href="#i-play"/></svg><span>Toon uitleg</span></button>
         </details>
