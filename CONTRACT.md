@@ -264,18 +264,23 @@ board, point somebody out. No clock, no stars, no penalty: a wrong answer gets a
 - `js/scenes/*` never changes for a case. js/casemode.js makes a COPY of the room, with the drawings of the case over it
   and the places left out where an object or Pip would lie on a trace. The daily puzzle and the album know nothing of it.
 - `MARKS` in the drawings file puts something on an object of the room (`{ room: { objectId: svg } }`), in the room and in
-  the talk where it is given back. `view.alt` tells who cannot see the picture of a question what is on it: they have to
-  be able to answer too.
+  the talk where it is given back. `view.alt` tells who cannot see the picture of a question what is on it, and `looks`
+  does that for the photos of the people, everybody in the same way: they have to be able to answer too.
 - `proof` is the table behind the case: which clue leaves whom. The checker wants exactly one culprit, still exactly one
   when any single clue is missed, and at least two clues against every innocent.
 - Two levels: **Samen** (with help: silhouettes, a soft shimmer, faces that answer at once) and **Zelf speuren** (no
-  help unless you ask). The same case and the same answer. `only` marks a step for one of the two.
+  help unless you ask). The same case and the same answer. `only` marks a step for one of the two, `twin` names the step
+  that asks the same in the other one: who changes the level there gets that one.
 - A step is one of: `talk`, `room`, `card`, `pin`, `quiz`, `trust`, `cross`, `ask`, `photos`, `accuse`, `pair`, `end`.
   Everything on the board follows from the step you are at, so a save is only the step and the player's own answers:
-  `vv:zaak:<id>` = `{ v, level, step, crossed, trust, wrong, done }`. A damaged save starts the case again.
+  `vv:zaak:<id>` = `{ v, level, step, crossed, trust, wrong, done, ending }`. A damaged save starts the case again.
+- Everything can come late or not at all, a room too. Who has started something else by then is left in peace (`stay` in
+  js/casemode.js), and a new question or picture does not listen to the second tap of a double tap.
 - What the player has to do is never only in a bubble that goes away. The `lead` of a `room` is one short line (60
   characters at most) that stays in the tray for the whole round and is on the pause card too; the `ask` of a board step
   stays on the board.
+- Every room can be searched without a mouse, in every game: `#frame` is one stop of Tab, the arrows move a ring over the
+  picture (Shift for small steps) and Enter taps there (`aim` in js/game.js). A drawing never has to do anything for it.
 - A round with traces is an ordinary round with `st.quest` (js/game.js). Without it nothing changes for the other games.
   In the page: `#play.quest`, `.tray[data-type="quest"]`, `li.slot` per trace, `.quest-ask` for the question, `.obj.seen`
   and `.seen-mark` for a trace that stays, `.layer-front` for one that lies on the foreground. Who lays something over the

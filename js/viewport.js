@@ -223,7 +223,7 @@ export function createViewport(svg, opts) {
 
   // Bring a circle (scene units) fully into the clear area: zoom out only if it
   // does not fit, then shift as little as possible (centre it if it is too big).
-  function ensureVisible(cx, cy, r) {
+  function ensureVisible(cx, cy, r, animate = true) {
     if (!ready()) return;
     const c = clearArea();
     let z = st.z;
@@ -240,7 +240,7 @@ export function createViewport(svg, opts) {
     };
     const dx = shift(sx, c.left, c.right), dy = shift(sy, c.top, c.bottom);
     if (z === st.z && dx === 0 && dy === 0) return;
-    set({ x: st.x - dx * u, y: st.y - dy * u, z }, true);
+    set({ x: st.x - dx * u, y: st.y - dy * u, z }, animate);
   }
 
   // Element resized / rotated: keep the centre and zoom, re-clamp.

@@ -154,7 +154,7 @@ function loadScene(id) {
       const scene = { width: 1600, height: 1000, ...s, id: s.id || id };
       onScene(scene);
       return scene;
-    }));
+    }).catch((e) => { sceneCache.delete(id); throw e; }));      // the next try asks again
   }
   return sceneCache.get(id);
 }
@@ -725,12 +725,16 @@ function startRound(scene, dly = null, opts = {}) {
   show(el.play);
   vp.resize();
   vp.reset(false);
+  // The tray lies over the bottom of the room. What is asked first must not be behind it: only its height, not its place.
+  if (quest) vp.ensureVisible(800, place.get(questTray.now).y, 70, false);
   night.start(G.night);
   startCover();
   uses.hide();
   updateHud();
   timerIv = setInterval(quest ? watchQuiet : updateTimer, 250);
   setMood(scene.id);
+  aim.x = 800; aim.y = 500;
+  el.frame.focus({ preventScroll: true });
   if (G.tutorial) startCoach();
   else startToast();
 }
@@ -755,7 +759,8 @@ function startCover() {
 function startToast() {
   const dly = G.daily;
   maybeRotateTip();
-  if (G.quest) { say(G.quest.lead, 4500); return; }
+  // On its side a phone has no room for it: it would lie over what is searched for. The tray says it there.
+  if (G.quest) { if (!matchMedia('(max-height: 500px) and (orientation: landscape)').matches) say(G.quest.lead, 4500); return; }
   const n = G.targets.length;
   showToast(dly?.practice ? 'Oefenronde: je uitslag van vandaag blijft staan'
     : dly || G.story ? `Zoek ${n} voorwerpen!` : `${G.diff.label}: ${ROUND_TYPES[G.type].goal(n)}`, dly?.practice ? 2400 : 1800);
@@ -1200,6 +1205,7 @@ function resume() {
   G.pausedAt = null;
   hidePause();
   musicResume();
+  el.frame.focus({ preventScroll: true });
   if (G.quest) showCards();
 }
 function hidePause() {
@@ -1359,7 +1365,7 @@ function syncMusic() {
 }
 function setMood(mood) { MUS.mood = mood; syncMusic(); }
 function musicPause() { if (MUS.playing && !MUS.paused) { musicCall('pauseMusic'); MUS.paused = true; } }
-function musicResume() { if (MUS.playing && MUS.paused) { musicCall('resumeMusic'); MUS.paused = false; } }
+function musicResume() { if (MUS.playing && MUS.paused && !MUS.hush) { musicCall('resumeMusic'); MUS.paused = false; } }
 function syncMusicButton() {
   if (!el.menuMusic) return;
   el.menuMusic.hidden = !MUS.mod;
@@ -1463,6 +1469,7 @@ function endCoach() {
   G.tutorial = false;
   G.pausedTotal += performance.now() - G.pausedAt;
   G.pausedAt = null;
+  el.frame.focus({ preventScroll: true });
   startToast();
 }
 function closeCoach() {
@@ -1528,7 +1535,8 @@ let zaak = null;
 import('./casemode.js').then((m) => {
   zaak = m.createCase({
     ...storyDeps, card: $('#zaak-card'), sceneMarkup, still, award: progress.award, reduced, buzz,
-    music: { pause: musicPause, resume: musicResume },
+    // A silence that stays silent, also for who looks at something else in between.
+    music: { pause() { musicPause(); MUS.hush = true; }, resume() { MUS.hush = false; musicResume(); } },
   });
   goOn.render();
 }).catch((e) => { console.warn('[zaak]', e); $('#zaak-card').replaceChildren(); });
@@ -1727,6 +1735,7 @@ onScene = (s) => progress.addScene(s);
     if (!sceneCache.has(id)) { await loadScene(id).catch(() => {}); await pause(150); }
   }
   await Promise.all(SCENES.map((id) => loadScene(id).catch(() => {})));
+  while (document.querySelector('.overlay:not([hidden])')) await pause(500);      // a case that is ending gives its own
 })().then(() => {
   const fresh = progress.award([], true);
   if (fresh.length && !G) showSnack(fresh.length === 1 ? `Medaille verdiend: ${fresh[0].name}` : `Je hebt al ${fresh.length} medailles! Kijk maar in je album.`, 3600);
@@ -1795,6 +1804,52 @@ window.addEventListener('pointerdown', () => sfx.unlock(), { once: true, capture
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { pause(); musicPause(); } else if (!G || G.pausedAt == null || G.tutorial) musicResume();
 });
+
+// Without a mouse the picture is one stop of Tab: the arrows move a ring over it (Shift: small steps), Enter or
+// Space taps there. A mouse or a finger puts the ring away again, and then the arrows do what they do elsewhere.
+// Only for who came here with Tab: for everybody else the arrows go to the next riddle.
+const aim = { x: 800, y: 500, on: false };
+let byKey = false;
+window.addEventListener('pointerdown', () => { byKey = false; if (aim.on) aimOn(false); }, true);
+window.addEventListener('keydown', (e) => { if (e.key === 'Tab') byKey = true; }, true);
+function drawAim() {
+  $('.aim', cover.fx)?.remove();
+  if (!G || !aim.on) return;
+  const r = 20 * vp.unitsPerPx(), g = document.createElementNS(NS, 'g');
+  g.setAttribute('class', 'aim');
+  g.innerHTML = `<circle cx="${aim.x}" cy="${aim.y}" r="${r}"/><circle cx="${aim.x}" cy="${aim.y}" r="${r}"/>`;
+  cover.fx.append(g);
+  if (!G.night) return;      // the lamp goes along, as it does with a mouse
+  const [clientX, clientY] = aimAt();
+  el.frame.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX, clientY }));
+}
+const aimAt = () => { const m = el.svg.getScreenCTM(); return [m.a * aim.x + m.e, m.d * aim.y + m.f]; };
+const aimOn = (on) => { aim.on = on; drawAim(); };
+el.frame.tabIndex = 0;
+el.frame.setAttribute('role', 'application');
+el.frame.setAttribute('aria-label', 'Zoekplaat. Pijltjes: zoeken. Enter: aantikken.');
+el.frame.addEventListener('focus', () => aimOn(byKey));
+el.frame.addEventListener('blur', () => aimOn(false));
+el.frame.addEventListener('keydown', (e) => {
+  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!live() || e.metaKey || e.ctrlKey || e.altKey || (!d && e.key !== 'Enter' && e.key !== ' ')) return;
+  if (!aim.on) { if (!d || !byKey) return; aimOn(true); }
+  e.preventDefault();
+  e.stopPropagation();
+  if (!d) { if (!e.repeat) onTap(...aimAt()); return; }
+  const step = (e.shiftKey ? 6 : 24) * vp.unitsPerPx();
+  aim.x = clamp(aim.x + d[0] * step, 0, 1600);
+  aim.y = clamp(aim.y + d[1] * step, 0, 1000);
+  vp.ensureVisible(aim.x, aim.y, 24);
+  drawAim();
+});
+
+// A key held down is one press: Enter would otherwise press the button of every next screen as well, and Escape leave twice.
+window.addEventListener('keydown', (e) => {
+  if (!e.repeat || (e.key !== 'Enter' && e.key !== 'Escape')) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+}, true);
 
 // Keyboard: P/Esc pause, H hint, +/- zoom, 0 fit, ←/→ another riddle. While the coach is up: Enter/→ next, Esc skip.
 window.addEventListener('keydown', (e) => {

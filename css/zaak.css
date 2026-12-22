@@ -59,7 +59,7 @@
 .klaar-minst p { margin: 0; font-size: 1rem; line-height: 1.35; }
 .klaar-minst b { display: block; font-size: .86rem; font-weight: 900; color: var(--accent-2); }
 .zaak-klaar .win-actions { flex-wrap: nowrap; }
-.zaak-klaar .win-actions .btn { flex: 1 1 auto; min-width: 0; padding: 0 16px; white-space: nowrap; }
+.zaak-klaar .win-actions .btn { flex: 1 1 auto; min-width: 0; padding: 0 16px; line-height: 1.1; }
 
 @media (prefers-reduced-motion: no-preference) {
   .stil .face { animation: stil-op .9s ease-out both; }
@@ -101,4 +101,13 @@
   .klaar-minst { padding: 6px 12px 6px 8px; }
   .klaar-minst .face { width: 48px; }
   .klaar-minst p { font-size: .92rem; }
+}
+/* Large letters, on a phone upright: the card stays as wide as the screen. */
+@media (orientation: portrait) {
+  .zaak-klaar h2 { font-size: min(2rem, 8.6vw); }
+  .zaak-klaar .win-actions .btn { font-size: min(1.08rem, 4.4vw); }
+}
+@media (max-width: 359px), (max-height: 600px) and (orientation: portrait) {
+  .zaak-klaar h2 { font-size: min(1.5rem, 7.6vw); }
+  .zaak-klaar .win-actions .btn { font-size: min(1rem, 4.6vw); }
 }

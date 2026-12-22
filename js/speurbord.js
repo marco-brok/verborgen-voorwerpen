@@ -67,7 +67,7 @@ const PICTURE = {
     ${glass(162, 88, 29, 38, eye(29, '#f3c7a2'))}`,
 };
 
-export function createSpeurbord({ before, panels, sfx, reduced, data, faceImg, cardImg, helpImg, onBack, onLevel, onOpen }) {
+export function createSpeurbord({ before, panels, sfx, reduced, data, faceImg, cardImg, helpImg, onBack, onLevel, onOpen, onCross = () => {} }) {
   const screen = document.createElement('section');
   screen.id = 'zaak';
   screen.className = 'screen page';
@@ -95,6 +95,7 @@ export function createSpeurbord({ before, panels, sfx, reduced, data, faceImg, c
   let P = {};                 // what the player has done with it so far
   let answer = null;          // gives the answer; null when there is nothing to answer (any more)
   let turn = 0;               // of this show(): what an older one still had planned does not happen
+  let shownAt = 0;            // the second tap on the button before this question must not answer it
   let lined = null;           // who had a line last time, so only a new one is drawn
   let stamped = null;
   let asked = { of: '', n: 0 };        // hints already given for this question; it comes back after a wrong answer
@@ -110,6 +111,7 @@ export function createSpeurbord({ before, panels, sfx, reduced, data, faceImg, c
   function reply(value, wait = 0) {
     const yes = answer;
     answer = null;
+    turn++;
     if (wait) later(wait, () => yes(value)); else yes?.(value);
   }
 
@@ -119,7 +121,7 @@ export function createSpeurbord({ before, panels, sfx, reduced, data, faceImg, c
   // A photo. on: true / false makes it a choice. more: a small magnifier, because a tap chooses.
   function photo(who, i, { face = who, on, label = nameOf(who), text = nameOf(who), more = false, out = crossed(who), cls = '', extra = '' } = {}) {
     return `<div class="pol ${out ? 'weg' : ''} ${cls}" style="--r:${TILT[i % 8]}deg">
-      <button class="blad" type="button" data-who="${who}" ${on == null ? 'aria-haspopup="dialog"' : `aria-pressed="${on}"`} aria-label="${esc(label + (out && on == null ? ', weggestreept' : ''))}">
+      <button class="blad" type="button" data-who="${who}" ${on == null ? 'aria-haspopup="dialog"' : `aria-pressed="${on}"`} aria-label="${esc(label + (out && T.kind !== 'cross' ? ', weggestreept' : ''))}">
         ${pin}<span class="foto">${faceImg(face)}${CROSS}${RING}</span><b>${esc(text)}</b></button>
       ${more ? look('meet', who, `Wat zei ${nameOf(who)}?`) : ''}${extra}</div>`;
   }
@@ -239,7 +241,7 @@ export function createSpeurbord({ before, panels, sfx, reduced, data, faceImg, c
       paint: () => ({
         ask: T.ask, foot: T.note,
         field: `<div class="stroken">${data.suspects.map((who, i) => `<div class="strook" style="--r:${TILT[(i + 1) % 8] * 0.35}deg">
-          <button type="button" data-who="${who}" aria-pressed="false" aria-label="${esc(nameOf(who))}">${pin}<span class="paar"><span class="foto">${faceImg(who)}<small>vanmiddag</small></span><span class="foto">${faceImg(evening(who))}<small>vanavond</small></span>${RING}</span><b>${esc(nameOf(who))}</b></button>
+          <button type="button" data-who="${who}" aria-pressed="false" aria-label="${esc(`${nameOf(who)}. Vanmiddag: ${data.looks[who]} Vanavond: ${data.looks[evening(who)]}`)}">${pin}<span class="paar"><span class="foto">${faceImg(who)}<small>vanmiddag</small></span><span class="foto">${faceImg(evening(who))}<small>vanavond</small></span>${RING}</span><b>${esc(nameOf(who))}</b></button>
           ${look('meet', who, `Bekijk de foto's van ${nameOf(who)} groot`)}</div>`).join('')}</div>`,
       }),
       who: circle,
@@ -265,7 +267,7 @@ export function createSpeurbord({ before, panels, sfx, reduced, data, faceImg, c
       paint: () => ({
         ask: T.ask, note: T.note,
         field: `<div class="leggen">${board('', { on: false, more: true })}</div>`,
-        loose: `<div class="vakken"><button class="vak" type="button" data-vak="0" disabled></button><i aria-hidden="true">+</i><button class="vak" type="button" data-vak="1" disabled></button>
+        loose: `<div class="vakken"><button class="vak" type="button" data-vak="0" aria-label="Lege plek voor een kaart" disabled></button><i aria-hidden="true">+</i><button class="vak" type="button" data-vak="1" aria-label="Lege plek voor een kaart" disabled></button>
           <span class="over pol" style="--r:3deg" aria-hidden="true"><span class="blad">${pin}<span class="foto">${faceImg(T.about)}</span><b>${esc(lastName(T.about))}</b></span></span></div>`,
       }),
       start() { P.two = []; },
@@ -303,8 +305,9 @@ export function createSpeurbord({ before, panels, sfx, reduced, data, faceImg, c
     draw(pol, on);
     b.setAttribute('aria-pressed', on);
     lined = [...P.out];
+    const right = !on || !T.live || T.out.includes(who);
+    if (right) onCross(lined);
     if (!on || !T.live) return;
-    const right = T.out.includes(who);
     if (T.live[who]) {
       pol.insertAdjacentHTML('beforeend', `<p class="wolk" aria-hidden="true">${esc(T.live[who])}</p>`);
       const said = pol.lastElementChild;
@@ -338,7 +341,7 @@ export function createSpeurbord({ before, panels, sfx, reduced, data, faceImg, c
       v.dataset.has = c || '';
       v.disabled = !c;
       v.innerHTML = c ? `${cardImg(c)}<b>${esc(data.cards[c].title)}</b>` : '';
-      if (c) v.setAttribute('aria-label', `${data.cards[c].title} weer terughangen`); else v.removeAttribute('aria-label');
+      if (c) v.setAttribute('aria-label', `${data.cards[c].title} weer terughangen`); else v.setAttribute('aria-label', 'Lege plek voor een kaart');
       if (!c || c !== id || reduced()) return;
       const from = at('card', c).getBoundingClientRect(), to = v.getBoundingClientRect();
       v.firstElementChild.animate([
@@ -347,17 +350,20 @@ export function createSpeurbord({ before, panels, sfx, reduced, data, faceImg, c
     });
   }
 
+  // A hint about a picture or a card: on a small phone those have to be in sight, not what hangs above them.
+  const LOOK_DOWN = /quiz|cross|pair/;
+
   // ---- the hint ---------------------------------------------------------------------------------------------------
   function hint(more) {
     asked.n = Math.min(asked.n + more, T.hints.length);
+    screen.classList.toggle('met-hint', asked.n > 0);      // first: how far it can scroll depends on it
     if (asked.n) {
       tip.textContent = '';
       says.innerHTML = says1('harm', T.hints[asked.n - 1]);
       if (more) say(`Hint. ${T.hints[asked.n - 1]}`);
-      if (more && T.kind === 'quiz') field.scrollTo({ top: field.scrollHeight, behavior: reduced() ? 'auto' : 'smooth' });
+      if (more && LOOK_DOWN.test(T.kind)) field.scrollTo({ top: field.scrollHeight, behavior: reduced() ? 'auto' : 'smooth' });
     }
-    screen.classList.toggle('met-hint', asked.n > 0);
-    lamp.disabled = asked.n >= T.hints.length;
+    lamp.setAttribute('aria-disabled', asked.n >= T.hints.length);
     lamp.setAttribute('aria-label', asked.n ? 'Geef nog een hint' : 'Geef een hint');
   }
 
@@ -415,9 +421,9 @@ export function createSpeurbord({ before, panels, sfx, reduced, data, faceImg, c
     stamped = !!S.solved;
 
     onOpen(screen);
-    // A hint about the picture: on a small phone that is what has to be in sight, not the words above it.
-    field.scrollTop = T.kind === 'quiz' && asked.n ? field.scrollHeight : 0;
+    field.scrollTop = LOOK_DOWN.test(T.kind) && asked.n ? field.scrollHeight : 0;
     title.focus({ preventScroll: true });
+    shownAt = performance.now();
     return new Promise((yes) => { answer = yes; });
   }
 
@@ -449,10 +455,10 @@ export function createSpeurbord({ before, panels, sfx, reduced, data, faceImg, c
     const c = data.cards[id];
     return new Promise((done) => {
       raise(big, `<article class="kaart ${fresh ? 'vers' : ''} ${c.said ? 'zegt' : ''}">${pin}
-        <div class="kaart-beeld">${cardImg(id)}${c.stamp ? `<em class="stip">${esc(c.stamp)}</em>` : ''}</div>
-        <div class="kaart-tekst"><p class="kaart-nr">${fresh ? 'Nieuw spoor: kaart' : 'Kaart'} ${c.nr}</p><h2>${esc(c.title)}</h2><p>${esc(c.text)}</p>
-          ${c.said ? says1(c.said.who, c.said.text) : ''}
-          <button class="bord-go" type="button" data-next>${fresh ? 'Verder' : 'Terug'}</button></div></article>`, `Kaart ${c.nr}: ${c.title}`, { guard: fresh ? TAP_GUARD_MS : 0, done });
+        <div class="kaart-beeld" id="groot-beeld">${cardImg(id)}${c.stamp ? `<em class="stip">${esc(c.stamp)}</em>` : ''}</div>
+        <div class="kaart-tekst"><p class="kaart-nr">${fresh ? 'Nieuw spoor: kaart' : 'Kaart'} ${c.nr}</p><h2>${esc(c.title)}</h2><p id="groot-tekst">${esc(c.text)}</p>
+          ${c.said ? says1(c.said.who, c.said.text).replace('<div', '<div id="groot-zegt"') : ''}
+          </div><button class="bord-go" type="button" data-next aria-describedby="groot-beeld groot-tekst groot-zegt">${fresh ? 'Verder' : 'Terug'}</button></article>`, `Kaart ${c.nr}: ${c.title}`, { guard: fresh ? TAP_GUARD_MS : 0, done });
       if (bg) {
         big.insertAdjacentHTML('afterbegin', '<div class="talk-bg" aria-hidden="true"></div>');
         big.firstElementChild.append(bg);
@@ -470,13 +476,13 @@ export function createSpeurbord({ before, panels, sfx, reduced, data, faceImg, c
   function meet(who) {
     const said = (S.said || []).filter((l) => l.who === who), later2 = said.some((l) => l.evening);
     const list = (ev) => said.filter((l) => !!l.evening === ev).map((l) => `<blockquote>${esc(l.text)}</blockquote>`).join('');
-    const pol = (face, text, i) => `<div class="pol" style="--r:${TILT[i]}deg"><div class="blad">${pin}<span class="foto">${faceImg(face)}</span><b>${text}</b></div></div>`;
+    const pol = (face, text, i) => `<div class="pol" style="--r:${TILT[i]}deg"><div class="blad">${pin}<span class="foto" role="img" aria-label="${esc(data.looks[face])}">${faceImg(face)}</span><b>${text}</b></div></div>`;
     sfx('tick');
     raise(person, `<article class="mens">
       <div class="mens-fotos">${S.evening ? pol(who, 'vanmiddag', 0) + pol(evening(who), 'vanavond', 1) : pol(who, esc(nameOf(who)), 0)}</div>
       <div class="mens-tekst"><h2>${esc(nameOf(who))}</h2>
         ${said.length ? '' : '<p>Heeft nog niets gezegd.</p>'}${list(false) ? `${later2 ? '<h3>Vanmiddag</h3>' : ''}${list(false)}` : ''}${later2 ? `<h3>Vanavond</h3>${list(true)}` : ''}
-        <button class="bord-go" type="button" data-next>Terug</button></div></article>`, nameOf(who), {});
+        </div><button class="bord-go" type="button" data-next>Terug</button></article>`, nameOf(who), {});
   }
 
   // ---- taps and keys --------------------------------------------------------------------------------------------------------
@@ -484,7 +490,8 @@ export function createSpeurbord({ before, panels, sfx, reduced, data, faceImg, c
     const b = e.target.closest('button');
     if (!b) return;
     const d = b.dataset, K = TASKS[T.kind];
-    if (d.terug != null) { sfx('click'); onBack(); return; }
+    if (d.terug != null) { sfx('click'); turn++; onBack(); return; }
+    if (performance.now() - shownAt < TAP_GUARD_MS) return;
     if (d.stand) { if (d.stand !== S.level) { sfx('click'); onLevel(d.stand); } return; }
     if (d.look) { card(d.look); return; }
     if (d.meet) { meet(d.meet); return; }
@@ -494,7 +501,7 @@ export function createSpeurbord({ before, panels, sfx, reduced, data, faceImg, c
     if (d.hint != null) { sfx('hint'); hint(1); return; }
     if (d.go != null) { sfx('click'); reply(K.value?.()); return; }
     if (d.level) { sfx('click'); b.classList.add('ja'); reply(d.level, 260); return; }
-    if (d.vak) { sfx('tick'); P.two.splice(+d.vak, 1); lay(''); } else if (d.who) K.who(d.who); else if (d.card) K.card(d.card); else if (d.option) K.option(d.option);
+    if (d.vak) { sfx('tick'); const [id] = P.two.splice(+d.vak, 1); lay(''); if (b.disabled) at('card', id).focus({ preventScroll: true }); } else if (d.who) K.who(d.who); else if (d.card) K.card(d.card); else if (d.option) K.option(d.option);
     button();
   });
 
@@ -505,7 +512,7 @@ export function createSpeurbord({ before, panels, sfx, reduced, data, faceImg, c
     e.stopImmediatePropagation();
     if (e.key !== 'Escape') return;
     e.preventDefault();
-    if (over) closing(); else onBack();
+    if (over) closing(); else { turn++; onBack(); }
   }, true);
 
   return { screen, show, card };

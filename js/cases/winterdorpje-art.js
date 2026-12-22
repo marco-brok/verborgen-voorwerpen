@@ -165,8 +165,14 @@ export const UNDER = {
 const PLACE = R(-37, -40, 74, 82, FRESH) + P('M-33-5L-28 2L-33 9L-37 3.4V.6ZM13-5l5 7-5 7-5-7ZM-15-40H-5L-10-33ZM31-40H37V-34.4L36-33ZM-13.6 42L-10 37L-6.4 42ZM32.4 42L36 37L37 38.4V42Z', '#c4696a', '', 0, faint(.8)) + R(-37, -40, 74, 82, 'none', DUST, 1.3, 1) + nail(0, -46, 1.15);
 const TEXT = ['Lijm gebruikt.', 'Morgen krijg', 'je nieuwe.', 'Dank je wel!'];
 // What sits on somebody's own thing, in the room and when it is given back: everything the baker touches turns white.
+const dab = (list, w = 1) => `<g fill="${FLOUR}" stroke="#d9c9b0" stroke-width="${w}">${list.map(([x, y, a, b, turn]) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" transform="rotate(${turn} ${x} ${y})"/>`).join('')}</g>`;
 export const MARKS = {
-  museum: { appel: `<g fill="${FLOUR}" stroke="#d9c9b0" stroke-width="1"><ellipse cx="-15" cy="6" rx="7.5" ry="10" transform="rotate(18 -15 6)"/><ellipse cx="8" cy="-3" rx="5.5" ry="8.5" transform="rotate(-10 8 -3)"/><ellipse cx="21" cy="1" rx="5" ry="8" transform="rotate(-16 21 1)"/></g><path d="M-19 1q5-3 8 1M-20 6q6-4 10 1M-19 11q5-3 8 0" fill="none" stroke="#c9b9a0" stroke-width="1.4" stroke-linecap="round"/>` },
+  museum: { appel: `${dab([[-15, 6, 7.5, 10, 18], [8, -3, 5.5, 8.5, -10], [21, 1, 5, 8, -16]])}<path d="M-19 1q5-3 8 1M-20 6q6-4 10 1M-19 11q5-3 8 0" fill="none" stroke="#c9b9a0" stroke-width="1.4" stroke-linecap="round"/>` },
+  bakkerij: {
+    garde: dab([[.6, -27.4, 5.4, 2.9, -8], [.8, -20.6, 5.4, 2.9, -8], [.6, -13.8, 5.2, 2.7, -8]]),
+    stroopwafel: dab([[-9.5, 8, 6.4, 8.4, 28], [7, -10.5, 4.6, 7, 24], [15.5, -3, 4.2, 6.6, 34]]),
+    ei: dab([[-6.6, 9, 4.6, 6, 22], [6.6, -5.4, 3.5, 5.4, 14], [10.6, 2.6, 3, 4.8, 20]]),
+  },
 };
 
 export const TRACES = {

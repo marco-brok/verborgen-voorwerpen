@@ -18,7 +18,9 @@ export function createPanels({ sfx, confetti, thumbImg, face, nameOf }) {
   // While one is up everything behind it is inert, so Tab and a screen reader stay inside.
   let up = null;
   function overlay(id, label) {
-    const d = document.getElementById(id) || document.createElement('div');
+    const there = document.getElementById(id);
+    if (there) return there;      // the other one made it, and may be talking in it right now
+    const d = document.createElement('div');
     d.id = id;
     d.className = 'overlay';
     d.hidden = true;
@@ -63,7 +65,7 @@ export function createPanels({ sfx, confetti, thumbImg, face, nameOf }) {
           <div class="talk-panel">
             <div class="talk-face"></div>
             <div class="talk-bubble">
-              <div aria-live="polite"><p class="talk-name"></p><p class="talk-text"></p></div>
+              <div aria-live="polite" id="talk-zegt"><p class="talk-name"></p><p class="talk-text"></p></div>
               <div class="talk-foot">
                 <span class="talk-dots" aria-hidden="true">${panels.length > 1 ? panels.map(() => '<i></i>').join('') : ''}</span>
                 <button class="btn ghost" type="button" data-skip>Overslaan</button>
@@ -88,6 +90,8 @@ export function createPanels({ sfx, confetti, thumbImg, face, nameOf }) {
         // A long conversation on a narrow phone: the dots push the buttons off the screen, so they go above them.
         if (talkBox.scrollWidth > talkBox.clientWidth) q('.talk-foot').before(q('.talk-dots'));
         q('.talk-bubble').classList.remove('turn'); void q('.talk-bubble').offsetWidth; q('.talk-bubble').classList.add('turn');
+        // A live region that comes up together with its text is not read out, so the first time the button carries it.
+        if (i) q('[data-next]').removeAttribute('aria-describedby'); else q('[data-next]').setAttribute('aria-describedby', 'talk-zegt');
         q('[data-next]').focus({ preventScroll: true });
       };
       talkEnd = () => { talkEnd = null; talkBox.onclick = null; resolve(); };
@@ -96,6 +100,7 @@ export function createPanels({ sfx, confetti, thumbImg, face, nameOf }) {
         sfx('tick');
         if (e.target.closest('[data-skip]') || i === panels.length - 1) { endTalk(); return; }
         i++;
+        t0 = performance.now();      // nor the second tap what the next one says
         paint();
       };
       raise(talkBox);

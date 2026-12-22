@@ -26,6 +26,12 @@ export const CASE = {
   culprit: 'bloem',
   // The same person in the evening (steps with `evening`), when that is another portrait.
   evening: { bloem: 'bloemavond' },
+  // What is on the photos, for who cannot see it. Everybody is described in the same way; nobody says what is different.
+  looks: {
+    bloem: 'Wit haar, een bril, een witte snor en een groene strik.', bloemavond: 'Wit haar, een bril, een witte snor en een open kraag.',
+    sjaak: 'Een paarse hoed met een veer, een snor en een rode sjaal.', tol: 'Rood haar, een gele haarband, gouden oorbellen en een ketting.',
+    saar: 'Een witte koksmuts, donkere krullen, meel op haar wang en een gestreept schort.',
+  },
 
   // Who each clue leaves over (tools/check-case.mjs). `cards`: where the player sees it.
   proof: {
@@ -178,7 +184,7 @@ export const CASE = {
       // After three wrong faces Harm brings out the photos of step `kwijt`.
       help: { after: 3, step: 'kwijt', say: [{ who: 'harm', text: 'Vanavond is er iets anders dan vanmiddag. Kijk maar goed naar de foto\'s.' }] },
       hints: ['Luister nog eens naar wat iedereen aan tafel zei. Wie weet er te veel?', 'Alleen jij en ik wisten van het gouden hoekje.'] },
-    { id: 'niet', kind: 'pair', only: 'zelf', evening: true, next: 'Waarom was het Saar niet?', about: 'saar', ask: 'Bakker Saar schrijft net als Bloem. Waarom was zij het niet?', note: 'Leg twee kaarten naast elkaar die dat samen laten zien.',
+    { id: 'niet', kind: 'pair', only: 'zelf', twin: 'nietsamen', evening: true, next: 'Waarom was het Saar niet?', about: 'saar', ask: 'Bakker Saar schrijft net als Bloem. Waarom was zij het niet?', note: 'Leg twee kaarten naast elkaar die dat samen laten zien.',
       sets: [['hand', 'boek', 'boekje'], ['briefje', 'lijm', 'pakje']],       // one of each
       toward: ['hoekje'], towardSay: [{ who: 'harm', text: 'Goed gezien, dat wijst naar de professor. Maar wat laat zien dat het Saar niet was?' }],
       wrong: [
@@ -186,7 +192,7 @@ export const CASE = {
         [{ who: 'harm', text: 'Wat gebeurt er met alles wat ze aanraakt? Zoek iets wits en iets schoons.' }] ],
       hints: ['Kijk nog eens naar kaart 7. Wat gebeurt er als Saar iets aanraakt?', 'Leg iets wits naast iets schoons.'],
       after: [{ who: 'harm', text: 'Precies! Alles wat Saar aanraakt, wordt wit. En dit bleef schoon.' }] },
-    { id: 'nietsamen', kind: 'quiz', only: 'samen', evening: true, next: 'Waarom was het Saar niet?', ask: 'En waarom was het Saar niet? Wat zie je níét op het pakje?', card: 'pakje',
+    { id: 'nietsamen', kind: 'quiz', only: 'samen', twin: 'niet', evening: true, next: 'Waarom was het Saar niet?', ask: 'En waarom was het Saar niet? Wat zie je níét op het pakje?', card: 'pakje',
       options: [{ id: 'strik', text: 'Een strik' }, { id: 'hand', text: 'Een witte hand' }, { id: 'deuk', text: 'Een deukje' }], right: 'hand',
       wrong: [{ who: 'harm', text: 'Dat zit er juist wél op. Kijk nog eens goed.' }],
       hints: ['Alles wat Saar aanraakt, wordt wit.', 'Er zit geen witte hand op het pakje.'],

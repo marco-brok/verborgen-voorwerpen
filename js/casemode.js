@@ -2,9 +2,9 @@
 // Who did it, where the traces lie and what everybody says is data (js/cases/winterdorpje.js). The board is
 // js/speurbord.js, talking is js/panels.js, and searching a room is an ordinary round with a `quest` (js/game.js).
 //
-//   vv:zaak:<id> = { v: 1, level: 'samen' | 'zelf', step: '<id>', crossed: [who], trust: who, wrong: n, done: bool }
+//   vv:zaak:<id> = { v: 1, level: 'samen' | 'zelf', step: '<id>', crossed: [who], trust: who, wrong: n, done: bool, ending: bool }
 //   wrong: how many times the wrong person was pointed out, and one more once Harm has shown his photos.
-//   done: solved before; on the last step: solved now.
+//   done: solved before; on the last step: solved now, unless `ending`: then the end is still going on.
 //
 // Only the step moves. The cards on the board, what everybody said and whether it is evening follow from the
 // steps before it (boardAt), so coming back can never show anything else than playing on would have.
@@ -20,7 +20,7 @@ import { createPanels } from './panels.js';
 const STEPS = CASE.steps, LAST = STEPS.length - 1;
 const KEY = `zaak:${CASE.id}`;
 const LEVELS = ['samen', 'zelf'];
-const NEW = { v: 1, level: '', step: STEPS[0].id, crossed: [], trust: '', wrong: 0, done: false };
+const NEW = { v: 1, level: '', step: STEPS[0].id, crossed: [], trust: '', wrong: 0, done: false, ending: false };
 const FROM_PIP = { bloem: 'professor', sjaak: 'koopman', tol: 'winkelier', pip: 'pip' };   // their portraits in js/pip.js
 const AIR = 34, PIP_AIR = 60;      // scene units between the edge of a trace and an object, or Pip
 const HUSH_MS = 2600;              // nobody says anything, just before the confession
@@ -57,14 +57,14 @@ export function createCase(o) {
     const d = store.get(KEY, null) || {}, done = d.done === true;
     if (d.v !== 1 || !LEVELS.includes(d.level) || !STEPS.some((s) => s.id === d.step)) return { ...NEW, done, step: STEPS[done ? LAST : 0].id };
     const known = (who) => CASE.suspects.includes(who);
-    return { v: 1, level: d.level, step: d.step, crossed: [].concat(d.crossed).filter(known), trust: known(d.trust) ? d.trust : '', wrong: Math.max(0, d.wrong | 0), done };
+    return { v: 1, level: d.level, step: d.step, crossed: [].concat(d.crossed).filter(known), trust: known(d.trust) ? d.trust : '', wrong: Math.max(0, d.wrong | 0), done, ending: d.ending === true };
   }
   const save = (more) => { S = { ...S, ...more }; store.set(KEY, S); };
 
   const fits = (s) => !s.only || s.only === S.level;
   const fitting = (i) => { while (!fits(STEPS[i])) i++; return i; };      // the last step is for everybody
   const at = () => fitting(STEPS.findIndex((s) => s.id === S.step));
-  const solved = () => S.done && S.step === STEPS[LAST].id;
+  const solved = () => S.done && !S.ending && S.step === STEPS[LAST].id;
 
   // What hangs on the board when you are at step `i`. At the end only one face is not crossed out.
   function boardAt(i) {
@@ -82,7 +82,7 @@ export function createCase(o) {
   }
 
   // ---- the parts that are only fetched for who plays -------------------------------------------------------
-  let art, looks, panels, board, endBox;
+  let art, looks, panels, board, endBox, newAt = 0;      // newAt: when the ending last showed something new
   let loading = null;
   const load = () => (loading ||= Promise.all([
     import('./speurbord.js'), import('./cases/winterdorpje-art.js'), import('./cases/winterdorpje-faces.js'), import('./pip.js'),
@@ -91,8 +91,10 @@ export function createCase(o) {
     looks = { ...Object.fromEntries(Object.entries(FROM_PIP).map(([who, id]) => [who, PORTRAITS[id]])), ...f.FACES };
     panels = createPanels({ sfx, confetti: o.confetti, thumbImg: o.thumbImg, face, nameOf: (who) => CASE.people[who] || '' });
     endBox = panels.overlay('zaak-eind', 'Het einde van de zaak');
+    // The second tap of a double tap was for the button before: it must not press what came in its place.
+    for (const type of ['click', 'pointerup']) endBox.addEventListener(type, (e) => { if (performance.now() - newAt < 400) e.stopPropagation(); }, true);
     board = b.createSpeurbord({
-      before: o.before, panels, sfx, reduced: o.reduced, data: CASE, onOpen: o.onOpen, onBack: leave, onLevel: setLevel,
+      before: o.before, panels, sfx, reduced: o.reduced, data: CASE, onOpen: o.onOpen, onBack: leave, onLevel: setLevel, onCross: (crossed) => save({ crossed }),
       faceImg: face, cardImg, helpImg: (id) => pic('kaart-img', '0 0 400 300', art.HELP[id], CASE.cards[id].alt),
     });
     window.addEventListener('keydown', escape, true);
@@ -156,11 +158,14 @@ export function createCase(o) {
     o.music?.[on ? 'pause' : 'resume']?.();
   }
 
-  // The first time it takes a moment. Who is somewhere else by then is left in peace.
-  const ready = async (wait) => {
-    const screen = () => document.querySelector('.screen.active'), from = screen();
-    await wait(load());
-    return screen() === from;
+  // The first time it takes a moment, and so does a room. Who started something else in the meantime, a puzzle or
+  // the talk of a story, is left in peace: that wait never answers, also when it went wrong.
+  const here = () => document.querySelector('.overlay:not([hidden])') || document.querySelector('.screen.active');
+  const stay = async (wait, what) => {
+    const from = here();
+    let v;
+    try { v = await wait(what); } catch (e) { if (here() === from) throw e; console.warn('[zaak]', e); }
+    return here() === from ? v : new Promise(() => {});
   };
 
   // From the step you are at, one after the other.
@@ -168,7 +173,7 @@ export function createCase(o) {
     const wait = waiter();
     looking = false;
     try {
-      if (!await ready(wait)) return;
+      await stay(wait, load());
       if (!S.level || solved()) await choose(wait);
       for (let i = at(); ; i = fitting(i + 1)) {
         save({ step: STEPS[i].id });
@@ -189,7 +194,7 @@ export function createCase(o) {
     const wait = waiter(), i = at();
     looking = true;
     try {
-      if (!await ready(wait)) return;
+      await stay(wait, load());
       const text = solved() ? 'De zaak is opgelost. Kijk gerust nog eens rond.'
         : !boardAt(i).cards.length ? 'Nu is het nog leeg. Alles wat je vindt, komt hier te hangen.'
           : left && STEPS[i].kind === 'room' ? 'Kijk rustig rond. De kamer begint straks opnieuw.' : 'Hier hangt alles wat je al weet.';
@@ -201,13 +206,14 @@ export function createCase(o) {
     waiter();
     panels?.lower();
     o.goMenu();
-    [...card.querySelectorAll('#zaak-play, #zaak-open')].find((b) => b.offsetParent)?.focus({ preventScroll: true });
+    [...card.querySelectorAll('#zaak-play, #zaak-open'), document.querySelector('#go-on')].find((b) => b?.offsetParent)?.focus({ preventScroll: true });
   }
-  // The place is kept. Is this step only for the other level, then it is the next one that fits.
+  // The place is kept. Is this step only for the other level, then it is its twin there, or the next one that fits.
   function setLevel(level) {
     if (!LEVELS.includes(level) || level === S.level) return;
+    const { twin } = STEPS[at()];
     save({ level });
-    save({ step: STEPS[at()].id });
+    save({ step: twin || STEPS[at()].id });
     if (looking) open(); else play();
   }
   let failed = false;
@@ -234,7 +240,7 @@ export function createCase(o) {
 
   const PLAY = {
     async talk(s, wait, i) {
-      const scene = await wait(o.loadScene(CASE.rooms[s.room].scene)), bg = await wait(backdrop(s));
+      const scene = await stay(wait, o.loadScene(CASE.rooms[s.room].scene)), bg = await stay(wait, backdrop(s));
       // Somewhere else than before: say where.
       const before = STEPS.slice(0, i).filter((x) => x.room).pop()?.room;
       const head = before === s.room ? '' : `<p class="talk-head"><small>${s.evening ? 'Vanavond' : `Zaak ${CASE.nr}`}</small><b>${esc(before ? scene.title : CASE.title)}</b></p>`;
@@ -242,7 +248,7 @@ export function createCase(o) {
     },
 
     async room(s, wait, i) {
-      const scene = await wait(room(s.room, i)), { traces } = CASE.rooms[s.room];
+      const scene = await stay(wait, room(s.room, i)), { traces } = CASE.rooms[s.room];
       await wait(new Promise((finish) => {
         panels.lower();
         o.startRound(scene, {
@@ -256,7 +262,7 @@ export function createCase(o) {
       }));
     },
 
-    async card(s, wait) { const bg = s.room && await wait(backdrop(s)); await wait(board.card(s.card, { fresh: true, bg })); },
+    async card(s, wait) { const bg = s.room && await stay(wait, backdrop(s)); await wait(board.card(s.card, { fresh: true, bg })); },
     pin: (s, wait, i) => wait(ask(i, { kind: 'pin', text: s.text, go: s.go })),
     ask: (s, wait, i) => wait(ask(i, { kind: 'ask', ask: s.ask, note: s.note, lines: s.lines, go: s.go })),
     async trust(s, wait, i) { save({ trust: await wait(ask(i, { kind: 'trust', ask: s.ask, note: s.note })) }); },
@@ -325,10 +331,12 @@ export function createCase(o) {
       <div class="eind-beeld">${picture}</div>
       <div class="eind-onder"><div class="eind-tekst" id="eind-tekst">${text}</div><button class="btn primary big" type="button" data-next aria-describedby="eind-tekst">${esc(go)}</button></div></div>`;
     panels.raise(endBox);
+    newAt = performance.now();
     endBox.querySelector('[data-next]').focus({ preventScroll: true });
   }
 
   async function ending(s, wait) {
+    save({ ending: true });
     // 1. Nobody says a word, and everybody looks at one face. It turns red. A tap does not have to wait for it.
     const who = s.confess[0];
     endBox.innerHTML = `<button class="stil" type="button"><span class="sr">Het wordt stil. Iedereen kijkt naar ${esc(CASE.people[who.who])}.</span>${face(CASE.evening[who.who] || who.who)}${face(who.face)}</button>`;
@@ -358,7 +366,7 @@ export function createCase(o) {
     await wait(pressed('[data-next]'));
 
     // 5. The stamp. Only then the medal: it would hide the picture. js/medals.js makes up for one that was missed.
-    save({ done: true });
+    save({ done: true, ending: false });
     later(MEDAL_MS).then(() => o.award(['zaak1']));
     closing(s, wait);
   }
@@ -391,6 +399,7 @@ export function createCase(o) {
     o.buzz?.('find');
     endBox.querySelector('.eind-tekst').innerHTML = `<p>${esc(done)}</p>`;
     go.textContent = next;
+    newAt = performance.now();
     go.disabled = false;
     go.focus({ preventScroll: true });
   }
@@ -415,6 +424,7 @@ export function createCase(o) {
     endBox.querySelector('[data-menu]').addEventListener('click', () => { sfx('click'); leave(); });
     endBox.querySelector('[data-bord]').addEventListener('click', () => { sfx('click'); open(); });
     panels.raise(endBox);
+    newAt = performance.now();
     endBox.querySelector('[data-menu]').focus({ preventScroll: true });
     // The stamp lands (css/zaak.css), and only then it is a party.
     wait(later(o.reduced() ? 0 : 700)).then(() => {
@@ -448,6 +458,8 @@ export function createCase(o) {
     card.querySelector('#zaak-open').addEventListener('click', () => { sfx('click'); open(); });
   }
   renderCard();
+  // The game can be open twice, in a browser tab and from the home screen: what is played there counts here too.
+  window.addEventListener('storage', (e) => { if (e.key === `vv:${KEY}`) { S = read(); renderCard(); } });
 
   return { renderCard };
 }

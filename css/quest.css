@@ -86,3 +86,8 @@
   .tap-ring { opacity: .85; }
   .shine-glow { opacity: .85; }
 }
+
+/* The ring of who plays without a mouse (js/game.js). It is the focus, so there is no outline as well. */
+#frame:focus { outline: none; }
+.aim circle { fill: none; stroke: #2b1608; stroke-width: 7; vector-effect: non-scaling-stroke; }
+.aim circle + circle { stroke: #fff; stroke-width: 3; }
