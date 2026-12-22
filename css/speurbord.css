@@ -263,7 +263,8 @@ button.blad { cursor: pointer; }
   .bord-kop, .bord-vraag, .bord-kurk > *, .bord-plank > * { width: 100%; max-width: 1060px; margin-inline: auto; }
   .bord-kop { width: calc(100% - 2 * var(--edge)); padding: 12px 0 0; }
   .bord-vraag { width: calc(100% - 2 * var(--edge)); padding: 12px 24px 14px; }
-  [data-task="idle"] .bord-vraag { margin-top: -44px; padding: 0 190px 0 60px; }
+  /* It lies over the header, and there is nothing in it to press. */
+  [data-task="idle"] .bord-vraag { margin-top: -44px; padding: 0 190px 0 60px; pointer-events: none; }
   .bord-naam b { font-size: 1.24rem; }
   .bord-stand button { font-size: .96rem; }
   .bord-stand span { padding: 0 15px; }
