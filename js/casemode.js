@@ -1,9 +1,10 @@
 // A case to solve ("speurzaak"): its card on the menu, and playing it from the first step to the stamp.
-// Who did it, where the traces lie and what everybody says is data (js/cases/winterdorpje.js). The board is
-// js/speurbord.js, talking is js/panels.js, and searching a room is an ordinary round with a `quest` (js/game.js).
+// Who did it, where the traces lie and what everybody says is data (js/cases/<id>.js), so nothing here knows which
+// case it is. The board is js/speurbord.js, talking is js/panels.js, and searching a room is an ordinary round with
+// a `quest` (js/game.js).
 //
 //   vv:zaak:<id> = { v: 1, level: 'samen' | 'zelf', step: '<id>', crossed: [who], trust: who, wrong: n, done: bool, ending: bool }
-//   wrong: how many times the wrong person was pointed out, and one more once Harm has shown his photos.
+//   wrong: how many times the wrong person was pointed out, and one more once the photos were brought out (accuse.help).
 //   done: solved before; on the last step: solved now, unless `ending`: then the end is still going on.
 //
 // Only the step moves. The cards on the board, what everybody said and whether it is evening follow from the
@@ -12,27 +13,19 @@
 // The player can walk away from every talk, room and question. `turn` goes up at each start and each goodbye,
 // and a wait from before that never answers any more (waiter): an old promise cannot move the case on.
 
-import { CASE } from './cases/winterdorpje.js';
-import { MENU } from './cases/winterdorpje-menu.js';
 import { svgUri } from './album.js';
 import { createPanels } from './panels.js';
 
-const STEPS = CASE.steps, LAST = STEPS.length - 1;
-const KEY = `zaak:${CASE.id}`;
 const LEVELS = ['samen', 'zelf'];
-const NEW = { v: 1, level: '', step: STEPS[0].id, crossed: [], trust: '', wrong: 0, done: false, ending: false };
-const FROM_PIP = { bloem: 'professor', sjaak: 'koopman', tol: 'winkelier', pip: 'pip' };   // their portraits in js/pip.js
 const AIR = 34, PIP_AIR = 60;      // scene units between the edge of a trace and an object, or Pip
 const HUSH_MS = 2600;              // nobody says anything, just before the confession
 const MEDAL_MS = 2200;             // from the last card to the medal
-// The parts of the little bar on the card: the beginning, every room, and pointing somebody out.
-const PARTS = STEPS.map((_, i) => i).filter((i) => !i || STEPS[i].kind === 'room' || STEPS[i].kind === 'accuse');
-const MEET = STEPS.findIndex((s) => s.kind === 'pin');       // their photos are pinned up here, and not a step earlier
 
 const NS = 'http://www.w3.org/2000/svg';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ico = (id) => `<svg class="ico" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 const pic = (cls, box, svg, alt = '') => `<img class="${cls}" alt="${esc(alt)}" draggable="false" src="${svgUri(box, svg)}">`;
+const card43 = (svg, alt) => pic('kaart-img', '0 0 400 300', svg, alt);
 const later = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // The box of a drawing without a frame of its own.
@@ -48,14 +41,21 @@ function boxOf(svg) {
   return b;
 }
 
-export function createCase(o) {
-  const { card, store, sfx } = o;
+// One line of js/cases/index.js, and what the engine lends (js/game.js).
+export function createCase({ data: CASE, menu: MENU, card: cardId, art: fetchArt, faces }, o) {
+  const { store, sfx } = o, card = document.getElementById(cardId), name = cardId.replace('-card', '');
+  const STEPS = CASE.steps, LAST = STEPS.length - 1, KEY = `zaak:${CASE.id}`;
+  const NEW = { v: 1, level: '', step: STEPS[0].id, crossed: [], trust: '', wrong: 0, done: false, ending: false };
+  const stepOf = (id) => STEPS.findIndex((s) => s.id === id);
+  // The parts of the little bar on the card: the beginning, every room, and pointing somebody out.
+  const PARTS = STEPS.map((_, i) => i).filter((i) => !i || STEPS[i].kind === 'room' || STEPS[i].kind === 'accuse');
+  const MEET = STEPS.findIndex((s) => s.kind === 'pin');       // their photos are pinned up here, and not a step earlier
 
   // ---- what is kept ------------------------------------------------------------------------------------
   let S = read();
   function read() {
     const d = store.get(KEY, null) || {}, done = d.done === true;
-    if (d.v !== 1 || !LEVELS.includes(d.level) || !STEPS.some((s) => s.id === d.step)) return { ...NEW, done, step: STEPS[done ? LAST : 0].id };
+    if (d.v !== 1 || !LEVELS.includes(d.level) || stepOf(d.step) < 0) return { ...NEW, done, step: STEPS[done ? LAST : 0].id };
     const known = (who) => CASE.suspects.includes(who);
     return { v: 1, level: d.level, step: d.step, crossed: [].concat(d.crossed).filter(known), trust: known(d.trust) ? d.trust : '', wrong: Math.max(0, d.wrong | 0), done, ending: d.ending === true };
   }
@@ -63,47 +63,46 @@ export function createCase(o) {
 
   const fits = (s) => !s.only || s.only === S.level;
   const fitting = (i) => { while (!fits(STEPS[i])) i++; return i; };      // the last step is for everybody
-  const at = () => fitting(STEPS.findIndex((s) => s.id === S.step));
+  const at = () => fitting(stepOf(S.step));
   const solved = () => S.done && !S.ending && S.step === STEPS[LAST].id;
+  // A card as it is now: from some step on there can be more to see on it than when it was found.
+  const cardOf = (id) => { const c = CASE.cards[id]; return c.later && at() >= stepOf(c.later.from) ? { ...c, ...c.later } : c; };
 
   // What hangs on the board when you are at step `i`. At the end only one face is not crossed out.
   function boardAt(i) {
-    const cards = [], said = [];
-    let print = false;
+    const cards = new Set(), said = [];       // a set: a card can come back with more on it, or in a question
     for (const s of STEPS.slice(0, i).filter(fits)) {
       const evening = !!s.evening;
-      if (s.kind === 'room') cards.push(...s.traces);
-      if (s.kind === 'card') { cards.push(s.card); print = true; }      // the baker shook hands
+      for (const id of [...(s.traces || []), ...(s.card ? [s.card] : [])]) cards.add(id);
       for (const p of [...(s.panels || []), ...(s.after || [])]) if (p.keep) said.push({ who: p.who, text: p.text, evening });
-      for (const [who, text] of Object.entries(s.lines || {})) said.push({ who, text, evening });
+      for (const [who, text] of Object.entries(s.lines || {})) said.push({ who, text, evening, by: s.teller });
     }
     const crossed = i < LAST ? S.crossed : CASE.suspects.filter((who) => who !== CASE.culprit);
-    return { level: S.level, evening: !!STEPS[i].evening, cards, said, crossed, met: i > MEET, print, done: S.done, solved: solved() };
+    return { level: S.level, evening: !!STEPS[i].evening, cards: [...cards], said, crossed, met: i > MEET, print: cards.has(CASE.print?.card), done: S.done, solved: solved() };
   }
 
   // ---- the parts that are only fetched for who plays -------------------------------------------------------
   let art, looks, panels, board, endBox, newAt = 0;      // newAt: when the ending last showed something new
   let loading = null;
-  const load = () => (loading ||= Promise.all([
-    import('./speurbord.js'), import('./cases/winterdorpje-art.js'), import('./cases/winterdorpje-faces.js'), import('./pip.js'),
-  ]).then(([b, a, f, { PORTRAITS }]) => {
+  const load = () => (loading ||= Promise.all([import('./speurbord.js'), fetchArt(), faces(), import('./pip.js')]).then(([b, a, f, { PORTRAITS }]) => {
     art = a;
-    looks = { ...Object.fromEntries(Object.entries(FROM_PIP).map(([who, id]) => [who, PORTRAITS[id]])), ...f.FACES };
+    looks = { ...Object.fromEntries(Object.entries(CASE.fromPip).map(([who, id]) => [who, PORTRAITS[id]])), ...f.FACES };
     panels = createPanels({ sfx, confetti: o.confetti, thumbImg: o.thumbImg, face, nameOf: (who) => CASE.people[who] || '' });
     endBox = panels.overlay('zaak-eind', 'Het einde van de zaak');
     // The second tap of a double tap was for the button before: it must not press what came in its place.
     for (const type of ['click', 'pointerdown', 'pointerup']) endBox.addEventListener(type, (e) => { if (performance.now() - newAt < 400) e.stopPropagation(); }, true);
     board = b.createSpeurbord({
       before: o.before, panels, sfx, reduced: o.reduced, data: CASE, onOpen: o.onOpen, onBack: leave, onLevel: setLevel, onCross: (crossed) => save({ crossed }),
-      faceImg: face, cardImg, helpImg: (id) => pic('kaart-img', '0 0 400 300', art.HELP[id], CASE.cards[id].alt),
+      faceImg: face, cardOf, cardImg, helpImg: (id) => card43(art.HELP[id], cardOf(id).helpAlt || cardOf(id).alt),
+      printImg: CASE.print && pic('afdruk', '-66 -76 132 150', art.PRINT, CASE.print.alt),
     });
     window.addEventListener('keydown', escape, true);
   }).catch((e) => { loading = null; throw e; }));
 
   const face = (id) => (looks[id] ? pic('face', '0 0 200 200', looks[id]) : '');
-  const cardImg = (id) => pic('kaart-img', '0 0 400 300', art.CARDS[id], CASE.cards[id].alt);
+  const cardImg = (id) => { const c = cardOf(id); return card43(art.CARDS[c.pic || id], c.alt); };
 
-  const marked = (room, x) => x.svg + (art.MARKS[room]?.[x.id] || '');
+  const marked = (room, x) => x.svg + (art.MARKS?.[room]?.[x.id] || '');
 
   // A room of the case: a copy of the scene with the case's drawings in it, as it is at step `i`.
   async function room(id, i) {
@@ -111,7 +110,7 @@ export function createCase(o) {
     const free = (p, air) => Object.values(R.traces).every((t) => Math.hypot(p.x - t.x, p.y - t.y) >= t.r + air);
     const objects = scene.objects.flatMap((x) => {
       const all = [x, ...(x.spots || [])].map((p) => ({ x: p.x, y: p.y, scale: p.scale ?? x.scale ?? 1, rotate: p.rotate ?? x.rotate ?? 0 }));
-      const pin = R.pin[x.id];
+      const pin = R.pin?.[x.id];
       const [first, ...spots] = pin == null ? all.filter((p) => free(p, AIR)) : [all[pin]];
       return first ? [{ ...x, ...first, svg: marked(id, x), spots }] : [];
     });
@@ -120,21 +119,28 @@ export function createCase(o) {
       { id: t, name: CASE.cards[t].title, svg: art.TRACES[t], x, y, scale: 1, rotate: 0, spots: [], trace: true, front: !!front, stays: !!stays }));
     return {
       ...scene, objects: [...objects, ...traces],
-      defs: (scene.defs || '') + (art.DEFS[id] || ''), background: scene.background + (art.UNDER[id] || ''),
+      defs: (scene.defs || '') + (art.DEFS?.[id] || ''), background: scene.background + (art.UNDER?.[id] || ''), foreground: (scene.foreground || '') + (art.OVER?.[id] || ''),
       secret: scene.secret && { ...scene.secret, spots: scene.secret.spots.filter((p) => free(p, PIP_AIR)) },
     };
   }
   // The room behind a talk. Drawn without what can still be picked up, so it is right before and after the search and
-  // gives nothing away; an id of its own keeps it apart from the picture the menu and the album have of that room.
+  // gives nothing away; `full` is for a talk about what lies there. An id of its own keeps it apart from the picture the
+  // menu and the album have of that room.
   async function backdrop(s) {
     const d = document.createElement('div');
     d.className = `zaak-bg${s.evening ? ' avond' : ''}`;
-    d.append(o.still({ ...await room(s.room, LAST), id: `zaak-${s.room}` }));
+    d.append(o.still({ ...await room(s.room, s.full ? 0 : LAST), id: `${CASE.id}-${s.room}${s.full ? '-vol' : ''}` }));
     return d;
   }
   // A piece of a room, for a question about it.
   async function crop({ room: id, box, alt }, i) {
     return pic('zaak-stuk', box.join(' '), o.sceneMarkup(await room(id, i)), alt || 'Een stuk van de tekening.');
+  }
+  // Two photos of one place, taken by a machine: the room before anybody left something there, with over it what is on
+  // that photo only.
+  async function twoPhotos({ room: id, box }, i, over) {
+    const r = await room(id, i), place = o.sceneMarkup({ ...r, objects: r.objects.filter((x) => !x.trace) });
+    return over.map((more) => pic('zaak-stuk', box.join(' '), place + more));
   }
   // One of the things that were lost, as js/album.js frames them.
   function thing(scene, id, room) {
@@ -207,7 +213,7 @@ export function createCase(o) {
     waiter();
     panels?.lower();
     o.goMenu();
-    [...card.querySelectorAll('#zaak-play, #zaak-open'), document.querySelector('#go-on')].find((b) => b?.offsetParent)?.focus({ preventScroll: true });
+    [...card.querySelectorAll('.mode-actions .btn'), document.querySelector('#go-on')].find((b) => b?.offsetParent)?.focus({ preventScroll: true });
   }
   // The place is kept. Is this step only for the other level, then it is its twin there, or the next one that fits.
   function setLevel(level) {
@@ -237,7 +243,6 @@ export function createCase(o) {
   // In the evening somebody may look different.
   const say = (list, s, more) => panels.talk(list.map((p) => ({ ...p, face: p.face || (s.evening && CASE.evening[p.who]) || p.who })), more);
   const AGAIN = { last: 'Ik kijk nog eens' };
-  const harm = (text) => [{ who: 'harm', text }];
 
   const PLAY = {
     async talk(s, wait, i) {
@@ -253,9 +258,9 @@ export function createCase(o) {
       await wait(new Promise((finish) => {
         panels.lower();
         o.startRound(scene, {
-          index: 0, chapter: { targets: [...s.things, ...s.traces], hints: Infinity }, from: { open: () => open(true), finish },
+          index: 0, chapter: { targets: [...s.things, ...(S.level === 'zelf' && s.more || []), ...s.traces], hints: Infinity }, from: { open: () => open(true), finish },
           quest: {
-            tag: `Zaak ${CASE.nr}`, back: 'Terug naar het speurbord', menu: 'Naar het speurbord', lead: s.lead, level: S.level,
+            tag: `Zaak ${CASE.nr}`, back: 'Terug naar het speurbord', menu: 'Naar het speurbord', lead: s.lead[S.level] || s.lead, level: S.level,
             asks: Object.fromEntries(s.traces.map((t) => [t, traces[t].ask])),
             onTrace: (id) => board.card(id, { fresh: true }),
           },
@@ -263,24 +268,30 @@ export function createCase(o) {
       }));
     },
 
-    async card(s, wait) { const bg = s.room && await stay(wait, backdrop(s)); await wait(board.card(s.card, { fresh: true, bg })); },
+    async card(s, wait, i) { const bg = s.room && await stay(wait, backdrop(s)); await wait(board.card(s.card, { fresh: true, more: boardAt(i).cards.includes(s.card), bg })); },
     pin: (s, wait, i) => wait(ask(i, { kind: 'pin', text: s.text, go: s.go })),
-    ask: (s, wait, i) => wait(ask(i, { kind: 'ask', ask: s.ask, note: s.note, lines: s.lines, go: s.go })),
+    async ask(s, wait, i) {
+      await wait(ask(i, { kind: 'ask', ask: s.ask, note: s.note, teller: s.teller, lines: s.lines, go: s.go }));
+      if (s.after) await wait(say(s.after, s));
+    },
     async trust(s, wait, i) { save({ trust: await wait(ask(i, { kind: 'trust', ask: s.ask, note: s.note })) }); },
 
     async quiz(s, wait, i) {
       const picture = s.view ? await stay(wait, crop(s.view, i)) : s.card ? cardImg(s.card) : '';
-      while (await wait(ask(i, { kind: 'quiz', ask: s.ask, quote: s.quote, picture, options: s.options, hints: s.hints })) !== s.right) await wait(say(s.wrong, s, AGAIN));
+      const options = s.options.map((x) => ({ ...x, picture: x.picture && card43(art.PICTURES[x.picture]) }));
+      while (await wait(ask(i, { kind: 'quiz', ask: s.ask, quote: s.quote, picture, options, hints: s.hints })) !== s.right) await wait(say(s.wrong, s, AGAIN));
       await wait(say(s.after, s));
     },
 
+    // Who went out with an earlier question of this kind (`gone`) stays out.
     async cross(s, wait, i) {
+      const gone = STEPS.slice(0, i).filter((x) => x.kind === 'cross' && fits(x)).flatMap((x) => x.out), out = [...gone, ...s.out];
       for (;;) {
-        const crossed = await wait(ask(i, { kind: 'cross', ask: s.ask, cards: s.cards, hints: s.hints, out: s.out, live: S.level === 'samen' ? s.live : undefined }));
+        const crossed = await wait(ask(i, { kind: 'cross', ask: s.ask, cards: s.cards, hints: s.hints, out, gone, live: S.level === 'samen' ? s.live : undefined }));
         save({ crossed });
-        const wrong = crossed.some((who) => !s.out.includes(who));
-        if (!wrong && s.out.every((who) => crossed.includes(who))) break;
-        await wait(say(harm(wrong ? s.wrong : s.short), s, AGAIN));
+        const wrong = crossed.some((who) => !out.includes(who));
+        if (!wrong && out.every((who) => crossed.includes(who))) break;
+        await wait(say([{ who: CASE.helper, text: wrong ? s.wrong : s.short }], s, AGAIN));
       }
       await wait(say(s.after, s));
     },
@@ -291,14 +302,14 @@ export function createCase(o) {
     },
 
     async accuse(s, wait, i) {
-      const alone = S.level === 'zelf', help = STEPS.find((x) => x.id === s.help.step), due = () => S.wrong === s.help.after;
-      // Harm brings out the photos, once. The count goes on only after that, so who leaves in between still gets them.
-      const photos = async (first) => {
+      const alone = S.level === 'zelf', help = s.help && STEPS[stepOf(s.help.step)], due = () => S.wrong === s.help?.after;
+      // Somebody brings out the photos, once. The count goes on only after that, so who leaves in between still gets them.
+      const helps = async (first) => {
         await wait(say([...first, ...s.help.say], s, { last: help.next }));
         await PLAY.photos(help, wait, i);
         save({ wrong: S.wrong + 1 });
       };
-      if (due()) await photos([]);
+      if (due()) await helps([]);
       for (;;) {
         const { who, card: proof } = await wait(ask(i, { kind: 'accuse', ask: s.ask, note: s.note[S.level], card: alone, hints: s.hints }));
         if (who === CASE.culprit) {
@@ -308,7 +319,7 @@ export function createCase(o) {
           continue;
         }
         save({ wrong: S.wrong + 1, crossed: [...new Set([...S.crossed, who])] });
-        if (due()) await photos(s.wrong[who]); else await wait(say(s.wrong[who], s, AGAIN));
+        if (due()) await helps(s.wrong[who]); else await wait(say(s.wrong[who], s, AGAIN));
       }
     },
 
@@ -317,6 +328,26 @@ export function createCase(o) {
         const two = await wait(ask(i, { kind: 'pair', ask: s.ask, note: s.note, about: s.about, hints: s.hints }));
         if (s.sets.every((set) => two.some((c) => set.includes(c)))) break;
         await wait(say(two.some((c) => s.toward.includes(c)) ? s.towardSay : s.wrong[Math.min(n++, s.wrong.length - 1)], s, AGAIN));
+      }
+      await wait(say(s.after, s));
+    },
+
+    async flip(s, wait, i) {
+      const two = await stay(wait, twoPhotos(s.view, i, art.FLIP[s.id]));
+      await wait(ask(i, { kind: 'flip', ask: s.ask, note: s.note, go: s.go, photos: two, alt: s.view.alt, times: s.times, box: s.view.box, changes: s.changes, hints: s.hints }));
+      if (s.card) await wait(board.card(s.card, { fresh: true }));
+      await wait(say(s.after, s));
+    },
+
+    // Samen: what was right from the first on stays where it is.
+    async order(s, wait, i) {
+      const items = s.items.map((x) => ({ ...x, picture: card43(art.ORDER[x.id]) }));
+      for (let fixed = []; ;) {
+        const row = await wait(ask(i, { kind: 'order', ask: s.ask, note: s.note, go: s.go, items, fixed, hints: s.hints }));
+        const good = s.right.findIndex((id, k) => row[k] !== id);
+        if (good < 0) break;
+        if (S.level === 'samen') fixed = s.right.slice(0, good);
+        await wait(say(s.wrong, s, AGAIN));
       }
       await wait(say(s.after, s));
     },
@@ -350,11 +381,11 @@ export function createCase(o) {
     // 2. The confession.
     await wait(say(s.confess, s, { bg }));
 
-    // 3. The mended frame, and the corner the player has had all along. It is a square around the middle of its place.
+    // 3. What is not whole yet, and the piece the player has had all along. It is a square around the middle of its place.
     const b = boxOf(art.END.corner), half = Math.max(-b.x, -b.y, b.x + b.width, b.y + b.height) + 4;
     const pct = (n) => `${(n / 4).toFixed(2)}%`;
-    stage('met-hoek', `${pic('eind-plaat', '0 0 400 400', art.END.gap, 'Het winterdorpje in zijn gouden lijst. Er mist één hoekje.')}
-      <div class="eind-plek" style="left:${pct(art.GAP.x)};top:${pct(art.GAP.y)};width:${pct(half * 2)}">${pic('eind-hoek', `${-half} ${-half} ${half * 2} ${half * 2}`, art.END.corner)}</div>`,
+    stage('met-hoek', `${pic('eind-plaat', '0 0 400 400', art.END.gap, s.frame.alt)}
+      <div class="eind-plek" style="left:${pct(art.GAP.x)};top:${pct(art.GAP.y)};width:${pct(half * 2)};--rust:${art.GAP.rest || 'none'}">${pic('eind-hoek', `${-half} ${-half} ${half * 2} ${half * 2}`, art.END.corner)}</div>`,
     `<p>${esc(s.frame.text)}</p>`, s.frame.go);
     await wait(Promise.race([pressed('[data-next]'), taken(endBox.querySelector('.eind-hoek'))]));
     await wait(putBack(s.frame));
@@ -362,17 +393,18 @@ export function createCase(o) {
 
     // 4. Through the magnifier.
     sfx('whoosh');
-    stage('met-loep', `${pic('eind-plaat', '0 0 400 400', art.END.whole)}<div class="eind-loep">${pic('', '0 0 400 400', art.END.window, 'Het middelste raampje door een vergrootglas. Iemand met een rode muts staat te zwaaien.')}</div>`,
+    stage('met-loep', `${pic('eind-plaat', '0 0 400 400', art.END.whole)}<div class="eind-loep">${pic('', '0 0 400 400', art.END.window, s.window.alt)}</div>`,
       `<p>${esc(s.window.text)}</p><p class="eind-zegt">${face(CASE.evening[s.window.who] || s.window.who)}<span><b>${esc(CASE.people[s.window.who])}</b>${esc(s.window.say)}</span></p>`, s.window.go);
     await wait(pressed('[data-next]'));
 
-    // 5. The stamp. Only then the medal: it would hide the picture. js/medals.js makes up for one that was missed.
+    // 5. The stamp. Only then the medal: it would hide the picture. js/medals.js makes up for one that was missed, and
+    // knows how many cases are solved by now.
     save({ done: true, ending: false });
     later(MEDAL_MS).then(() => o.award(['zaak1']));
     closing(s, wait);
   }
 
-  // The corner in the player's own hand: a tap lets it go by itself, dragged it comes along first.
+  // The piece in the player's own hand: a tap lets it go by itself, dragged it comes along first.
   const taken = (hook) => new Promise((go) => {
     hook.onpointerdown = (e) => {
       hook.setPointerCapture(e.pointerId);
@@ -381,14 +413,14 @@ export function createCase(o) {
     hook.onpointerup = go;
     hook.onpointercancel = () => { hook.onpointermove = null; hook.style.translate = ''; };      // the system took over: it waits there again
   });
-  // It moves to its place and clicks. The picture that is whole takes over there and then.
-  async function putBack({ done, next }) {
+  // It moves to its place and lands there. The picture that is whole takes over there and then.
+  async function putBack({ altDone, sound = 'clunk', done, next }) {
     const hook = endBox.querySelector('.eind-hoek'), plate = endBox.querySelector('.eind-plaat'), go = endBox.querySelector('[data-next]');
     go.disabled = true;
     hook.onpointerdown = hook.onpointermove = null;
     const whole = new Image();
     whole.className = 'eind-plaat';
-    whole.alt = 'Het winterdorpje, weer heel.';
+    whole.alt = altDone;
     whole.src = svgUri('0 0 400 400', art.END.whole);
     hook.classList.add('erin');
     hook.style.translate = '';
@@ -396,7 +428,7 @@ export function createCase(o) {
     plate.replaceWith(whole);
     hook.parentElement.classList.add('klik');
     hook.remove();
-    sfx('clunk');
+    sfx(sound);
     o.buzz?.('find');
     endBox.querySelector('.eind-tekst').innerHTML = `<p>${esc(done)}</p>`;
     go.textContent = next;
@@ -410,7 +442,7 @@ export function createCase(o) {
     endBox.innerHTML = `
       <canvas class="confetti" aria-hidden="true"></canvas>
       <div class="win-card zaak-klaar">
-        <div class="klaar-beeld">${pic('', '0 0 400 400', art.END.whole, 'Het winterdorpje hangt weer heel in zijn lijst.')}<b class="stempel">Opgelost</b></div>
+        <div class="klaar-beeld">${pic('', '0 0 400 400', art.END.whole, s.frame.altDone)}<b class="stempel">Opgelost</b></div>
         <div class="klaar-tekst">
           <p class="win-scene">Zaak ${CASE.nr}</p>
           <h2>${esc(CASE.title)}</h2>
@@ -442,21 +474,22 @@ export function createCase(o) {
     const i = at(), all = solved();
     const says = failed ? 'Het lukt even niet. Probeer het straks nog eens.' : all ? 'Opgelost' : i || S.done ? STEPS[i].next : 'Nieuw: een speurzaak';
     const now = PARTS.findIndex((k) => i <= k);
+    card.dataset.solved = S.done ? 1 : '';       // js/menutabs.js
     card.innerHTML = `
       <div class="story-art zaak-art" aria-hidden="true">${pic('zaak-plaat', '0 0 400 300', all ? MENU.done : MENU.open)}</div>
       <div class="mode-body">
         <p class="mode-kicker">Zaak ${CASE.nr}</p>
-        <h2 class="mode-title" id="zaak-card-title">${esc(CASE.title)}</h2>
+        <h2 class="mode-title" id="${cardId}-title">${esc(CASE.title)}</h2>
         <p class="mode-sub">${esc(CASE.tagline)}</p>
         <p class="story-step"><span class="story-bar" aria-hidden="true">${PARTS.map((k, n) => `<i class="${all || i > k ? 'on' : n === now ? 'now' : ''}"></i>`).join('')}</span>
           <span>${esc(says)}</span></p>
         <div class="mode-actions">
-          ${all ? '' : `<button class="btn primary" type="button" id="zaak-play">${ico('play')}<span>${i ? 'Verder' : 'Speel'}</span></button>`}
-          <button class="btn ghost" type="button" id="zaak-open">Speurbord</button>
+          ${all ? '' : `<button class="btn primary" type="button" id="${name}-play">${ico('play')}<span>${i ? 'Verder' : 'Speel'}</span></button>`}
+          <button class="btn ghost" type="button" id="${name}-open">Speurbord</button>
         </div>
       </div>`;
-    card.querySelector('#zaak-play')?.addEventListener('click', () => { sfx('click'); play(); });
-    card.querySelector('#zaak-open').addEventListener('click', () => { sfx('click'); open(); });
+    card.querySelector(`#${name}-play`)?.addEventListener('click', () => { sfx('click'); play(); });
+    card.querySelector(`#${name}-open`).addEventListener('click', () => { sfx('click'); open(); });
   }
   renderCard();
   // The game can be open twice, in a browser tab and from the home screen: what is played there counts here too.

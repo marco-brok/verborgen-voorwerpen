@@ -1530,16 +1530,18 @@ let story2 = null;
     goOn.render();
   }).catch((e) => { console.warn('[story2]', e); });
 }
-// The case, on the same terms: without it its card stays empty, and an empty card does not show.
-let zaak = null;
-import('./casemode.js').then((m) => {
-  zaak = m.createCase({
-    ...storyDeps, card: $('#zaak-card'), sceneMarkup, still, award: progress.award, reduced, buzz,
-    // A silence that stays silent, also for who looks at something else in between.
-    music: { pause() { musicPause(); MUS.hush = true; }, resume() { MUS.hush = false; musicResume(); } },
-  });
+// The cases, on the same terms: one that does not work leaves its card empty, and an empty card does not show.
+const zaken = [];
+// A silence that stays silent, also for who looks at something else in between.
+const hush = { pause() { musicPause(); MUS.hush = true; }, resume() { MUS.hush = false; musicResume(); } };
+Promise.all([import('./casemode.js'), import('./cases/index.js')]).then(([{ createCase }, { CASES }]) => {
+  for (const c of CASES) {
+    try {
+      zaken.push(createCase(c, { ...storyDeps, sceneMarkup, still, award: progress.award, reduced, buzz, music: hush }));
+    } catch (e) { console.warn('[zaak]', c.card, e); $(`#${c.card}`)?.replaceChildren(); }
+  }
   goOn.render();
-}).catch((e) => { console.warn('[zaak]', e); $('#zaak-card').replaceChildren(); });
+}).catch((e) => console.warn('[zaak]', e));
 // What a game of its own gets from the engine (CONTRACT.md, round 5).
 const kit = {
   before: el.play, store, sceneIds: SCENES, loadScene, thumbImg, starIcons, fmt, confetti,
@@ -1572,7 +1574,7 @@ const greet = () => { $('#hello').hidden = !!store.get('tutorial', false); };
 greet();
 function renderModeCards() {
   story.renderCard(); story2?.renderCard(); album.refresh();
-  try { zaak?.renderCard(); } catch (e) { console.warn('[zaak]', e); }   // it must not keep anyone out of the menu
+  for (const z of zaken) try { z.renderCard(); } catch (e) { console.warn('[zaak]', e); }   // it must not keep anyone out of the menu
 }
 
 // Leaving a round: a chapter goes back to the chapters, anything else to the menu.

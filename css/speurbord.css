@@ -177,9 +177,36 @@ button.blad { cursor: pointer; }
 [data-task="quiz"] .bord-zegt { grid-area: zegt; } [data-task="quiz"] .bord-los { grid-area: los; } [data-task="quiz"] .bord-voet { grid-area: voet; }
 .keuze { min-height: 52px; padding: 7px 14px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 16px; background: var(--note); color: var(--ink); font-size: 1.08rem; line-height: 1.15; box-shadow: 0 4px 11px rgba(45, 18, 0, .42); cursor: pointer; }
 .keuze b { font-weight: 900; }
-.keuze span { flex: none; width: 62px; }
-.keuze .kaart-img { border-radius: 6px; }
 .keuze.ja { background: linear-gradient(#ffd267, #f6b92b); }
+
+/* Pictures with a line under them, to choose from: --k beside each other in --rij rows, as large as there is room for.
+   --hoog: the height they get together, --regel: the words under one, --rand: the paper around it, --tussen: between two rows.
+   --vel: the sheet, for a small picture wider than that when there is room, because of long words (--woord). */
+.rek {
+  --k: 2; --rij: 2; --rand: 5px; --tussen: 14px; --hoog: calc(var(--mh) - 26px); --regel: 38px; --minst: 88px; --meest: 250px; --woord: 132px;
+  --foto: clamp(var(--minst), min((min(var(--mw), 1060px) - (var(--k) - 1) * var(--gap)) / var(--k) - 2 * var(--rand), ((var(--hoog) + var(--tussen)) / var(--rij) - var(--tussen) - 2 * var(--rand) - var(--regel)) * 1.333), var(--meest));
+  --vel: clamp(var(--foto) + 2 * var(--rand), var(--woord), (var(--mw) - (var(--k) - 1) * var(--gap)) / var(--k));
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: var(--tussen) var(--gap);
+  width: calc(var(--k) * var(--vel) + (var(--k) - 1) * var(--gap) + 1px); max-width: 100%; margin: 0 auto;
+}
+.rek[data-n="1"] { --k: 1; --rij: 1; } .rek[data-n="2"] { --rij: 1; } .rek[data-n="5"] { --k: 3; --gap: 8px; }
+.rek .pol { width: var(--vel); }
+.rek .foto { width: var(--foto); margin: 0 auto; }
+.rek .blad { padding: var(--rand) var(--rand) calc(var(--rand) - 1px); }
+.rek .foto img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.rek .pol b { min-height: 2.24em; margin-inline: calc(1px - var(--rand)); justify-content: center; text-wrap: balance; letter-spacing: -.015em; font-size: max(.94rem, min(var(--foto) * .1, 1.12rem)); overflow-wrap: break-word; }
+/* Around a picture that is wider than it is high. */
+.rek .ring { inset: -4% -1%; width: 102%; height: 108%; stroke-width: 4; }
+.rek .ring path { transform: translateX(-13.5px) scaleX(1.27); }
+.bord-kurk > .ophangen { padding: 15px 0 11px; }
+/* The answers of a quiz, with what they are compared to above them. The lamp is alone on the ledge then. */
+.bord-kurk > .met-keus { gap: 11px; padding: 12px 0 11px; }
+.met-keus .rek { flex: none; --hoog: calc((var(--mh) - 23px) * .6); --regel: 26px; }
+.met-keus .rek:only-child { --hoog: calc(var(--mh) - 26px); }
+.met-keus .zegje + .rek { --hoog: calc(var(--mh) - 122px); }
+.met-keus .rek .pol b { min-height: 1.2em; }
+.met-keus .ruim { min-height: 104px; }
+[data-task="quiz"] .bord-los:empty ~ .bord-zegt:not(:empty) { grid-area: los; margin: 0; }
 
 /* Crossing out. Upright: the two pictures under each other and the photos in a column beside them, so that nobody
    has to scroll to compare. Otherwise next to each other. */
@@ -188,6 +215,7 @@ button.blad { cursor: pointer; }
 .strepen .plaat { width: 100%; padding: 5px; cursor: pointer; }
 .kolom { --n: 1; gap: 9px; }
 .kolom .blad { padding: 4px 4px 3px; }
+.kolom .pin { top: -9px; width: 12px; height: 12px; margin-left: -6px; }
 .kolom .pol { width: calc(var(--foto) + 8px); }
 .kolom .pol b { min-height: 0; margin-top: 1px; font-size: .86rem; line-height: 1.15; }
 .kolom .streep { stroke-width: 8; }
@@ -231,6 +259,52 @@ button.blad { cursor: pointer; }
 .over .blad { padding: 5px 5px 3px; }
 .over { width: calc(var(--foto) + 10px); }
 .pol.over b { min-height: 0; margin-top: 1px; font-size: .82rem; }
+
+/* Two photos of the same place, on top of each other. Both stay painted, so the switch only has to say which one is on top.
+   --u: a hundredth of the photo, in its own units. */
+.kiek { position: relative; width: min(100%, (var(--mh) - 46px) * var(--ratio) + 12px); margin: 0 auto; padding: 6px; background: var(--note); box-shadow: 0 6px 14px rgba(50, 20, 0, .38), 0 1px 2px rgba(50, 20, 0, .3); }
+.kiek-beeld { position: relative; z-index: 0; aspect-ratio: var(--ratio); cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.kiek-beeld > img, .kiek-beeld > svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.kiek-beeld > img { background: var(--note); will-change: transform; }
+.kiek-beeld > img:first-child, .straks-foto img { z-index: 1; }
+.kiek-beeld > :not(img) { z-index: 2; }
+.kring path { fill: none; stroke: #fffaf0; stroke-width: calc(var(--u) * 1.9); stroke-linecap: round; stroke-dasharray: 1 2; opacity: .8; }
+.kring path + path { stroke: var(--red); stroke-width: calc(var(--u) * 1.15); opacity: 1; }
+.wissel { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: 100%; max-width: 460px; height: 54px; margin: 0 auto; padding: 4px; border: 0; border-radius: 27px; background: rgba(45, 20, 4, .5); color: #ffeed6; box-shadow: inset 0 0 0 1.5px rgba(255, 238, 214, .4), inset 0 3px 7px rgba(30, 10, 0, .5); cursor: pointer; }
+.wissel::before { content: ""; position: absolute; left: 4px; top: 4px; bottom: 4px; width: calc(50% - 4px); border-radius: 23px; background: var(--note); box-shadow: 0 2px 6px rgba(45, 18, 0, .5); }
+.wissel[data-nu="1"]::before { transform: translateX(100%); }
+.wissel span { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.wissel b { font-size: 1.24rem; line-height: 1.1; font-weight: 900; font-variant-numeric: tabular-nums; }
+.wissel[data-nu="0"] span:first-child, .wissel[data-nu="1"] span:last-child { color: var(--ink); }
+.klok { flex: none; width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; }
+/* What is found is said by nobody. The place for it is there from the start, so the photo stays where it is. */
+.zegje.kaal p { text-align: center; }
+.zegje.kaal p::before { display: none; }
+[data-task="flip"] .bord-zegt { display: grid; align-items: center; min-height: 60px; }
+[data-task="flip"] .tip { text-align: center; }
+
+/* The places for what happened first, second and so on: small photos, with the number where the words would be. An empty
+   one is as high as a full one, so nothing on the cork moves. */
+.plekken { --plek: 78px; --bij: 1.3rem; display: flex; align-items: center; justify-content: center; gap: 2px; color: #ffeed6; }
+.pijl { flex: 0 0 11px; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.plekken .plek { position: relative; flex: 0 1 var(--plek); height: auto; min-height: 48px; padding: 4px 4px 0; background: var(--note); }
+.plekken .plek:disabled:not(.vast) { background: rgba(45, 20, 4, .3); }
+.plekken .vast { box-shadow: 0 4px 10px rgba(45, 18, 0, .4); }
+.plekken .foto { aspect-ratio: 4 / 3; background: none; box-shadow: none; }
+.plekken .foto:empty { margin-bottom: var(--bij); }
+.plekken .plek img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* A picture on its way flies over the others. It is part of the button of its place, and a tap in the meantime is for what hangs there. */
+.plekken .plek > * { pointer-events: none; }
+.plekken b { display: flex; align-items: center; justify-content: center; gap: 2px; height: var(--bij); font-size: 1rem; line-height: 1; font-weight: 900; }
+.plekken .foto:empty + b { position: absolute; inset: 0; height: auto; color: #ffeed6; font-size: 1.4rem; }
+.plekken .ico { width: 15px; height: 15px; color: var(--ok); }
+/* What lies in its place leaves its number behind where it hung. */
+.rek .nr { min-width: 30px; height: 30px; left: -11px; top: -11px; font-size: 1.05rem; }
+.rek .nr:empty { display: none; }
+.ophangen [aria-pressed="true"] { background: rgba(255, 253, 246, .5); box-shadow: inset 0 0 0 1.5px rgba(255, 253, 246, .8); }
+.ophangen [aria-pressed="true"] img { opacity: .42; }
+.ophangen [aria-pressed="true"] b { opacity: .66; }
+.ophangen [aria-pressed="true"] .foto { background: none; }
 
 /* ---- large: a card and a person, over whatever is there ------------------------------------------------- */
 #kaart, #persoon { --red: #c8352c; --note: #fffdf6; padding: calc(20px + var(--sat)) calc(14px + var(--sar)) calc(16px + var(--sab)) calc(14px + var(--sal)); background: rgba(38, 20, 10, .78); backdrop-filter: none; -webkit-backdrop-filter: none; }
@@ -298,6 +372,61 @@ button.blad { cursor: pointer; }
   .vak { flex-basis: 132px; height: 104px; }
   .vak .kaart-img { height: 94px; }
   .over { --foto: 76px; }
+  .rek { --rand: 7px; --tussen: 20px; }
+  .rek .pol b { margin-inline: 0; }
+  .rek[data-n="5"] { --gap: 20px; }
+  .bord-kurk > .met-keus { gap: 18px; padding: 18px 0 16px; }
+  .kring path { stroke-width: calc(var(--u) * 1.5); }
+  .kring path + path { stroke-width: calc(var(--u) * .9); }
+  [data-task="flip"] .bord-voet, [data-task="order"] .bord-voet { max-width: 520px; }
+  .wissel { max-width: 520px; }
+  .plekken { --plek: 112px; gap: 9px; }
+  .plekken .pijl { flex-basis: 22px; }
+}
+@media (orientation: landscape) {
+  .rek[data-n] { --rij: 1; } .rek[data-n="3"] { --k: 3; } .rek[data-n="4"] { --k: 4; } .rek[data-n="5"] { --k: 5; }
+  .rek[data-n="5"] .pol b { font-size: .95rem; }
+  /* What it is compared to beside the answers, and those two by two: larger than under each other. */
+  .bord-kurk > .met-keus { flex-direction: row; justify-content: center; gap: 24px; --twee: clamp(84px, min(((var(--mh) - 46px) / 2 - 42px) * 1.333, var(--mw) * .25 - 24px), 250px); --breed: max(var(--twee) + 14px, 112px); }
+  .met-keus > * { margin-block: auto; }
+  .met-keus .rek:not(:only-child) { --k: 2; --rij: 2; --foto: var(--twee); --vel: var(--breed); margin-inline: 0; }
+  .met-keus .ruim { container-type: normal; flex: none; width: auto; min-height: 0; }
+  .met-keus .ruim .plaat { width: min((var(--mh) - 46px) * var(--ratio, 1.333) + 12px, min(var(--mw), 1060px) - 2 * var(--breed) - var(--gap) - 24px, 470px); }
+  .kijken.met-keus .zegje { flex: 0 1 300px; width: auto; min-width: 0; }
+}
+@media (min-width: 351px) and (orientation: portrait) {
+  .met-keus .ruim + .rek[data-n="3"] { --k: 3; --rij: 1; --gap: 6px; }
+}
+@media (max-width: 350px) {
+  .rek[data-n="5"] { --rand: 3px; --gap: 5px; --minst: 84px; }
+}
+/* A short phone, upright: three beside each other can all be seen at once, and everything a little closer together. */
+@media (max-height: 600px) and (orientation: portrait) {
+  .ophangen .rek[data-n="3"] { --k: 3; --rij: 1; --rand: 3px; --gap: 5px; --minst: 84px; }
+  .rek { --tussen: 11px; }
+  .bord-kurk > .ophangen { padding: 13px 0 7px; }
+  .bord-kurk > .kijken.met-keus { gap: 9px; padding: 10px 0 7px; }
+  .met-keus .ruim { min-height: 86px; }
+  :is([data-task="flip"], [data-task="order"], [data-side="1"]) .bord-plank { gap: 7px; padding-top: 8px; padding-bottom: calc(8px + var(--sab)); }
+  :is([data-task="flip"], [data-task="order"]) .bord-go { min-height: 48px; }
+  :is([data-task="flip"], [data-task="order"], [data-side="1"]) .bord-lamp { width: 48px; height: 48px; }
+  .wissel { height: 48px; }
+  .plekken { --plek: 64px; }
+}
+/* High enough for two rows: five are larger that way than all beside each other. */
+@media (min-width: 1000px) and (min-height: 900px) {
+  .ophangen .rek[data-n="5"] { --k: 3; --rij: 2; }
+}
+/* A computer, a tablet on its side: the switch, what is said and the button in one row, so that the photo gets the height. */
+@media (min-width: 640px) and (min-height: 501px) and (orientation: landscape) {
+  [data-task="flip"] .bord-plank { grid-template-columns: minmax(230px, 300px) minmax(0, 1fr) auto; align-items: center; gap: 0 16px; padding-inline: max(calc(8px + var(--edge)), calc(50% - 522px)); }
+  [data-task="flip"] .bord-voet { max-width: none; }
+  [data-task="flip"] .bord-go { min-width: 220px; }
+}
+/* Not wide enough for three beside each other: what is said gets a row of its own, or it is so narrow and high that the photo goes. */
+@media (min-width: 640px) and (max-width: 899px) and (min-height: 501px) and (orientation: landscape) {
+  [data-task="flip"] .bord-plank { grid-template-columns: minmax(0, 1fr) auto; row-gap: 8px; }
+  [data-task="flip"] .bord-zegt { grid-area: 2 / 1 / auto / -1; min-height: 44px; }
 }
 @media (min-width: 640px) and (orientation: portrait) {
   .standen { grid-template-columns: minmax(0, 540px); }
@@ -372,8 +501,17 @@ button.blad { cursor: pointer; }
   .met-hint .bord-go { min-width: 150px; }
   .met-hint #bord-noot { display: none; }
   /* Two places for a card, or a row of answers: the hint gets a line of its own, or nothing is left of the cork. */
-  [data-task="pair"].met-hint .bord-plank { flex-wrap: wrap; row-gap: 6px; }
-  [data-task="pair"].met-hint .bord-zegt { order: -1; flex: 1 0 100%; }
+  :is([data-task="pair"], [data-task="order"]).met-hint .bord-plank { flex-wrap: wrap; row-gap: 6px; }
+  :is([data-task="pair"], [data-task="order"]).met-hint .bord-zegt { order: -1; flex: 1 0 100%; }
+  [data-task="order"] .bord-voet { max-width: none; }
+  [data-task="order"] .bord-go { min-width: 134px; padding-inline: 10px; }
+  .bord-kurk > .met-keus, .bord-kurk > .ophangen { padding: 11px 0 5px; }
+  .bord-kurk > .met-keus { gap: 16px; --twee: clamp(84px, min(((var(--mh) - 28px) / 2 - 47px) * 1.333, var(--mw) * .3 - 24px), 170px); }
+  .rek { --rand: 5px; --tussen: 12px; }
+  .rek .pol b { margin-inline: -4px; }
+  .met-keus .rek:not(:only-child) { --gap: 10px; }
+  .plekken { --plek: 62px; --bij: 1.15rem; gap: 3px; }
+  .plekken .pijl { flex-basis: 12px; }
   .bord-lamp { width: 48px; height: 48px; }
   #zaak .groot { --n: 4; --foto: clamp(80px, min((var(--mw) - 3 * var(--gap)) / 4 - 14px, var(--mh) - 64px), 190px); }
   .pol b { min-height: 1.3em; }
@@ -415,6 +553,23 @@ button.blad { cursor: pointer; }
   .zegje { gap: 11px; }
   .zegje .face { width: 46px; }
   .zegje p { padding: 5px 12px 6px; font-size: .96rem; }
+  /* Pictures to compare need the height, so the ledge stands beside the cork: a switch, what is said, the button. */
+  [data-side="1"] .bord { grid-template: "terug vraag vraag stand" auto "kurk kurk plank plank" minmax(0, 1fr) / auto minmax(0, 1fr) clamp(62px, 15vw, 170px) auto; }
+  [data-side="1"] .bord-plank { width: 0; min-width: calc(100% + 8px); flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 8px; margin: 9px -8px 0 0; padding: 10px calc(8px + var(--edge)) calc(9px + var(--sab)) 12px; box-shadow: -5px 0 12px rgba(60, 25, 5, .38), inset 1.5px 1.5px 0 #c48d5a; }
+  [data-side="1"] :is(.bord-los, .bord-voet) { flex: none; }
+  [data-side="1"] .bord-zegt:not(:empty) { flex: 1 1 0; min-height: 0; overflow: hidden auto; align-content: safe center; }
+  [data-side="1"] .bord-go { min-width: 0; padding-inline: 10px; }
+  /* Large letters on the smallest one: here they stop growing, so that what is said fits between the switch and the button. */
+  [data-side="1"] .bord-vraag h1 { font-size: min(1.14rem, 3.25vw); }
+  [data-side="1"] .bord-go:disabled { font-size: min(1.04rem, 2.95vw); }
+  /* Answers with a picture: only the lamp lies on it, and a hint when there is one. */
+  [data-task="quiz"][data-side="1"] .bord { grid-template: "terug vraag stand stand" auto "kurk kurk kurk plank" minmax(0, 1fr) / auto minmax(0, 1fr) auto 76px; }
+  [data-task="quiz"][data-side="1"].met-hint .bord { grid-template-columns: auto minmax(0, 1fr) auto clamp(150px, 26vw, 220px); }
+  [data-side="1"] .bord-stand { justify-self: end; }
+  [data-side="1"] .wissel { height: 50px; }
+  [data-side="1"] .wissel span { gap: 5px; }
+  [data-side="1"] .wissel b { font-size: 1.12rem; }
+  [data-side="1"] .klok { width: 21px; height: 21px; }
   .kaart { width: min(800px, 100%); display: grid; grid-template-columns: min(46%, calc((var(--vh) - 130px) * 1.333)) minmax(0, 1fr); align-items: center; gap: 0 14px; }
   .kaart-beeld { width: 100%; }
   .kaart-tekst { padding: 4px 6px 0 0; }
@@ -429,9 +584,17 @@ button.blad { cursor: pointer; }
 }
 /* Large enough to see what is on them, and to be chosen by a tap: that opens a card when it is too small. */
 @media (max-width: 739px) and (max-height: 500px) and (orientation: landscape) { .met-kaart .rooster { --k: 4; } }
+/* Not a wide one: somebody who says something beside four pictures, in the same way. */
+@media (max-width: 760px) and (max-height: 500px) and (orientation: landscape) {
+  .bord-kurk > .met-keus .zegje { display: block; flex: 0 1 210px; }
+  .met-keus .zegje .face { position: relative; z-index: 1; float: left; width: 34px; margin: 4px 7px 0 5px; }
+  .met-keus .zegje p { padding: 5px 10px 7px; font-size: 1rem; line-height: 1.26; }
+  .met-keus .zegje b { line-height: 34px; }
+  .met-keus .zegje p::before { display: none; }
+}
 @media (max-width: 639px) and (max-height: 500px) and (orientation: landscape) {
-  [data-task="quiz"].met-hint .bord-plank { flex-wrap: wrap; row-gap: 6px; }
-  [data-task="quiz"].met-hint .bord-zegt { order: -1; flex: 1 0 100%; }
+  [data-task="quiz"]:not([data-side="1"]).met-hint .bord-plank { flex-wrap: wrap; row-gap: 6px; }
+  [data-task="quiz"]:not([data-side="1"]).met-hint .bord-zegt { order: -1; flex: 1 0 100%; }
   [data-task="quiz"].met-hint .keuzes { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
 }
 /* A short phone, upright: somebody who said a lot fits on one screen. */
@@ -443,13 +606,23 @@ button.blad { cursor: pointer; }
   .mens-tekst { gap: 6px; padding-top: 9px; }
   .mens blockquote { padding: 6px 12px; font-size: 1rem; line-height: 1.3; }
 }
+/* A small phone, either way: the face and the name stand in what is said. That takes fewer lines, and the pictures get the rest. */
+@media (max-height: 500px) and (orientation: landscape), (max-height: 600px) and (orientation: portrait) {
+  :is([data-task="order"], [data-side="1"]) .bord-zegt .zegje { display: block; }
+  :is([data-task="order"], [data-side="1"]) .bord-zegt .face { position: relative; z-index: 1; float: left; width: 34px; margin: 4px 7px 0 5px; }
+  :is([data-task="order"], [data-side="1"]) .bord-zegt .zegje p { padding: 5px 10px 7px; line-height: 1.26; }
+  :is([data-task="order"], [data-side="1"]) .bord-zegt .face + p { min-height: 42px; }
+  :is([data-task="order"], [data-side="1"]) .bord-zegt b { display: inline; margin-right: 6px; }
+  :is([data-task="order"], [data-side="1"]) .bord-zegt p::before { display: none; }
+}
 
 /* ---- moving -------------------------------------------------------------------------------------------------------- */
 .straks { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   .nieuw .streep path { animation: teken .16s ease-in both; }
   .nieuw .streep path + path { animation-delay: .17s; animation-duration: .17s; }
-  [aria-pressed="true"] .ring path { animation: teken .42s ease-out both; }
+  [aria-pressed="true"] .ring path, .ja .ring path, .kring.vers path { animation: teken .42s ease-out both; }
+  .wissel::before { transition: transform .14s ease-out; }
   @keyframes teken { from { stroke-dashoffset: 1.02; } }
   .nieuw .face { animation: vaal .3s .1s both; }
   @keyframes vaal { from { filter: none; } }

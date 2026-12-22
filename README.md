@@ -24,8 +24,8 @@ kopieer of deel je je uitslag.
 
 Een speurzaak is een los detectiveverhaal van ongeveer een kwartier, onder **Verhaal**. Je zoekt sporen in een
 paar kamers, luistert naar wat iedereen zegt, streept gezichten weg op je speurbord en wijst iemand aan. Er is
-geen tijd en geen straf. Kies **Samen** (met hulp, fijn met kinderen) of **Zelf speuren** (lastiger). De eerste zaak
-heet *Het winterdorpje*. Wil je hem zelf nog oplossen? Lees dan niets in `js/cases/`.
+geen tijd en geen straf. Kies **Samen** (met hulp, fijn met kinderen) of **Zelf speuren** (lastiger). Er zijn
+twee zaken: *Het winterdorpje* en *Eén eend te veel*. Wil je ze zelf nog oplossen? Lees dan niets in `js/cases/`.
 
 ## Als app op je telefoon
 

@@ -24,6 +24,7 @@ export const MEDALS = [
   { id: 'verhaal', name: 'Het geheim ontrafeld', how: 'Speel het verhaal uit.', icon: 'key' },
   { id: 'verhaal2', name: 'Alles op zijn plek', how: 'Speel het tweede verhaal uit.', icon: 'bag' },
   { id: 'zaak1', name: 'Speurneus', how: 'Los een speurzaak op.', icon: '<svg viewBox="0 0 24 24"><path d="M4.9 16.6C3.2 9.4 6 3.6 12 3.6s8.8 5.8 7.1 13M8.3 19.4C6.7 12.5 7.6 8 12 8s5.3 4.5 3.7 11.4M12 12.2v8.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>' },
+  { id: 'zaak2', name: 'Inspecteur', how: 'Los twee speurzaken op.', icon: '<svg viewBox="0 0 24 24"><path d="M4.4 14C4.4 8.4 7.4 5.6 12 5.6s7.6 2.8 7.6 8.4M12 5.6V3.4M12 5.6C9.3 7.6 8.6 10.4 8.6 13M12 5.6c2.7 2 3.4 4.8 3.4 7.4M2.2 15.4c4-2.6 15.6-2.6 19.6 0-1.8 3-5 4-9.8 4s-8-1-9.8-4Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
   { id: 'verschil', name: 'Dubbel gekeken', how: 'Speel een ronde Zoek de verschillen uit.', icon: 'twins' },
   { id: 'verschilscherp', name: 'Haviksoog', how: 'Speel Zoek de verschillen op Moeilijk zonder misser.', icon: 'target' },
 ];
@@ -33,6 +34,8 @@ export function addMedals(more) {
     if (m?.id && m.name && m.how && !MEDALS.some((x) => x.id === m.id)) MEDALS.push({ id: m.id, name: m.name, how: m.how, icon: m.icon });
   }
 }
+
+const CASES = ['winterdorpje', 'eendteveel'];      // the ids of js/cases/index.js, which is not fetched for this
 
 const list = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
 const dict = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -79,7 +82,9 @@ export function createProgress({ store, sceneIds, diffIds, getBest, onMedal }) {
     if (results.some((r) => r.misses === 0)) out.add('foutloos');
     if (results.some((r) => r.combo >= 5)) out.add('combo');
     if (dict(store.get('daily:streak', {})).best >= 7) out.add('week');
-    if (dict(store.get('zaak:winterdorpje', {})).done === true) out.add('zaak1');
+    const solved = CASES.filter((id) => dict(store.get(`zaak:${id}`, {})).done === true).length;
+    if (solved) out.add('zaak1');
+    if (solved > 1) out.add('zaak2');
 
     const p = new Set(pips());
     if (p.size >= 3) out.add('pip3');

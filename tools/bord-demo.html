@@ -1,0 +1,126 @@
+<!doctype html>
+<!-- Three questions of the board (js/speurbord.js) with sample drawings, without a case: two photos of one place (flip),
+     pictures in the right order (order), and answers with a picture (quiz). tools/bord-demo.html lists them.
+     ?task=flip or order or quiz shows one. More: n=3|4|5 (how many pictures, or answers), fixed=1|2 (order: these lie right
+     already), foto=0 and quote=1 (quiz: without a picture above the answers, with somebody who says something), hint=1|2|3,
+     evening=1, vrij=1 (no hints at all). -->
+<html lang="nl"><head><meta charset="utf-8"><title>Vragen op het bord</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="../css/modes.css"><link rel="stylesheet" href="../css/tabs.css">
+<link rel="stylesheet" href="../css/quest.css"><link rel="stylesheet" href="../css/speurbord.css"><link rel="stylesheet" href="../css/zaak.css">
+<style>#menu { padding: 0 20px 40px; } #menu .btn { margin: 0 8px 8px 0; } #uit { min-height: 1.4em; font-weight: 700; }</style>
+</head><body><div id="app"><section id="menu" class="screen active"><div class="menu-inner">
+<h1>Vragen op het bord</h1><p id="uit" role="status"></p><div id="lijst"></div>
+</div></section><section id="play" class="screen"></section></div>
+<script type="module">
+import { createSpeurbord } from '../js/speurbord.js';
+import { createPanels } from '../js/panels.js';
+import { PORTRAITS } from '../js/pip.js';
+import { svgUri } from '../js/album.js';
+import * as audio from '../js/audio.js';
+
+const q = new URLSearchParams(location.search), $ = (s) => document.querySelector(s);
+const show = (screen) => { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('active', s === screen); };
+document.body.prepend(new DOMParser().parseFromString(await (await fetch('../index.html')).text(), 'text/html').querySelector('symbol').closest('svg'));   // the icons live there
+
+const pic = (cls, box, svg, alt = '') => `<img class="${cls}" alt="${alt}" draggable="false" src="${svgUri(box, svg)}">`;
+const INK = 'stroke="#4a2f1f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
+
+// ---- flip: a kitchen at two and at three o'clock --------------------------------------------------------------------
+// It lies at 400, 200, as a piece of a room would: the units of box are not those of the screen.
+const BOX = [400, 200, 480, 360];
+const kitchen = (late) => `<g transform="translate(400 200)">
+  <path d="M0 0H480V252H0Z" fill="#f3dcae"/><path d="M0 252H480V360H0Z" fill="#b97a4a"/><path d="M0 252H480" ${INK}/>
+  <path d="M34 0V252M96 0V252M158 0V252M220 0V252M282 0V252M344 0V252M406 0V252M468 0V252" stroke="#e9cb92" stroke-width="8"/>
+  <path d="M36 34H176V160H36Z" fill="#a9d8ea" ${INK}/><path d="M36 128Q70 104 108 126T176 118V160H36Z" fill="#7fb069"/><circle cx="142" cy="62" r="13" fill="#ffd45e"/>
+  <path d="M106 34V160M36 97H176" fill="none" stroke="#fff6e4" stroke-width="8"/><path d="M28 28H184V42H28Z" fill="#d9694f" ${INK}/><path d="M36 42H64Q62 84 40 118H36ZM176 42H148Q150 84 172 118H176Z" fill="#e98b72" ${INK}/>
+  <circle cx="262" cy="66" r="34" fill="#fffaf0" ${INK}/><path d="M262 66V42M262 66${late ? 'H280' : 'L277 57'}" fill="none" stroke="#4a2f1f" stroke-width="5" stroke-linecap="round"/><circle cx="262" cy="66" r="4" fill="#d9694f"/>
+  <path d="M334 40H452V52H334ZM334 104H452V116H334Z" fill="#8a5a2c" ${INK}/><path d="M348 40V20H370V40ZM382 40V12H398V40ZM410 40V24H440V40Z" fill="#6fa3a0" ${INK}/><path d="M346 104Q344 78 360 78T374 104ZM388 104V84H414V104ZM424 104V74H442V104Z" fill="#e3b04b" ${INK}/>
+  <path d="M120 226H372V244H120Z" fill="#a5673c" ${INK}/><path d="M140 244V344H156V244ZM336 244V344H352V244Z" fill="#8a5a2c" ${INK}/>
+  <ellipse cx="236" cy="224" rx="66" ry="10" fill="#fffaf0" ${INK}/>
+  <path d="M184 220V182Q236 164 288 182V220Q236 234 184 220Z" fill="#c98548" ${INK}/><path d="M184 184Q236 202 288 184Q288 172 236 168T184 184Z" fill="#fff1de" ${INK}/><path d="M184 186q8 16 16 3q8 18 18 4q8 20 18 3q10 18 18 0q10 14 18 -1q8 12 16 -6" fill="#fff1de" ${INK}/>
+  ${late ? '<path d="M236 184L272 176L292 190V216L236 224Z" fill="#f3dcae"/><path d="M236 184V226M236 184L276 176" fill="none" stroke="#4a2f1f" stroke-width="4"/><path d="M238 188L274 180V212L238 222Z" fill="#a5673c"/><path d="M238 204L274 195" stroke="#fff1de" stroke-width="6"/>' : ''}
+  <circle cx="212" cy="176" r="8" fill="#d8344a" ${INK}/>${late ? '' : `<circle cx="256" cy="175" r="8" fill="#d8344a" ${INK}/>`}
+  <path d="M396 344V262H468V344M396 288H468" fill="none" stroke="#8a5a2c" stroke-width="12" stroke-linecap="round"/><path d="M386 256H478V272H386Z" fill="#d9694f" ${INK}/>
+  ${late ? '' : `<path d="M414 256Q404 214 432 210Q462 210 458 256Z" fill="#77716f" ${INK}/><path d="M412 206L410 180L424 190H440L454 180L452 206Q446 220 432 220T412 206Z" fill="#77716f" ${INK}/><circle cx="424" cy="203" r="3.4" fill="#ffd45e"/><circle cx="440" cy="203" r="3.4" fill="#ffd45e"/><path d="M458 250Q480 244 472 216" fill="none" stroke="#4a2f1f" stroke-width="13" stroke-linecap="round"/><path d="M458 250Q480 244 472 216" fill="none" stroke="#77716f" stroke-width="7" stroke-linecap="round"/>`}
+</g>`;
+const FLIP = () => ({
+  kind: 'flip', ask: 'Wat is er in een uur veranderd?', note: 'Wissel tussen de twee foto\'s. Tik op wat anders is.', go: 'Dat was alles',
+  photos: [false, true].map((late) => pic('zaak-stuk', BOX.join(' '), kitchen(late))), alt: 'Een keuken met een raam, een klok, een taart op tafel en een kruk.', times: ['14:00', '15:00'], box: BOX,
+  changes: [
+    { id: 'taart', at: [660, 398], r: 46, text: 'Er is een stuk van de taart af.' },
+    { id: 'kat', at: [834, 420], r: 56, text: 'De kat is van de kruk gesprongen. Of zit ze ergens met een buikje vol taart?' },
+    { id: 'klok', at: [662, 266], r: 40, text: 'De klok is een uur verder. Dat hoort zo!' },
+  ],
+  hints: ['Kijk eens goed naar wat er op tafel staat.', 'Let ook op de kruk en op de muur. Wie of wat zag je eerst nog wel?'],
+});
+
+// ---- order: a snowman, from the first flake to the last -------------------------------------------------------------------
+const field = (sky, more) => pic('kaart-img', '0 0 400 300', `<path d="M0 0H400V300H0Z" fill="${sky}"/><path d="M0 214Q110 176 210 206T400 196V300H0Z" fill="#fffdf8" ${INK}/><path d="M40 206L66 118L92 206Z" fill="#5c8f6b" ${INK}/>${more}`);
+const flakes = [[30, 40], [96, 78], [150, 30], [206, 92], [262, 44], [318, 84], [370, 32], [180, 146], [292, 138], [352, 150], [118, 150]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#fff"/>`).join('');
+const HAT = `<path d="M-34 0H34M-22 0V-34H22V0Z" fill="#4b4a5c" ${INK}/><path d="M-22-10H22" stroke="#d9694f" stroke-width="8"/>`, NOSE = `<path d="M0-6L40 2L0 9Z" fill="#f08a3c" ${INK}/>`;
+const STORY = [
+  { id: 'vlok', text: 'Het begint te sneeuwen', picture: field('#93a9bd', flakes) },
+  { id: 'bal', text: 'De eerste bal wordt groot', picture: field('#a9d8ea', `<path d="M250 246Q320 238 390 250" fill="none" stroke="#c9d8de" stroke-width="16" stroke-linecap="round"/><circle cx="214" cy="190" r="62" fill="#fff" ${INK}/><path d="M176 196Q190 226 222 230" fill="none" stroke="#c9d8de" stroke-width="8" stroke-linecap="round"/>`) },
+  { id: 'pop', text: 'Hij krijgt een hoed en een wortel', picture: field('#a9d8ea', `<circle cx="230" cy="206" r="58" fill="#fff" ${INK}/><circle cx="230" cy="112" r="42" fill="#fff" ${INK}/><circle cx="216" cy="102" r="5" fill="#4a2f1f"/><circle cx="244" cy="102" r="5" fill="#4a2f1f"/><circle cx="230" cy="186" r="5" fill="#4a2f1f"/><circle cx="230" cy="212" r="5" fill="#4a2f1f"/><g transform="translate(230 114)">${NOSE}</g><g transform="translate(230 78)">${HAT}</g>`) },
+  { id: 'zon', text: 'De zon komt achter de wolken vandaan', picture: field('#ffe6a8', `<circle cx="330" cy="62" r="36" fill="#ffc83d" ${INK}/><path d="M330 8V-4M384 62H398M292 24L282 14M368 100L380 112M292 100L280 112" ${INK}/><ellipse cx="212" cy="222" rx="66" ry="42" fill="#fff" ${INK}/><circle cx="204" cy="162" r="34" fill="#fff" ${INK}/><circle cx="192" cy="158" r="4.5" fill="#4a2f1f"/><circle cx="216" cy="160" r="4.5" fill="#4a2f1f"/><g transform="translate(202 170) rotate(28)">${NOSE}</g><g transform="translate(196 134) rotate(-14)">${HAT}</g>`) },
+  { id: 'plas', text: 'Alleen de hoed is er nog', picture: field('#bfe3c4', `<ellipse cx="216" cy="240" rx="104" ry="26" fill="#8cc4dc" ${INK}/><g transform="translate(186 240) rotate(-9)">${HAT}</g><g transform="translate(248 244) rotate(12)">${NOSE}</g>`) },
+];
+const MIX = { 3: [2, 0, 1], 4: [2, 0, 3, 1], 5: [3, 1, 4, 0, 2] };
+const ORDER = (n, fixed = 0) => ({
+  kind: 'order', ask: 'Hoe ging het met de sneeuwpop?', note: 'Tik eerst op wat het eerst gebeurde.', go: 'Zo ging het',
+  items: MIX[n].map((i) => STORY[i]), fixed: STORY.slice(0, fixed).map((o) => o.id),
+  hints: ['Een sneeuwpop begint met sneeuw.', 'Kijk naar de zon. Wat gebeurt er met sneeuw als het warm wordt?'],
+});
+
+// ---- quiz: whose sole made this print ----------------------------------------------------------------------------------------
+const SOLE = 'M0-128C34-128 52-98 48-58C45-30 34-14 36 14C38 34 42 48 42 76C42 110 24 128 0 128S-42 110-42 76C-42 48-38 34-36 14C-34-14-45-30-48-58C-52-98-34-128 0-128Z';
+const rows = (from, to, step, f) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => f(from + i * step)).join('');
+const TREAD = {
+  golf: (c) => rows(-100, 104, 24, (y) => `<path d="M-34 ${y}q8.5-14 17 0t17 0t17 0t17 0" fill="none" stroke="${c}" stroke-width="8"/>`),
+  streep: (c) => rows(-104, 108, 20, (y) => `<path d="M-38 ${y}H38" stroke="${c}" stroke-width="8"/>`),
+  blok: (c) => rows(-100, 104, 26, (y) => `<path d="M-32 ${y - 8}h16v16h-16ZM-8 ${y - 8}h16v16h-16ZM16 ${y - 8}h16v16h-16Z" fill="${c}"/>`),
+  stip: (c) => rows(-102, 106, 22, (y) => `<circle cx="-22" cy="${y}" r="7" fill="${c}"/><circle cx="0" cy="${y + 11}" r="7" fill="${c}"/><circle cx="22" cy="${y}" r="7" fill="${c}"/>`),
+};
+const sole = (id, paper, skin, tread) => pic('kaart-img', '0 0 400 300', `<defs><clipPath id="zool"><path d="${SOLE}"/></clipPath></defs><path d="M0 0H400V300H0Z" fill="${paper}"/><g transform="translate(200 150) rotate(78) scale(1.28)"><path d="${SOLE}" fill="${skin}" ${INK}/><g clip-path="url(#zool)">${TREAD[id](tread)}</g></g>`);
+const print = pic('kaart-img', '0 0 400 300', `<defs><clipPath id="zool"><path d="${SOLE}"/></clipPath></defs><path d="M0 0H400V300H0Z" fill="#f4f8fa"/><path d="M0 60Q120 30 240 58T400 40M0 252Q140 226 260 256T400 246" fill="none" stroke="#dfe9ee" stroke-width="10"/><g transform="translate(204 150) rotate(64) scale(1.16)"><path d="${SOLE}" fill="#cfdde5"/><g clip-path="url(#zool)">${TREAD.golf('#8fa6b4')}</g></g>`, 'Een voetstap in de sneeuw, met golven in de zool.');
+const QUIZ = (n) => ({
+  kind: 'quiz', ask: 'Welke zool maakte deze voetstap?', picture: q.get('foto') === '0' ? '' : print,
+  quote: q.get('quote') ? { who: 'harm', text: 'Ik zag een voetstap in de sneeuw. Maar van wie?' } : undefined,
+  options: [['streep', 'De pantoffel', '#f7e3bd', '#d9896c', '#a5503a'], ['golf', 'De kaplaars', '#dcebdc', '#7fae88', '#3f6b4c'], ['blok', 'De wandelschoen', '#f0d9c4', '#b98852', '#6b4226'], ['stip', 'De gymschoen', '#dfe6f2', '#9bb0d4', '#4c6391']]
+    .slice(0, n).map(([id, text, paper, skin, tread]) => ({ id, text, picture: sole(id, paper, skin, tread) })),
+  hints: ['Kijk naar de lijnen in de voetstap. Zijn ze recht?', 'De lijnen gaan op en neer, als de zee.'],
+});
+
+// ---- the board -----------------------------------------------------------------------------------------------------------------
+const log = [];
+const sfx = (name) => { log.push(name); if (audio.isUnlocked()) audio[name]?.(); };
+addEventListener('pointerdown', () => audio.unlock(), { once: true });
+const faceImg = () => pic('face', '0 0 200 200', PORTRAITS.pip);
+const data = { nr: 2, title: 'Zomaar een zaak', people: { harm: 'Pip' }, suspects: [], cards: {}, looks: {} };
+const panels = createPanels({ sfx, confetti: () => null, thumbImg: () => document.createElement('i'), face: faceImg, nameOf: () => 'Pip' });
+let level = q.get('level') || 'samen';
+const board = createSpeurbord({
+  before: $('#play'), panels, sfx, reduced: () => matchMedia('(prefers-reduced-motion: reduce)').matches, data, faceImg, cardImg: () => '', onOpen: show,
+  onBack: () => show($('#menu')), onLevel: (l) => { level = l; play(Object.fromEntries(q)); },
+});
+async function play(o) {
+  const n = +o.n || (o.task === 'order' ? 5 : 4), ask = (task) => board.show({ level, evening: o.evening === '1' }, { ...task, hints: o.vrij ? undefined : task.hints });
+  let answer = ask(o.task === 'order' ? ORDER(n, +o.fixed) : o.task === 'quiz' ? QUIZ(n) : FLIP());
+  if (+o.hint) await new Promise((r) => setTimeout(r, 450));      // a tap right after a question comes up may be one that was meant for the last one
+  for (let i = 0; i < (+o.hint || 0); i++) $('#zaak [data-hint]').click();
+  window.__bord.ready = true;
+  answer = await answer;
+  // As in a case: not right yet, then what is right from the first one on stays where it is.
+  while (o.task === 'order' && answer.some((id, i) => id !== STORY[i].id)) answer = await ask(ORDER(n, answer.findIndex((id, i) => id !== STORY[i].id)));
+  log.push(`answer ${JSON.stringify(answer)}`);
+  show($('#menu'));
+  $('#uit').textContent = `Antwoord: ${JSON.stringify(answer)}`;
+}
+window.__bord = { board, panels, play, log, FLIP, ORDER, QUIZ, ready: false };
+$('#lijst').innerHTML = [
+  ['Twee foto\'s', 'task=flip'], ['Twee foto\'s, avond', 'task=flip&evening=1'], ['Volgorde van 3', 'task=order&n=3'], ['Volgorde van 4', 'task=order&n=4'], ['Volgorde van 5', 'task=order'], ['Volgorde, 2 liggen goed', 'task=order&fixed=2'],
+  ['Kies uit 3', 'task=quiz&n=3'], ['Kies uit 4', 'task=quiz'], ['Kies uit 4, zonder foto', 'task=quiz&foto=0'], ['Kies uit 4, met een zin', 'task=quiz&foto=0&quote=1'],
+].map(([t, o]) => `<a class="btn" href="?${o}">${t}</a>`).join('');
+if (q.has('task')) play(Object.fromEntries(q)); else window.__bord.ready = true;
+</script></body></html>

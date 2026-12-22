@@ -249,14 +249,15 @@ board, point somebody out. No clock, no stars, no penalty: a wrong answer gets a
 
 | file | what |
 |---|---|
+| `js/cases/index.js` | the list of cases, one line each, in the order of the menu |
 | `js/cases/<id>.js` | the case, data only: people, clues, cards, rooms with traces, the steps and all texts |
-| `js/cases/<id>-art.js`, `-faces.js`, `-menu.js` | the drawings: traces in the room, large cards, portraits, menu card |
+| `js/cases/<id>-art.js`, `-faces.js`, `-menu.js` | the drawings: traces in the room, large cards, portraits, menu card. `-art.js` may join several files; a shape that is evidence in more than one drawing is drawn once (`eendteveel-vormen.js`) |
 | `js/casemode.js` | plays the steps, saves, menu card, ending |
 | `js/speurbord.js` + `css/speurbord.css` | the cork board: every step where you think, and the large card |
 | `js/panels.js` | who says what, one bubble at a time (the two stories use it too) |
 | `js/questtray.js` + `css/quest.css` | the tray of a round with traces |
 | `tools/check-case.mjs` | proves that the case can be solved in one way only, and that everything is there |
-| `tools/bord.html?task=cross&level=samen` | one screen of the board on its own |
+| `tools/bord.html?task=cross&level=samen`, `tools/bord-demo.html?task=flip` | one screen of the board on its own |
 
 - **The drawing is evidence.** What you can see in a room is always true; only people may be wrong. So check every
   sentence against the rendered room before it goes in (a crown that lies somewhere else, a staircase that is not
@@ -271,9 +272,19 @@ board, point somebody out. No clock, no stars, no penalty: a wrong answer gets a
 - Two levels: **Samen** (with help: silhouettes, a soft shimmer, faces that answer at once) and **Zelf speuren** (no
   help unless you ask). The same case and the same answer. `only` marks a step for one of the two, `twin` names the step
   that asks the same in the other one: who changes the level there gets that one.
-- A step is one of: `talk`, `room`, `card`, `pin`, `quiz`, `trust`, `cross`, `ask`, `photos`, `accuse`, `pair`, `end`.
+- A step is one of: `talk`, `room`, `card`, `pin`, `quiz`, `trust`, `cross`, `ask`, `photos`, `flip`, `order`, `accuse`, `pair`, `end`.
+  `flip` is two photos of one place taken by a machine: switch between them and tap what has changed. `order` is laying
+  pictures in the order in which they were taken.
   Everything on the board follows from the step you are at, so a save is only the step and the player's own answers:
   `vv:zaak:<id>` = `{ v, level, step, crossed, trust, wrong, done, ending }`. A damaged save starts the case again.
+- What the engine takes from the data, so that nothing about one case stands in js/casemode.js or js/speurbord.js: `helper` (who
+  gives the hints), `short` (names under the photos), `fromPip` (portraits from js/pip.js), `evening` (who looks different then),
+  `print` (a card that leaves a hand on the board), `ask.teller` (somebody else tells about the faces), `lead` as one text or one
+  per level, `more` (extra things in Zelf), `full` (a talk with the room behind it before anybody searched it), `later` on a card
+  (from that step on it shows more), `helpAlt` for a help picture, `picture` on an answer, and the pictures, texts and `sound` of
+  the ending. In the art file: `UNDER` and `OVER` (under the objects, over the foreground), `FLIP`, `ORDER`, `PICTURES`.
+- A new case: the files of the table, a line in js/cases/index.js with literal `import('./…')` paths (sw.js finds the files by
+  those), an empty `<section>` for its card in index.html, its id in js/medals.js, and `node tools/check-case.mjs <id>` until it says ok.
 - Everything can come late or not at all, a room too. Who has started something else by then is left in peace (`stay` in
   js/casemode.js), and a new question or picture does not listen to the second tap of a double tap.
 - What the player has to do is never only in a bubble that goes away. The `lead` of a `room` is one short line (60

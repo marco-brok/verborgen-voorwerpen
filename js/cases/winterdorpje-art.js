@@ -233,9 +233,9 @@ export const HELP = { boek: book(true), briefje: note(true) };
 const PX = 55, PY = 37;
 const table = R(0, 0, 400, 400, '#b98652') + grain(10, 400, '#a57343') + P('M14 16L384 5L395 386L6 395Z', BLUE, BLUE_D, 3) + P('M30 6L34 394M372 5L366 388M14 40L390 30M6 372L394 366', 'none', '#223560', 2.5);
 const painting = (...more) => art(table, G(`translate(${PX} ${PY})`, frameShade(BLUE_D, true), R(RIM - 9, RIM - 9, 218, 250, '#d9c79a', '#8a7448', 2), G(`translate(${RIM} ${RIM})`, village(2.8)), frame(3.2, true), crack(3), ...more));
-// A little crooked, exactly where .eind-hoek.erin (css/zaak.css) leaves the loose piece: nothing jumps when this picture takes over.
+// A little crooked, glued is never quite straight. GAP.rest leaves the loose piece exactly so: nothing jumps when this picture takes over.
 const MENDED = G(`translate(-3.5 ${FH + 2.9}) rotate(-4)`, corner(3.2));
-export const GAP = { x: PX + 43, y: PY + FH - 45 };
+export const GAP = { x: PX + 43, y: PY + FH - 45, rest: 'translate(-4%, 0) rotate(-4deg)' };
 // The middle window as the magnifier shows it: somebody is home. The glass itself is .eind-loep (css/zaak.css), so this
 // fills the whole square, and what matters stays within 200 of the middle, for the glass is round.
 const someone = P('M-46 74Q-46 34 -14 30H14Q46 34 46 74Z', '#4a8a72', '#24493b', 3) + P('M30 44Q50 40 52 6', 'none', '#24493b', 21) + P('M30 44Q50 40 52 6', 'none', '#4a8a72', 15) + P('M43-2Q40-22 45-23Q48-23 49-12Q49-29 53-29Q57-29 56-12Q59-26 63-24Q66-22 62-6Q68-10 69-6Q68 4 60 6Q46 8 43-2Z', '#f3c8a4', '#a8704a', 2.6)

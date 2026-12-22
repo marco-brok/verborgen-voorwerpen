@@ -18,10 +18,12 @@ export const CASE = {
   nr: 1,
   title: 'Het winterdorpje',
   tagline: 'Een schilderij is weg uit het museum. Wie nam het mee?',
+  helper: 'harm',                                  // gives the hints
   people: {
     harm: 'Zaalwacht Harm', juf: 'Juf Noor', pip: 'Pip', regel: 'Speurregel',
     bloem: 'Professor Bloem', sjaak: 'Koopman Sjaak', tol: 'Mevrouw Tol', saar: 'Bakker Saar',
   },
+  fromPip: { bloem: 'professor', sjaak: 'koopman', tol: 'winkelier', pip: 'pip' },      // their portraits in js/pip.js
   suspects: ['bloem', 'sjaak', 'tol', 'saar'],
   culprit: 'bloem',
   // The same person in the evening (steps with `evening`), when that is another portrait.
@@ -40,6 +42,8 @@ export const CASE = {
     strik: { cards: ['pakje'], fits: ['bloem'] },
     hoekje: { cards: ['hoekje'], fits: ['bloem'] },
   },
+
+  print: { card: 'boekje', alt: 'Een witte hand op het bord' },      // with that card the baker leaves her hand on the board as well
 
   // The evidence. `alt` says what the picture shows, for who cannot see it. `stamp` and `said` come with it.
   cards: {
@@ -205,8 +209,10 @@ export const CASE = {
         { who: 'harm', text: 'En ik... ik sliep.' },
         { who: 'saar', text: 'Kom. Eerst warm brood voor iedereen. En dan gaat dat pakje open.' },
         { who: 'bloem', face: 'bloemrood', text: 'De barst is gelijmd en droogt hier bij de oven. Maar het laatste hoekje vond ik nergens.' } ],
-      frame: { text: 'Jij wel. Je hebt het al sinds vanmiddag.', go: 'Leg het hoekje erop', done: 'Klik! Het winterdorpje is weer heel.', next: 'Kijk door het vergrootglas' },
-      window: { text: 'Achter het middelste raampje staat iemand te zwaaien.', who: 'bloem', say: 'Zie je nu waarom?', go: 'Ik zie het' },
+      frame: { text: 'Jij wel. Je hebt het al sinds vanmiddag.', go: 'Leg het hoekje erop', done: 'Klik! Het winterdorpje is weer heel.', next: 'Kijk door het vergrootglas',
+        alt: 'Het winterdorpje in zijn gouden lijst. Er mist één hoekje.', altDone: 'Het winterdorpje, weer heel in zijn lijst.' },
+      window: { text: 'Achter het middelste raampje staat iemand te zwaaien.', who: 'bloem', say: 'Zie je nu waarom?', go: 'Ik zie het',
+        alt: 'Het middelste raampje door een vergrootglas. Iemand met een rode muts staat te zwaaien.' },
       moral: 'Wie eerlijk zegt dat er iets stuk is, heeft het al half gerepareerd.',
       // The answer to step `gevoel`.
       trust: {

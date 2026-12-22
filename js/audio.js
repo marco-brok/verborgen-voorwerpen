@@ -437,6 +437,19 @@ export const SFX = {
       noise(g, inp, { t: s, d: 0.03, lvl: 0.03, type: 'highpass', f: 2600, q: 0.7, a: 0.001 }),
     ], nodes);
   },
+
+  plons(g, t) {
+    // Something of wood is set down on the water: a push, the bubble that comes back up, and a few drops.
+    const { inp, nodes } = strip(g, g.sfxBus, t, { rev: 0.24 });
+    const drops = [[0.3, 640, 0.03], [0.42, 860, 0.022], [0.6, 720, 0.014]];
+    cleanup([
+      osc(g, inp, { t, f: 230, f2: 92, glide: 0.09, d: 0.2, lvl: 0.15, a: 0.004 }),
+      noise(g, inp, { t, d: 0.34, lvl: 0.075, type: 'lowpass', f: 2400, f2: 420, q: 0.5, a: 0.014 }),
+      noise(g, inp, { t: t + 0.05, d: 0.3, lvl: 0.02, f: 3600, f2: 1800, q: 0.7, a: 0.05 }),
+      osc(g, inp, { t: t + 0.11, f: 210, f2: 560, glide: 0.11, d: 0.17, lvl: 0.1, a: 0.012 }),
+      ...drops.map(([dt, f, lvl]) => osc(g, inp, { t: t + dt, f, f2: f * 1.7, glide: 0.05, d: 0.08, lvl, a: 0.005 })),
+    ], nodes);
+  },
 };
 
 // ---- live context ---------------------------------------------------------------------------
@@ -518,6 +531,7 @@ export const stamp = () => play((g, t) => SFX.stamp(g, t));
 export const pencil = () => play((g, t) => SFX.pencil(g, t));
 export const pin = () => play((g, t) => SFX.pin(g, t));
 export const clunk = () => play((g, t) => SFX.clunk(g, t));
+export const plons = () => play((g, t) => SFX.plons(g, t));
 
 // Battery: a hidden tab needs no running audio thread. Music stops scheduling on
 // the same event (music.js), so suspending a moment later loses nothing.

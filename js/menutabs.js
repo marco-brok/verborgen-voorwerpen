@@ -8,7 +8,7 @@
 //
 //   sessionStorage vv:tab = 'spelen'            the last tab, for as long as the browser tab lives
 //   vv:speeltab = 'zoeken' | 'puzzels'          the half of Spelen that is open
-//   vv:verder   = 'story-card' | 'story2-card'  the story you last opened from its card
+//   vv:verder   = 'story2-card'                 the id of the story or case you last opened from its card
 
 import { PUZZLES } from './puzzles.js';
 import { addMedals } from './medals.js';
@@ -198,6 +198,8 @@ function createSheets({ menu, page, sfx }) {
 }
 
 // ---- "Ga verder" on Vandaag, and which story is the large one ---------------------------------------------
+// Large is what you are half way in. Then the next case for who has solved one (js/casemode.js says which are solved),
+// and otherwise the first story.
 // One card, never a list: a puzzle that is half finished (and not forgotten), or else the story. It says
 // what the story's own card on Verhaal says and presses its button, so js/storymode.js decides everything.
 export function createGoOn({ store, puzzles, toRooms, roomPicture }) {
@@ -208,7 +210,8 @@ export function createGoOn({ store, puzzles, toRooms, roomPicture }) {
 
   function render() {
     const told = stories.filter((s) => s.querySelector('.mode-title')), open = told.filter(playOf);
-    const main = open.find((s) => begun(s) && s.id === store.get('verder', '')) || open.find(begun) || open[0] || (told.length === 1 ? told[0] : null);
+    const next = told.some((s) => s.dataset.solved) && open.find((s) => s.dataset.solved === '');
+    const main = open.find((s) => begun(s) && s.id === store.get('verder', '')) || open.find(begun) || next || open[0] || (told.length === 1 ? told[0] : null);
     for (const s of told) { s.classList.toggle('is-main', s === main); s.classList.toggle('is-small', s !== main); }
 
     const text = (sel) => main?.querySelector(sel)?.textContent.trim() || '';
