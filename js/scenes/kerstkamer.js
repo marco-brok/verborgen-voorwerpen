@@ -1311,4 +1311,10 @@ export default {
   background,
   foreground,
   objects,
+  // Pip the magpie (round 3): where he may perch, one spot per round.
+  secret: { spots: [
+    { x: 560, y: 531, scale: 0.52, rotate: 0, flip: false },
+    { x: 330, y: 51, scale: 0.55, rotate: 0, flip: true },
+    { x: 1148, y: 246, scale: 0.54, rotate: 0, flip: true },
+  ] },
 };

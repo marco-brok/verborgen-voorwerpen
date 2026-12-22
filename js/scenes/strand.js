@@ -1440,4 +1440,10 @@ export default {
   background: `<g>${B.join('\n')}</g>`,
   foreground: `<g>${F.join('\n')}</g>`,
   objects,
+  // Pip the magpie (round 3): where he may perch, one spot per round.
+  secret: { spots: [
+    { x: 1255, y: 526, scale: 0.52, rotate: 0, flip: true },
+    { x: 628, y: 458, scale: 0.5, rotate: 0, flip: false },
+    { x: 282, y: 357, scale: 0.52, rotate: 0, flip: false },
+  ] },
 };

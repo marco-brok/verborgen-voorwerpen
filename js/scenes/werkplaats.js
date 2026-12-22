@@ -1045,5 +1045,11 @@ export default {
   background: buildBackground(),
   foreground: buildForeground(),
   objects,
+  // Pip the magpie (round 3): where he may perch, one spot per round.
+  secret: { spots: [
+    { x: 480, y: 45, scale: 0.58, rotate: 0, flip: false },
+    { x: 92, y: 612, scale: 0.55, rotate: 0, flip: false },
+    { x: 1542, y: 685, scale: 0.55, rotate: 0, flip: true },
+  ] },
   style,
 };
