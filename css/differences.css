@@ -1,0 +1,120 @@
+/* Zoek de verschillen (js/differences.js). Same tokens and parts as style.css and modes.css. */
+
+/* ---- menu card ---------------------------------------------------------- */
+.vs-card { grid-column: 1 / -1; min-height: 0; }
+.vs-art {
+  flex: 0 0 34%; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 12px; min-height: 136px;
+  background: linear-gradient(160deg, #cfe3d6, #8fb8a6);
+}
+.vs-art svg { width: 41%; max-width: 88px; filter: drop-shadow(0 3px 5px rgba(40, 60, 40, .3)); }
+.vs-art svg:first-child { transform: rotate(-3deg); }
+.vs-art svg:last-child { transform: rotate(2deg); }
+
+/* ---- choosing a room ------------------------------------------------------ */
+.vs-level { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 18px; }
+.vs-level .seg span { min-height: 44px; }
+#vs-rooms .menu-notice { margin: 0 0 16px; }
+#vs-rooms .menu-notice[hidden] { display: none; }
+/* The rooms page lies under the play screen, so that one has to go before it can be seen. */
+#vs-rooms.active ~ #vs-play.leaving { display: none; }
+
+/* ---- play ------------------------------------------------------------------- */
+#vs-play {
+  --gap: 10px; --fab: 54px;
+  flex-direction: column; gap: 8px; overflow: hidden;
+  padding: calc(8px + var(--sat)) calc(8px + var(--sar)) calc(8px + var(--sab)) calc(8px + var(--sal));
+  background: radial-gradient(ellipse at center, var(--play-bg-2) 0%, #1c1512 85%);
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+/* Nothing moves behind these bars, so they need no blur. */
+#vs-play { --glass-bg: rgba(255, 247, 235, .93); --glass-blur: none; }
+.vs-top { position: relative; z-index: 6; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
+.vs-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.vs-right { grid-column: 3; justify-self: end; display: flex; border-radius: 999px; padding: 0 2px; }
+#vs-play.zen .timer { display: none; }
+
+.vs-stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; align-content: center; justify-content: center; flex-wrap: wrap; gap: 8px; border-radius: 14px; }
+.vs-stage:focus { outline: none; }
+.vs-stage:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+.vs-pane { position: relative; flex: none; overflow: hidden; border-radius: 12px; background: #17110e; touch-action: none; cursor: pointer; }
+.vs-pane::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px rgba(255, 236, 205, .35); pointer-events: none; }
+.vs-layer { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; pointer-events: none; }
+.vs-layer canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.vs-marks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.vs-fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#vs-play.paused .vs-pane, #vs-play.drawing .vs-pane { visibility: hidden; }
+#vs-play.paused .vs-bottom, #vs-play.paused .timer-pen, #vs-play.paused .toast { visibility: hidden; }
+#vs-play.locked .vs-layer { opacity: .55; transition: opacity .2s; }
+.vs-pane.shake { animation: shake .36s ease; }
+
+/* Out of the way: along the top edge, or over the seam between two stacked pictures. */
+.vs-stage .toast { top: 4px; z-index: 4; }
+@media (orientation: portrait) { .vs-stage .toast { top: 50%; margin-top: -20px; } }
+
+/* Circles: a light line under a coloured one, so they show on any picture. */
+.vs-ring circle, .vs-link, .vs-cross path { fill: none; vector-effect: non-scaling-stroke; stroke: #2f9a50; stroke-width: 3.5; stroke-linecap: round; }
+.vs-ring .back, .vs-cross .back { stroke: #fffaf0; stroke-width: 7.5; }
+.vs-link { stroke-dasharray: 1 9; transition: opacity .5s; }
+.vs-link.back { stroke-dasharray: none; opacity: .5; }
+.vs-link.gone { opacity: 0; }
+.vs-ring { animation: fade-in .25s ease; }
+.vs-cross path { stroke: var(--accent-2); }
+
+.vs-cover { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; color: var(--bar-ink); padding: 8px; }
+.vs-cover[hidden] { display: none; }
+.vs-cover p { margin: 0; font-weight: 700; }
+.vs-spin { width: 46px; height: 46px; border-radius: 50%; border: 5px solid rgba(255, 236, 205, .25); border-top-color: var(--gold); }
+@media (prefers-reduced-motion: no-preference) {
+  .vs-spin { animation: vs-spin 1s linear infinite; }
+  @keyframes vs-spin { to { transform: rotate(360deg); } }
+}
+
+.vs-bottom { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; min-height: var(--fab); }
+.vs-zoom { justify-self: start; display: flex; border-radius: 999px; padding: 0 2px; }
+@media (pointer: coarse) { .vs-zoom { visibility: hidden; width: 0; padding: 0; } }
+.vs-pips { grid-column: 2; display: flex; gap: 6px; }
+.vs-pips i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 236, 205, .16); box-shadow: inset 0 0 0 2px rgba(255, 236, 205, .38); color: #fff; }
+.vs-pips i.on { background: var(--ok); box-shadow: none; }
+.vs-pips svg { width: 15px; height: 15px; }
+#vs-play .vs-hint { position: relative; right: auto; bottom: auto; grid-column: 3; justify-self: end; transform: none; }
+#vs-play .vs-hint:active:not(:disabled) { transform: scale(.93); }
+#vs-play .vs-hint .badge { top: -3px; right: -3px; }
+#vs-play .vs-hint svg { width: 27px; height: 27px; }
+
+/* ---- result: three buttons ---------------------------------------------------- */
+#vs-win h2 { font-size: 1.6rem; line-height: 1.15; text-wrap: balance; }
+#vs-win .win-actions .btn { flex: 1 1 auto; min-width: 0; padding: 0 16px; white-space: nowrap; }
+
+/* ---- phones --------------------------------------------------------------------- */
+@media (max-width: 860px) { .vs-art { min-height: 128px; } }
+@media (max-width: 560px) {
+  .vs-art { flex-basis: 30%; flex-direction: column; gap: 8px; padding: 12px 8px; }
+  .vs-art svg { width: 52px; }
+  .vs-level .seg { flex: 1 1 100%; }
+  .vs-level .diff-note { flex: 1 1 100%; }
+}
+@media (max-width: 420px) {
+  #vs-play .vs-fs { display: none; }
+  /* Nine dots and the bulb: the dots take what the bulb leaves. */
+  .vs-bottom { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .vs-pips { justify-self: center; }
+}
+@media (max-width: 380px) { .vs-pips { gap: 5px; } .vs-pips i { width: 20px; height: 20px; } .vs-pips svg { width: 13px; height: 13px; } }
+@media (max-height: 500px) and (orientation: landscape) {
+  #vs-play { gap: 6px; --fab: 46px; padding-top: calc(6px + var(--sat)); padding-bottom: calc(6px + var(--sab)); }
+  .vs-art { flex-basis: 28%; min-height: 0; padding: 10px; }
+  .vs-pips i { width: 20px; height: 20px; }
+  .vs-pips svg { width: 13px; height: 13px; }
+  #vs-play .vs-hint svg { width: 24px; height: 24px; }
+  /* A short screen has no room above the pictures; the corner under them is free. */
+  .vs-stage .toast { top: calc(100% + 9px); left: 0; transform: translate(0, 8px); max-width: 60vw; padding: 7px 14px; font-size: .9rem; }
+  .vs-stage .toast.show { transform: none; }
+  .vs-paused .pause-card { gap: 6px; }
+  .vs-paused .pause-card h2 { font-size: 1.4rem; }
+}
+@media (max-height: 460px) {
+  #vs-win .win-card { width: min(520px, 100%); }
+  #vs-win h2 { font-size: 1.35rem; }
+  #vs-win .win-actions { flex-wrap: nowrap; }
+  #vs-win .win-actions .btn { min-height: 48px; }
+}

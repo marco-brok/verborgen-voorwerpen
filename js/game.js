@@ -30,6 +30,7 @@ import { createSecret } from './secret.js';
 import { createProgress } from './medals.js';
 import { createAlbum, createMedalToast } from './album.js';
 import { createStory } from './storymode.js';
+import { createDifferences } from './differences.js';
 
 // ---- tuning --------------------------------------------------------------------
 // Difficulty (free play; the daily picks its own via daily.dailyRules). `tol` is the
@@ -1400,6 +1401,13 @@ const story = createStory({
   goMenu,
   onOpen: (screen) => { endRound(); show(screen); setMood('menu'); },
   onAllDone: () => progress.storyDone(),
+});
+createDifferences({
+  before: el.play, card: $('#vs-card'), store, sceneIds: SCENES, loadScene, thumbImg, starIcons, fmt, confetti,
+  sfx: sfxCall, buzz, diffs: DIFFS, diffId, award: progress.award, goMenu,
+  onOpen: (screen) => { endRound(); show(screen); },
+  music: { mood: setMood, pause: musicPause, resume: musicResume },
+  isMuted: sfx.isMuted, toggleMute, canFullscreen: fsSupported, toggleFullscreen,
 });
 function renderModeCards() { story.renderCard(); album.renderCard(); }
 
