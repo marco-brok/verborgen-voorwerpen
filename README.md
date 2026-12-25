@@ -13,6 +13,13 @@ Werkt op telefoon, tablet en computer. Er is niets te installeren.
 - Je hebt 3 hints per ronde. Een hint kost 15 seconden.
 - Je beste tijd en sterren worden in je browser bewaard.
 
+## Puzzels
+
+Naast het zoekspel staan er losse puzzels op het tabblad Spelen, elk in een eigen bestand (`js/puzzle-<naam>.js`).
+Voor klein en groot: **Kleurplaat** (68 platen uit de tekeningen van het spel, met emmer en kwast), **Wat is er weg?**
+(een doek over de tafel, en dan is er iets weg) en **Memory**. Om even bij na te denken: **Zoek de verschillen**,
+**Spoorbaan** (draai de rails tot de trein kan rijden, eindeloos veel banen), **Legpuzzel** en **Plaatjessudoku**.
+
 ## Dagpuzzel
 
 Elke dag is er één puzzel, voor iedereen dezelfde: dezelfde scène en dezelfde 8 voorwerpen. Er is geen server

@@ -1,0 +1,83 @@
+// The colouring pages of js/puzzle-kleur.js, each chosen by looking at its line art.
+//   groot     things from the rooms, drawn large on a page of their own (1000×1000; `s` = longest side)
+//   kamer     a cut-out of a room [x, y, w, h], without the things hidden in it
+//   moeilijk  a busy part of a room with everything in it, thinner lines
+// `fine` = paper width in line widths · `opt` = what toLines() takes · `skip` = objects left out.
+// The small pictures are in js/puzzle-kleur-thumbs.js: run tools/kleur-thumbs.js again after changing a page.
+export const KINDS = [['groot', 'Groot en makkelijk'], ['kamer', 'Kamers'], ['moeilijk', 'Moeilijk']];
+const G = (id, name, items, extra = {}) => ({ id, name, kind: 'groot', fine: 170, items, ...extra });
+const it = (o, x, y, s, r) => ({ o, x, y, s, r });
+const K = (id, name, room, box, extra = {}) => ({ id, name, kind: 'kamer', room, box, keep: [], opt: { min: 44 }, ...extra });
+const M = (id, name, room, box, extra = {}) => ({ id, name, kind: 'moeilijk', room, box, fine: 300, ...extra });
+export const PAGES = [
+  G('pip', 'Pip', [it('pip', 500, 500, 800)], { back: ['zon', 'grond'] }),
+  G('teddybeer', 'Teddybeer', [it('zolder/teddybeer', 500, 500, 760)], { back: ['kleed', 'hartjes'] }),
+  G('eendje', 'Badeendje', [it('keuken/eendje', 500, 560, 700)], { back: ['zon'], front: ['water'] }),
+  G('vis', 'Vis', [it('ruimteschip/vis', 500, 500, 740)], { back: ['bellen'] }),
+  G('vlinder', 'Vlinder', [it('boerderij/vlinder', 500, 500, 800)], { back: ['gras'] }),
+  G('kikker', 'Kikker', [it('boerderij/kikker', 500, 540, 760)], { front: ['water'] }),
+  G('slak', 'Slak', [it('boerderij/slak', 500, 560, 780)], { back: ['zon', 'grond'] }),
+  G('cupcake', 'Cupcake', [it('bakkerij/cupcake', 500, 500, 720)], { back: ['tafel', 'hartjes'] }),
+  G('ijsje', 'IJsje', [it('strand/ijsje', 500, 500, 820)], { back: ['zon'] }),
+  G('raket', 'Raket', [it('ruimteschip/raket', 500, 500, 820, 25)], { back: ['sterren'] }),
+  G('dino', 'Dinosaurus', [it('speelgoedwinkel/dinosaurus', 500, 540, 800)], { back: ['zon', 'berg', 'grond'] }),
+  G('robot', 'Robot', [it('ruimteschip/robotje', 500, 500, 800)], { back: ['kleed'] }),
+  G('uil', 'Uil', [it('studeerkamer/uil', 500, 500, 800)], { back: ['sterren'] }),
+  G('krab', 'Krab', [it('strand/krab', 500, 500, 780)], { back: ['zon'], front: ['water'] }),
+  G('zeepaardje', 'Zeepaardje', [it('koraalrif/zeepaardje', 500, 500, 820)], { back: ['bellen'] }),
+  G('kwal', 'Kwal', [it('koraalrif/kwal', 500, 500, 820)], { back: ['bellen'] }),
+  G('kroon', 'Kroon', [it('ridderzaal/kroon', 500, 520, 800)], { back: ['sterren', 'kleed'] }),
+  G('boot', 'Bootje', [it('speelgoedwinkel/bootje', 500, 480, 760)], { back: ['zon', 'wolk'], front: ['water'] }),
+  G('paddenstoel', 'Paddenstoel', [it('keuken/paddenstoel', 500, 520, 760)], { back: ['zon', 'grond'], front: ['gras'] }),
+  G('sneeuwpop', 'Sneeuwpop', [it('kerstkamer/sneeuwpop', 500, 520, 820)], { back: ['sterren', 'grond'] }),
+  G('appelpeer', 'Appel en peer', [it('station/appel', 290, 600, 470), it('markt/peer', 730, 570, 540)], { back: ['tafel', 'zon'] }),
+  G('wekker', 'Wekker', [it('keuken/wekker', 500, 500, 780)], { back: ['tafel'] }),
+  G('muiskaas', 'Muis met kaas', [it('keuken/muis', 340, 650, 560), it('ridderzaal/kaas', 770, 640, 420)], { back: ['grond'] }),
+  G('toverstaf', 'Hoed en toverstaf', [it('kermis/hogehoed', 380, 620, 560), it('kermis/toverstaf', 700, 360, 560)], { back: ['sterren'] }),
+  G('trompet', 'Trompet', [it('zolder/trompet', 500, 520, 860, -15)]),
+  G('pipkroon', 'Koning Pip', [it('pip', 500, 610, 660), it('ridderzaal/kroon', 590, 260, 280, 12)], { back: ['kleed'] }),
+
+  K('hobbelpaard', 'Hobbelpaard', 'speelgoedwinkel', [0, 640, 440, 360]),
+  K('koe', 'De koe', 'boerderij', [370, 380, 280, 280]),
+  K('tractor', 'Tractor', 'boerderij', [610, 450, 520, 260]),
+  K('eendenvijver', 'Eendenvijver', 'boerderij', [1190, 790, 300, 190]),
+  K('kippen', 'Kippenhok', 'boerderij', [1220, 410, 380, 340]),
+  K('octopus', 'Octopus', 'koraalrif', [0, 380, 420, 420]),
+  K('schildpad', 'Schildpad', 'koraalrif', [640, 280, 340, 280]),
+  K('saturnus', 'Ruimteraam', 'ruimteschip', [540, 110, 520, 520]),
+  K('astronaut', 'Ruimtepak', 'ruimteschip', [1390, 580, 210, 400]),
+  K('toren', 'Poppenhuis', 'speelgoedwinkel', [1230, 320, 340, 400]),
+  K('reddingstoel', 'Strandwacht', 'strand', [1240, 160, 360, 480]),
+  K('kampvuur', 'Kampvuur', 'camping', [600, 580, 420, 340]),
+  K('caravan', 'Caravan', 'camping', [80, 270, 540, 340]),
+  K('hond', 'Slapende hond', 'camping', [430, 820, 420, 180]),
+  K('openhaard', 'Open haard', 'kerstkamer', [900, 250, 420, 560]),
+  K('kerstboom', 'Kerstboom', 'kerstkamer', [450, 0, 460, 920], { opt: { min: 20 } }),
+  K('spooktrein', 'Spooktrein', 'kermis', [0, 180, 400, 360]),
+  K('gracht', 'Grachtenhuizen', 'markt', [380, 20, 550, 420]),
+  K('trein', 'Trein', 'station', [320, 340, 560, 340]),
+  K('kas-poes', 'Poes in de kas', 'kas', [590, 660, 320, 200]),
+  K('bed', 'Slaapkamer', 'slaapkamer', [0, 0, 420, 520]),
+  K('tent', 'Speeltent', 'slaapkamer', [1190, 100, 400, 420]),
+  K('piraat', 'Piraat aan het roer', 'piratenschip', [110, 300, 280, 260]),
+  K('oven', 'Bakkersoven', 'bakkerij', [1180, 420, 260, 540]),
+  K('jurk', 'De paspop', 'zolder', [900, 390, 400, 500]),
+
+  M('draaimolen', 'Draaimolen', 'kermis', [500, 240, 600, 560], { keep: [] }),
+  M('dino-museum', 'Dinoskelet', 'museum', [360, 240, 880, 560]),
+  M('m-piratenschip', 'Piratenschip', 'piratenschip', [0, 0, 900, 900]),
+  M('m-boerderij', 'De boerderij', 'boerderij', [0, 0, 1100, 800]),
+  M('m-kermis', 'De kermis', 'kermis', [350, 0, 900, 900]),
+  M('m-koraalrif', 'Het koraalrif', 'koraalrif', [0, 0, 1000, 1000]),
+  M('m-speelgoed', 'Speelgoedwinkel', 'speelgoedwinkel', [540, 60, 900, 900]),
+  M('m-slaapkamer', 'De speelkamer', 'slaapkamer', [360, 140, 940, 860]),
+  M('m-museum', 'Het museum', 'museum', [0, 0, 1000, 1000]),
+  M('m-kasteel', 'Het kasteel', 'ridderzaal', [0, 100, 900, 900]),
+  M('m-station', 'Het station', 'station', [200, 0, 1100, 1000]),
+  M('m-bakkerij', 'De bakkerij', 'bakkerij', [0, 0, 900, 900]),
+  M('m-markt', 'De markt', 'markt', [0, 0, 900, 900]),
+  M('m-ruimte', 'Ruimteschip', 'ruimteschip', [350, 100, 900, 900]),
+  M('m-zolder', 'De zolder', 'zolder', [300, 0, 1000, 1000]),
+  M('m-camping', 'De camping', 'camping', [110, 0, 1000, 920]),
+  M('m-kas', 'De kas', 'kas', [0, 130, 900, 780]),
+];

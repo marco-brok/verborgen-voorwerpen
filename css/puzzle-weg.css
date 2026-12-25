@@ -1,0 +1,166 @@
+/* Wat is er weg? (js/puzzle-weg.js). Same tokens and parts as style.css and modes.css. */
+
+/* ---- choosing --------------------------------------------------------------------- */
+.wg-inner { max-width: 760px; }
+.wg-panel { display: grid; gap: 18px; }
+#wg .menu-notice { margin: 0 0 16px; }
+#wg .menu-notice[hidden] { display: none; }
+#wg fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#wg legend { padding: 0; margin: 0 0 8px; font-weight: 900; font-size: .82rem; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-soft); }
+#wg fieldset label { position: relative; display: flex; cursor: pointer; }
+#wg fieldset input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.wg-tile {
+  position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 4px 10px;
+  text-align: center; border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow); border: 3px solid transparent;
+  transition: transform .15s ease, border-color .15s ease;
+}
+#wg .wg-tile b { font-size: 1.05rem; }
+#wg .wg-tile small { color: var(--ink-soft); font-size: .84rem; font-weight: 700; line-height: 1.3; }
+#wg .wg-tile .stars-mini { min-height: 16px; }
+#wg fieldset input:checked + .wg-tile { border-color: var(--accent); background: #fff3e2; }
+#wg fieldset input:checked + .wg-tile::after {
+  content: "\2713"; position: absolute; top: -9px; right: -7px; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--accent-2); color: #fff; font-weight: 900; font-size: .9rem;
+}
+#wg fieldset input:focus-visible + .wg-tile { outline: 3px solid var(--gold); outline-offset: 2px; }
+#wg fieldset label:active .wg-tile { transform: scale(.97); }
+/* A little table with more and more things on it. */
+.wg-mini { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 3px; width: 62px; height: 52px; padding: 4px; border-radius: 9px; background: #b97d46; box-shadow: inset 0 0 0 2px #7c4f2a; }
+.wg-mini i { width: 10px; height: 10px; border-radius: 50%; background: #fff1d6; }
+.wg-mini i:nth-child(3n+2) { border-radius: 2px; background: #6fb6c4; }
+.wg-mini i:nth-child(3n) { background: #e8584a; transform: rotate(45deg); border-radius: 2px; }
+.wg-start { justify-self: center; min-width: min(280px, 100%); }
+.wg-cont { justify-self: center; min-width: min(280px, 100%); }
+.wg-cont span { display: grid; line-height: 1.15; }
+.wg-cont small { font-size: .8rem; font-weight: 700; color: var(--ink-soft); }
+
+/* ---- the table ---------------------------------------------------------------------- */
+#wg-play {
+  flex-direction: column; gap: 4px; overflow: hidden; --glass-bg: rgba(255, 247, 235, .93); --glass-blur: none;
+  padding: calc(8px + var(--sat)) calc(8px + var(--sar)) calc(8px + var(--sab)) calc(8px + var(--sal));
+  background: radial-gradient(ellipse at 50% 40%, #56706a 0%, #33453f 55%, #202b28 100%);
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.wg-top { flex: none; display: flex; align-items: center; gap: 4px; }
+.wg-top .glass-btn { flex: none; }
+#wg-play.easy .wg-hint { width: 56px; height: 56px; }
+.wg-where { display: flex; align-items: center; gap: 8px; height: 48px; margin: 0 auto; padding: 0 14px 0 5px; border-radius: 14px; min-width: 0; }
+.wg-where canvas { flex: none; width: 57px; height: 38px; border-radius: 9px; background: var(--cream-2); }
+.wg-where > span { display: grid; gap: 4px; min-width: 0; }
+.wg-where b { font-size: .86rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wg-turns { display: flex; gap: 4px; min-height: 9px; }
+.wg-turns i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+.wg-turns i.now { background: var(--accent); }
+.wg-turns i.done { background: var(--ok); }
+
+.wg-body { flex: 1; min-height: 0; display: grid; gap: 0 10px; grid-template: "say" auto "stage" minmax(0, 1fr) "dock" auto / minmax(0, 1fr); }
+.wg-body.side { grid-template: "say say" auto "stage dock" minmax(0, 1fr) / minmax(0, 1fr) auto; }
+.wg-say { grid-area: say; display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; color: var(--bar-ink); }
+.wg-say p { margin: 0; font-weight: 800; font-size: clamp(.95rem, 2.6vmin, 1.4rem); line-height: 1.2; text-wrap: balance; }
+.wg-badge { flex: none; display: grid; }
+.wg-badge svg { width: 34px; height: 34px; }
+.wg-stage { grid-area: stage; position: relative; overflow: hidden; min-width: 0; min-height: 0; margin: 0 -8px; }
+.side .wg-stage { margin-right: 0; }
+
+.wg-table {
+  position: absolute; z-index: 2; border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 45% 35%, rgba(255, 232, 190, .35), transparent 70%),
+    repeating-linear-gradient(0deg, transparent 0 62px, rgba(75, 38, 12, .38) 62px 65px, rgba(255, 225, 175, .22) 65px 67px),
+    repeating-linear-gradient(1deg, rgba(120, 66, 24, .14) 0 3px, transparent 3px 11px, rgba(120, 66, 24, .09) 11px 13px, transparent 13px 23px),
+    linear-gradient(#cd9559, #bd8349);
+  box-shadow: inset 0 0 0 5px #8a5a30, inset 0 0 0 7px rgba(255, 225, 175, .4), inset 0 0 30px rgba(70, 30, 5, .35), 0 7px 0 #5d3a1f, 0 9px 12px rgba(0, 0, 0, .35);
+}
+.wg-pip { position: absolute; z-index: 1; pointer-events: none; }
+.wg-pip svg { display: block; width: 100%; }
+
+.wg-thing { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; border-radius: 50%; cursor: pointer; touch-action: none; }
+.wg-thing:focus-visible, .wg-choice:focus-visible { outline: 4px solid #fff3b0; outline-offset: 1px; }
+.wg-art { display: block; width: 100%; height: 100%; pointer-events: none; }
+.wg-art img { display: block; width: 100%; height: 100%; transform: rotate(var(--rot, 0deg)); }
+.wg-thing.fly { z-index: 3; }
+.wg-thing.yes::before { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 4px solid #e9ffd9; background: rgba(63, 157, 90, .35); }
+.wg-thing.yes::after, .wg-choice.yes::after {
+  content: "\2713"; position: absolute; right: 0; top: 0; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--ok); color: #fff; font-weight: 900; box-shadow: 0 0 0 2px #fff;
+}
+
+.wg-cloth { position: absolute; z-index: 4; visibility: hidden; pointer-events: none; transform: translateY(var(--up, -200%)) rotate(-4deg); }
+.wg-cloth svg { display: block; overflow: visible; }
+.wg-cloth.down { visibility: visible; transform: none; pointer-events: auto; }
+
+.wg-name {
+  position: absolute; z-index: 5; transform: translate(-50%, -50%); white-space: nowrap; padding: 3px 11px; border-radius: 999px; pointer-events: none;
+  background: var(--ink); color: #fff6e4; font-weight: 800; font-size: clamp(.9rem, 2.4vmin, 1.3rem); box-shadow: 0 3px 8px rgba(0, 0, 0, .35);
+}
+.wg-name[hidden] { display: none; }
+
+.wg-dock { grid-area: dock; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; }
+.wg-dock.wait { opacity: .35; pointer-events: none; }
+.wg-go { min-height: 64px; max-width: 100%; gap: 10px; font-size: 1.2rem; }
+.wg-go svg { width: 32px; height: 32px; flex: none; }
+.side .wg-go { flex-direction: column; min-height: 104px; width: 100%; padding: 10px; }
+.wg-choices { display: grid; grid-template-columns: repeat(var(--cols), var(--tile)); grid-auto-rows: var(--tile); gap: 8px; justify-content: center; }
+.wg-choice {
+  position: relative; width: var(--tile); height: var(--tile); padding: 4px; border: 0; border-radius: var(--radius-s); cursor: pointer; touch-action: none;
+  background: radial-gradient(ellipse at 50% 42%, #fffdf8 30%, #f6e6c9 100%); box-shadow: inset 0 0 0 2px #d9bd8e, 0 4px 0 #9a7448, 0 6px 10px rgba(0, 0, 0, .3);
+}
+.wg-choice img { display: block; width: 100%; height: 100%; pointer-events: none; }
+.wg-choice.yes { background: #e6f4d8; box-shadow: inset 0 0 0 4px var(--ok), 0 4px 0 #2f7443; }
+.wg-choice.no { cursor: default; }
+.wg-choice.no img { opacity: .28; }
+.wg-choice.no::after { content: "\2715"; position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--tile) * .5); font-weight: 900; color: rgba(160, 60, 40, .75); }
+/* The question asks for the table itself: an arrow towards it. */
+.wg-up { display: flex; align-items: center; gap: 12px; color: var(--bar-ink); }
+.wg-up svg { width: 56px; height: 56px; }
+.side .wg-up { flex-direction: column; }
+.side .wg-up svg:last-child { transform: rotate(-90deg); order: -1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .wg-cloth { transition: transform .7s cubic-bezier(.5, .05, .25, 1), visibility 0s .7s; }
+  .wg-cloth.down { transition: transform .7s cubic-bezier(.4, .1, .3, 1.08); }
+  .wg-table.glide .wg-thing { transition: transform .55s cubic-bezier(.4, .1, .3, 1); }
+  .wg-thing.hop .wg-art { animation: wg-hop .55s ease; }
+  .wg-thing.dance .wg-art { animation: wg-hop .6s ease var(--d, 0ms) 2; }
+  .wg-thing.shake .wg-art, .wg-choice.shake { animation: wg-shake .4s ease; }
+  .wg-pip.hop { animation: wg-hop .7s ease 2; }
+  .wg-up svg:last-child { animation: wg-nudge 1.1s ease-in-out 3; }
+  @keyframes wg-hop { 35% { transform: translateY(-18%) scale(1.12); } 65% { transform: translateY(2%) scale(.96); } }
+  @keyframes wg-shake { 20% { transform: translateX(-7%) rotate(-6deg); } 45% { transform: translateX(7%) rotate(6deg); } 70% { transform: translateX(-4%) rotate(-3deg); } }
+  @keyframes wg-nudge { 50% { translate: 0 -8px; } }
+}
+
+/* ---- result ------------------------------------------------------------------------------ */
+#wg-win h2 { font-size: 1.6rem; line-height: 1.15; }
+#wg-win .win-actions .btn { flex: 1 1 auto; min-width: 0; padding: 0 16px; white-space: nowrap; }
+.wg-verdict { margin: 0 0 10px; color: var(--ink-soft); font-weight: 700; }
+
+/* ---- small screens --------------------------------------------------------------------------- */
+@media (max-width: 420px) {
+  .wg-levels { gap: 8px !important; }
+  #wg .wg-tile b { font-size: .95rem; }
+  .wg-badge svg { width: 28px; height: 28px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #wg .page-inner { padding-top: calc(8px + var(--sat)); padding-bottom: calc(10px + var(--sab)); }
+  #wg .page-head { margin-bottom: 8px; align-items: center; }
+  #wg .page-sub { display: none; }
+  .wg-panel { gap: 10px; }
+  .wg-panel:has(.wg-cont:not([hidden])) { grid-template-columns: 1fr 1fr; }
+  .wg-panel:has(.wg-cont:not([hidden])) .wg-levels { grid-column: 1 / -1; grid-row: 1; }
+  .wg-tile { padding-top: 6px; padding-bottom: 6px; }
+  #wg-play { padding-top: calc(5px + var(--sat)); padding-bottom: calc(5px + var(--sab)); gap: 2px; }
+  .wg-where { height: 44px; }
+  .wg-say { height: 36px; }
+}
+@media (max-height: 460px) {
+  #wg-win .win-card { width: min(520px, 100%); }
+  #wg-win h2 { font-size: 1.35rem; margin: 0 0 4px; }
+  #wg-win .win-actions { flex-wrap: nowrap; }
+  #wg-win .win-actions .btn { min-height: 48px; }
+}
+@media (max-width: 360px) {
+  .wg-where { gap: 6px; padding-right: 8px; }
+  .wg-where canvas { width: 42px; height: 28px; }
+  .wg-where b { font-size: .76rem; white-space: normal; }
+}

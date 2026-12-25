@@ -5,11 +5,8 @@
 export const PUZZLES = [
   { id: 'kleur', kids: true, load: () => import('./puzzle-kleur.js') },
   { id: 'weg', kids: true, load: () => import('./puzzle-weg.js') },
-  { id: 'punten', kids: true, load: () => import('./puzzle-punten.js') },
-  { id: 'doolhof', kids: true, load: () => import('./puzzle-doolhof.js') },
   { id: 'memory', kids: true, load: () => import('./puzzle-memory.js') },
   { id: 'spoor', load: () => import('./puzzle-spoor.js') },
-  { id: 'rugzak', load: () => import('./puzzle-rugzak.js') },
   { id: 'leg', load: () => import('./puzzle-leg.js') },
   { id: 'sudoku', load: () => import('./puzzle-sudoku.js') },
 ];

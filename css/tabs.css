@@ -222,6 +222,7 @@
 .tile.loading .mode-title { color: var(--ink-soft); }
 .tile-flag { position: absolute; left: 10px; top: 10px; height: 30px; padding: 0 12px 0 7px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; background: var(--paper); font-weight: 800; font-size: .88rem; box-shadow: 0 2px 6px rgba(0, 0, 0, .18); }
 .tile-flag[hidden] { display: none; }
+.tile:has(.tile-flag:not([hidden])) .tile-art { justify-items: end; padding-right: 14px; }   /* the picture moves aside for it */
 .tile-flag .ico { width: 17px; height: 17px; }
 
 /* ---- Album -------------------------------------------------------------------------- */
