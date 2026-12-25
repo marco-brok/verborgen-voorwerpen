@@ -243,8 +243,8 @@ export function createGoOn({ store, puzzles, toRooms, roomPicture }) {
 }
 
 // ---- the puzzles (js/puzzles.js) -------------------------------------------------------------------------
-// One tile per puzzle after Zoek de verschillen. A module that is missing or does not follow the contract
-// has no tile, and nothing is said about it.
+// One tile per puzzle, in two rows: for everybody, and to think about (that one begins with Zoek de verschillen).
+// A module that is missing or does not follow the contract has no tile, and nothing is said about it.
 export function createPuzzles({ host, o, onMedals, onFail }) {
   const tiles = new Map();      // id → its button
   const jobs = new Map();       // id → Promise, once it is being fetched
@@ -265,14 +265,14 @@ export function createPuzzles({ host, o, onMedals, onFail }) {
     try { Promise.resolve(t.game.open(opts)).catch(fail); } catch { fail(); }
   }
 
-  for (const { id } of PUZZLES) {
+  for (const { id, kids } of PUZZLES) {
     const tile = document.createElement('button');
     tile.type = 'button';
     tile.className = 'tile puzzle loading';
     tile.dataset.puzzle = id;
     tile.disabled = true;
     tile.innerHTML = '<span class="tile-art"></span><span class="tile-body"><span class="mode-title">Laden…</span></span>';
-    host.append(tile);
+    $(kids ? '#games-kids' : '#games-think', host).append(tile);
     tiles.set(id, tile);
   }
   $('.vs-card .mode-sub', host).textContent = 'Zie jij het verschil?';   // one line, like the others

@@ -94,6 +94,12 @@
 .tile-art { display: grid; place-items: center; background: linear-gradient(160deg, #ffe3a6, #f3b765); color: #7a4a14; overflow: hidden; }
 :is(.tile[data-puzzle="memory"] .tile-art, .tile-art[data-puzzle="memory"]) { background: linear-gradient(160deg, #cfdcf0, #92aed4); }
 :is(.tile[data-puzzle="sudoku"] .tile-art, .tile-art[data-puzzle="sudoku"]) { background: linear-gradient(160deg, #f3d3d6, #dc9ca6); }
+:is(.tile[data-puzzle="kleur"] .tile-art, .tile-art[data-puzzle="kleur"]) { background: linear-gradient(160deg, #fbd9c4, #f0a07a); }
+:is(.tile[data-puzzle="weg"] .tile-art, .tile-art[data-puzzle="weg"]) { background: linear-gradient(160deg, #dcd3ee, #b09bd6); }
+:is(.tile[data-puzzle="punten"] .tile-art, .tile-art[data-puzzle="punten"]) { background: linear-gradient(160deg, #cdeaf0, #86c3cf); }
+:is(.tile[data-puzzle="doolhof"] .tile-art, .tile-art[data-puzzle="doolhof"]) { background: linear-gradient(160deg, #dcebc0, #a5c777); }
+:is(.tile[data-puzzle="spoor"] .tile-art, .tile-art[data-puzzle="spoor"]) { background: linear-gradient(160deg, #cfe6d2, #8fbf98); }
+:is(.tile[data-puzzle="rugzak"] .tile-art, .tile-art[data-puzzle="rugzak"]) { background: linear-gradient(160deg, #ead9bf, #cfa877); }
 
 /* ---- Vandaag ------------------------------------------------------------------ */
 /* All of it fits on one screen: the pictures give way. One orange button at a time: the daily's,
@@ -187,8 +193,10 @@
 
 /* A tile is one big button. Zoek de verschillen brings a card with a button in it: that button
    covers the tile. */
-.games { --art-h: 180px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-.games[hidden] { display: none; }
+#games[hidden] { display: none; }
+.games-head { margin: 0 0 10px; font-size: 1.2rem; line-height: 1.2; color: #4a2f1f; }
+.games ~ .games-head { margin-top: 24px; }
+.games { --art-h: 150px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
 .tile {
   grid-column: auto; position: relative; display: flex; flex-direction: column; align-items: stretch; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 20px;
   overflow: hidden; text-align: left; cursor: pointer; color: inherit; background: var(--paper); box-shadow: var(--shadow); transition: transform .12s ease;
@@ -328,7 +336,11 @@
   #cards .card-body { padding: 8px 11px 10px; }
   #cards .card-title { font-size: 1rem; }
   #cards .mini-star { width: 17px; height: 17px; }
-  .games { --art-h: clamp(80px, calc(var(--vh) / 2 - 206px), 190px); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .games { --art-h: clamp(80px, calc(var(--vh) / 2 - 226px), 170px); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  /* Five in two columns: the first of a row is a wide one, its picture beside the words. */
+  .games > .tile:first-child:nth-last-child(odd) { grid-column: 1 / -1; flex-direction: row; height: 104px; }
+  .games > .tile:first-child:nth-last-child(odd) > :is(.tile-art, .vs-art) { flex: 0 0 calc(50% - 6px); }
+  .games > .tile:first-child:nth-last-child(odd) > :is(.tile-body, .mode-body) { justify-content: center; }
   .tile-body, .tile .mode-body { padding: 10px 12px 12px; }
   .tile .mode-title { font-size: 1.04rem; }
   .tile .mode-sub { font-size: .86rem; }
@@ -414,7 +426,9 @@
   #cards { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
   #cards .card-body { padding: 7px 11px 9px; }
   #cards .card-title { font-size: 1rem; }
-  .games { --art-h: clamp(90px, calc(var(--vh) - 240px), 150px); gap: 12px; }
+  .games { --art-h: clamp(76px, calc(var(--vh) - 290px), 130px); gap: 12px; }
+  .games-head { font-size: 1.08rem; margin-bottom: 8px; }
+  .games ~ .games-head { margin-top: 18px; }
   .tile-body, .tile .mode-body { padding: 9px 11px 11px; }
   .tile .mode-title { font-size: 1rem; }
   .tile .mode-sub { font-size: .84rem; }

@@ -64,6 +64,12 @@
   <link rel="stylesheet" href="css/puzzle-leg.css">
   <link rel="stylesheet" href="css/puzzle-memory.css">
   <link rel="stylesheet" href="css/puzzle-sudoku.css">
+  <link rel="stylesheet" href="css/puzzle-kleur.css">
+  <link rel="stylesheet" href="css/puzzle-weg.css">
+  <link rel="stylesheet" href="css/puzzle-punten.css">
+  <link rel="stylesheet" href="css/puzzle-doolhof.css">
+  <link rel="stylesheet" href="css/puzzle-spoor.css">
+  <link rel="stylesheet" href="css/puzzle-rugzak.css">
   <link rel="stylesheet" href="css/install.css">
   <link rel="stylesheet" href="css/uses.css">
   <link rel="stylesheet" href="css/locks.css">
@@ -195,9 +201,14 @@
             </button>
             <div class="cards" id="cards" role="group" aria-label="Kamers"></div>
           </div>
-          <!-- Zoek de verschillen (js/differences.js), then one tile per puzzle in js/puzzles.js. -->
-          <div class="games" id="games" role="group" aria-label="Puzzels" hidden>
-            <section class="mode vs-card tile" id="vs-card" aria-labelledby="vs-card-title"></section>
+          <!-- One tile per puzzle in js/puzzles.js, in two rows; Zoek de verschillen (js/differences.js) is the first of the second. -->
+          <div id="games" hidden>
+            <h2 class="games-head" id="games-kids-head">Voor klein en groot</h2>
+            <div class="games" id="games-kids" role="group" aria-labelledby="games-kids-head"></div>
+            <h2 class="games-head" id="games-think-head">Even goed nadenken</h2>
+            <div class="games" id="games-think" role="group" aria-labelledby="games-think-head">
+              <section class="mode vs-card tile" id="vs-card" aria-labelledby="vs-card-title"></section>
+            </div>
           </div>
         </div>
       </div>
