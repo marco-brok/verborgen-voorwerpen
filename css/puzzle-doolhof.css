@@ -1,0 +1,163 @@
+/* Pips doolhof (js/puzzle-doolhof.js). Same tokens and parts as style.css and modes.css. */
+
+/* ---- choosing --------------------------------------------------------------------- */
+.dh-inner { max-width: 760px; }
+.dh-panel { display: grid; gap: 18px; }
+#dh .menu-notice { margin: 0 0 16px; }
+#dh .menu-notice[hidden] { display: none; }
+#dh fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#dh fieldset label { position: relative; display: flex; cursor: pointer; }
+#dh fieldset input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.dh-tile {
+  position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 4px 10px; text-align: center;
+  border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow); border: 3px solid transparent; transition: transform .15s ease, border-color .15s ease;
+}
+.dh-mini { width: min(72px, 80%); height: auto; }
+#dh .dh-tile b { font-size: 1.02rem; }
+#dh .dh-tile small { color: var(--ink-soft); font-size: .82rem; font-weight: 700; line-height: 1.25; }
+#dh fieldset input:checked + .dh-tile { border-color: var(--accent); background: #fff3e2; }
+#dh fieldset input:checked + .dh-tile::after {
+  content: "\2713"; position: absolute; top: -9px; right: -5px; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--accent-2); color: #fff; font-weight: 900; font-size: .9rem;
+}
+#dh fieldset input:focus-visible + .dh-tile { outline: 3px solid var(--gold); outline-offset: 2px; }
+#dh fieldset label:active .dh-tile { transform: scale(.97); }
+.dh-pick { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.dh-pick p { margin: 0; min-width: 140px; display: grid; justify-items: center; gap: 2px; }
+.dh-pick b { font-size: 1.25rem; }
+.dh-pick small { color: var(--ink-soft); font-weight: 800; }
+.dh-arrow { width: 56px; height: 56px; flex: none; border-radius: 50%; border: 2px solid var(--line); background: var(--paper); display: grid; place-items: center; cursor: pointer; }
+.dh-arrow svg { width: 24px; height: 24px; }
+.dh-arrow.next svg { transform: scaleX(-1); }
+.dh-arrow:disabled { opacity: .3; cursor: default; }
+.dh-go { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.dh-go .btn { min-height: 56px; }
+.dh-start { min-width: min(260px, 100%); }
+
+/* ---- the garden ------------------------------------------------------------------------- */
+#dh-play {
+  flex-direction: column; gap: 6px; overflow: hidden; --glass-bg: rgba(255, 247, 235, .94); --glass-blur: none; --dh-btn: 44px;
+  padding: calc(6px + var(--sat)) calc(3px + var(--sar)) calc(3px + var(--sab)) calc(3px + var(--sal));
+  background: #3f6b36;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+#dh-play[data-theme="herfst"] { background: #7a4a22; }
+#dh-play[data-theme="winter"] { background: #47667d; }
+#dh-play[data-theme="strand"] { background: #2f7f93; }
+#dh-play[data-theme="nacht"] { background: #141832; }
+#dh-play[data-level="makkelijk"] { --dh-btn: 56px; }
+.dh-top { flex: none; display: flex; align-items: center; gap: 4px; padding: 0 4px; }
+.dh-top .glass-btn { flex: none; width: var(--dh-btn); height: var(--dh-btn); }
+.dh-mid { flex: 1; min-width: 0; display: grid; justify-items: center; gap: 2px; }
+.dh-name { color: #fff6e4; font-size: .82rem; line-height: 1.1; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); white-space: nowrap; }
+.dh-slots { display: flex; gap: 3px; justify-content: center; }
+.dh-slot { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(20, 12, 5, .35); box-shadow: inset 0 0 0 2px rgba(255, 246, 228, .35); }
+.dh-slot canvas { width: 26px; height: 26px; opacity: .45; }
+.dh-slot.got { background: var(--paper); box-shadow: inset 0 0 0 2px var(--gold); }
+.dh-slot.got canvas { opacity: 1; }
+.dh-hint.nudge { background: var(--gold); }
+
+.dh-stage { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; touch-action: none; }
+.dh-board { position: relative; flex: none; overflow: hidden; border-radius: 10px; box-shadow: 0 4px 16px rgba(0, 0, 0, .35); cursor: pointer; touch-action: none; }
+.dh-board:focus { outline: none; }
+.dh-board:focus-visible { outline: 3px solid var(--gold); outline-offset: 0; }
+.dh-board canvas.dh-ground, .dh-board canvas.dh-trail { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.dh-things, .dh-over { position: absolute; inset: 0; pointer-events: none; }
+.dh-piece, .dh-pip, .dh-halo, .dh-dark, .dh-spark, .dh-coach { position: absolute; left: 0; top: 0; pointer-events: none; }
+.dh-piece[hidden], .dh-halo[hidden], .dh-dark[hidden] { display: none; }
+.dh-piece > div, .dh-piece svg, .dh-piece canvas, .dh-bob canvas, .dh-spark svg, .dh-coach svg { display: block; width: 100%; height: 100%; }
+.dh-bob { width: 100%; height: 100%; }
+.dh-pip { will-change: transform; z-index: 2; }
+.dh-halo { border-radius: 50%; border: 4px solid #fff6c8; box-shadow: 0 0 0 2px rgba(120, 70, 10, .55), 0 0 18px 4px rgba(255, 220, 110, .8), inset 0 0 14px rgba(255, 220, 110, .8); z-index: 2; }
+/* a warm spot under each shiny thing, so a thin spoon is not lost on the path */
+.dh-thing { border-radius: 50%; background: radial-gradient(circle, rgba(255, 224, 90, .95) 25%, rgba(255, 200, 60, .55) 52%, rgba(255, 200, 60, 0) 72%); }
+.dh-nest .dh-glow { opacity: .25; }
+.dh-nest.open .dh-glow { opacity: .85; }
+.dh-nest.open .dh-lid { display: none; }
+.dh-gate.open .dh-badge { display: none; }
+.dh-gate.open .dh-bars { opacity: .25; }
+.dh-dark { z-index: 3; will-change: transform; background: radial-gradient(circle at 50% 50%, rgba(8, 10, 34, 0) var(--r), rgba(8, 10, 34, .89) calc(var(--r) * 1.55)); }
+.dh-over { z-index: 4; }
+.dh-say {
+  position: absolute; left: 50%; top: 4px; transform: translateX(-50%); z-index: 5; margin: 0; width: max-content; max-width: min(92%, 460px);
+  padding: 7px 14px; border-radius: 16px; background: var(--paper); box-shadow: var(--shadow); text-align: center; font-weight: 800; font-size: .95rem; line-height: 1.3; pointer-events: none;
+}
+.dh-say.low { top: auto; bottom: 4px; }
+.dh-say[hidden] { display: none; }
+
+.dh-intro { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; padding: calc(10px + var(--sat)) 14px calc(10px + var(--sab)); background: rgba(30, 20, 15, .62); }
+.dh-intro[hidden] { display: none; }
+.dh-card { width: min(400px, 100%); max-height: 100%; overflow-y: auto; display: grid; justify-items: center; gap: 10px; padding: 16px; border-radius: 24px; background: var(--paper); text-align: center; box-shadow: var(--shadow); }
+.dh-card > svg { width: 100%; max-height: 40vh; }
+.dh-card p { margin: 0; font-weight: 800; font-size: 1.1rem; line-height: 1.35; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .dh-thing > div { animation: dh-float 2.4s ease-in-out infinite; }
+  .dh-glint > div { animation: dh-twinkle 1.6s ease-in-out infinite; }
+  .dh-glint:nth-of-type(even) > div { animation-delay: .8s; }
+  .dh-piece.wiggle > div, .dh-slot.wiggle, .dh-bob.wiggle { animation: dh-wiggle .45s ease 2; }
+  .dh-spark svg { animation: dh-spark 1.3s ease-in-out var(--d) 2 backwards; }
+  .dh-hint.nudge svg { animation: dh-wiggle .6s ease infinite alternate; }
+  .dh-pip.home .dh-bob { animation: dh-settle .6s ease forwards; }
+  .dh-gate .dh-bars { transition: opacity .4s; }
+  .dh-l-walk { animation: dh-l-walk 3.2s ease-in-out infinite; }
+  .dh-l-key { animation: dh-l-key 3.2s infinite; }
+  .dh-l-gate { animation: dh-l-gate 3.2s infinite; }
+  .dh-l-jump { animation: dh-l-jump 2.6s ease-in-out infinite; }
+  .dh-l-in { animation: dh-l-in 2.8s ease-in infinite; }
+  .dh-l-out { animation: dh-l-out 2.8s ease-out infinite; }
+  @keyframes dh-float { 50% { transform: translateY(-8%) scale(1.06); } }
+  @keyframes dh-twinkle { 0%, 100% { opacity: .35; transform: scale(.6); } 50% { opacity: 1; transform: scale(1) rotate(30deg); } }
+  @keyframes dh-wiggle { 25% { transform: rotate(-14deg) scale(1.15); } 75% { transform: rotate(14deg) scale(1.15); } }
+  @keyframes dh-spark { 0% { opacity: 0; transform: scale(.2); } 35%, 70% { opacity: 1; transform: scale(1) rotate(20deg); } 100% { opacity: .25; transform: scale(.7) rotate(40deg); } }
+  @keyframes dh-settle { 40% { transform: translateY(-18%); } 100% { transform: translateY(6%) scale(1.08, .86); } }
+  @keyframes dh-l-walk { 0% { transform: none; } 35% { transform: translateX(58px); } 55% { transform: translateX(62px); } 85%, 100% { transform: translateX(150px); } }
+  @keyframes dh-l-key { 0%, 33% { opacity: 1; } 40%, 100% { opacity: 0; } }
+  @keyframes dh-l-gate { 0%, 45% { opacity: 1; } 55%, 100% { opacity: .15; } }
+  @keyframes dh-l-jump { 0%, 20% { transform: none; } 45% { transform: translate(62px, -26px); } 70%, 100% { transform: translate(128px, 0); } }
+  @keyframes dh-l-in { 0% { opacity: 1; transform: none; } 30% { opacity: 1; transform: translateX(46px); } 38%, 100% { opacity: 0; transform: translateX(46px) translateY(6px); } }
+  @keyframes dh-l-out { 0%, 50% { opacity: 0; transform: translateX(-38px) translateY(6px); } 60% { opacity: 1; transform: translateX(-38px); } 90%, 100% { opacity: 1; transform: none; } }
+}
+@media (prefers-reduced-motion: reduce) { .dh-l-out { opacity: 1; } }
+
+/* ---- result ------------------------------------------------------------------------------ */
+#dh-win h2 { font-size: 1.7rem; line-height: 1.15; }
+.dh-loot { display: flex; justify-content: center; gap: 6px; margin: 6px 0; }
+.dh-loot canvas { width: 44px; height: 44px; }
+#dh-win .win-actions .btn { flex: 1 1 auto; min-width: 0; padding: 0 14px; white-space: nowrap; }
+#dh-win .win-actions [data-next] { flex-basis: 100%; }
+
+/* ---- small screens --------------------------------------------------------------------------- */
+@media (max-width: 420px) {
+  .dh-levels { gap: 8px !important; }
+  #dh .dh-tile b { font-size: .92rem; }
+  #dh .dh-tile small { font-size: .74rem; }
+  .dh-slot { width: 27px; height: 27px; }
+  .dh-slot canvas { width: 23px; height: 23px; }
+}
+/* A wide, low screen: the bar stands at the side, so the maze gets the whole height. */
+@media (orientation: landscape) and (max-height: 600px) {
+  #dh-play { flex-direction: row; padding-top: calc(3px + var(--sat)); }
+  .dh-top { flex-direction: column; width: 62px; padding: 3px 0; align-self: stretch; }
+  .dh-mid { align-content: center; }
+  .dh-slots { flex-direction: column; }
+  .dh-name { font-size: .66rem; white-space: normal; text-align: center; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #dh .page-inner { padding-top: calc(6px + var(--sat)); padding-bottom: calc(8px + var(--sab)); }
+  #dh .page-head { margin-bottom: 6px; align-items: center; }
+  #dh .page-sub { display: none; }
+  .dh-panel { gap: 8px; }
+  .dh-tile { padding: 6px 4px; gap: 1px; }
+  .dh-mini { width: 46px; }
+  .dh-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+  .dh-levels { grid-column: 1 / -1; }
+  .dh-slot { width: 28px; height: 28px; }
+  #dh-win .win-card { width: min(540px, 100%); min-width: 0; padding-left: 12px; padding-right: 12px; }
+  #dh-win h2 { font-size: 1.3rem; margin: 0; }
+  #dh-win .dh-loot { display: none; }
+  #dh-win .win-actions { flex-wrap: nowrap; }
+  #dh-win .win-actions { gap: 6px; }
+  #dh-win .win-actions .btn { min-height: 48px; padding: 0 9px; font-size: .9rem; gap: 5px; }
+  #dh-win .win-actions [data-next] { flex-basis: auto; }
+}
