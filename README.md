@@ -24,7 +24,7 @@ Naast het zoekspel staan er losse puzzels op het tabblad Spelen, elk in een eige
 Voor klein en groot: **Kleurplaat** (68 platen uit de tekeningen van het spel, met emmer en kwast), **Wat is er weg?**
 (een doek over de tafel, en dan is er iets weg), **Van punt naar punt** (47 tekeningen om al tellend te ontdekken),
 **Pips doolhof** (eindeloos veel, van klein tot flink lastig) en **Memory**. Om even bij na te denken: **Zoek de verschillen**,
-**Spoorbaan** (draai de rails tot de trein kan rijden, eindeloos veel banen), **Legpuzzel** en **Plaatjessudoku**.
+**Spoorbaan** (draai de rails tot de trein kan rijden, eindeloos veel banen), **Rugzak inpakken** (past alles erin?), **Legpuzzel** en **Plaatjessudoku**.
 
 ## Dagpuzzel
 

@@ -9,6 +9,7 @@ export const PUZZLES = [
   { id: 'doolhof', kids: true, load: () => import('./puzzle-doolhof.js') },
   { id: 'memory', kids: true, load: () => import('./puzzle-memory.js') },
   { id: 'spoor', load: () => import('./puzzle-spoor.js') },
+  { id: 'rugzak', load: () => import('./puzzle-rugzak.js') },
   { id: 'leg', load: () => import('./puzzle-leg.js') },
   { id: 'sudoku', load: () => import('./puzzle-sudoku.js') },
 ];

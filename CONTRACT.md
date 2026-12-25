@@ -196,6 +196,18 @@ Medals: export `medals = [{ id, name, how, icon }]` (same fields as js/medals.js
 js/differences.js. `thumbImg(scene)` returns an `<img>` of a whole room (drawing it is heavy: turn it into a
 bitmap once). `store.get(key, fallback)` / `store.set(key, value)` add the `vv:` prefix themselves.
 
+Added 2026-12-25, with six new puzzles (`kleur`, `weg`, `punten`, `doolhof`, `spoor`, `rugzak`):
+- `kids: true` on a line in `js/puzzles.js` puts the card in the row "Voor klein en groot" (`#games-kids`), the
+  others go under "Even goed nadenken" (`#games-think`). The order in the file is the order in the menu; the
+  colour of a card is in `css/tabs.css`.
+- Optional in what `create` returns: `resume()` gives a short text when a game was left halfway (else ''), and
+  `resumeAt()` when that was (ms). The menu uses them for "Verder" on the card and for "Ga verder".
+- Heavy data stays out of the start of the page: `js/puzzle-kleur-thumbs.js` (written by `tools/kleur-thumbs.js`)
+  is only loaded with the gallery; `js/puzzle-rugzak-bags.js` (written by `tools/rugzak-bags.mjs`) holds the first
+  200 bags of every level, so that a slow device does not have to make them.
+- Numbered puzzles never change once they are out: number 12 is the same one for everybody. The `*-check.mjs` of
+  a puzzle in `tools/` proves that all of them can be solved.
+
 ### Locks (`js/locks.js` + `css/locks.css`)
 
 Small puzzles in a dialog over the current screen, used by the second story:
