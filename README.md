@@ -13,6 +13,11 @@ Werkt op telefoon, tablet en computer. Er is niets te installeren.
 - Je hebt 3 hints per ronde. Een hint kost 15 seconden.
 - Je beste tijd en sterren worden in je browser bewaard.
 
+## Soorten rondes
+
+Bij het vrije zoeken kies je zelf wat er in het bakje staat: **Woorden**, **Plaatjes** (voor wie nog niet kan lezen),
+**Schaduw** of **Raadsel**. De regels per soort staan in `js/roundtypes.js`.
+
 ## Puzzels
 
 Naast het zoekspel staan er losse puzzels op het tabblad Spelen, elk in een eigen bestand (`js/puzzle-<naam>.js`).
