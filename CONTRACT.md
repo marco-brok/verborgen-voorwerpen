@@ -310,3 +310,17 @@ board, point somebody out. No clock, no stars, no penalty: a wrong answer gets a
   and `.seen-mark` for a trace that stays, `.layer-front` for one that lies on the foreground. Who lays something over the
   room makes every `.screen` inert, as js/panels.js does: that is how the engine knows it has to wait.
 - Sentences of at most 90 characters, words a child of eight reads. Handwriting is drawn, never a font.
+
+## Round 8: hide it yourself ("Verstop het zelf", added 2026-12-26)
+
+| file | what |
+| --- | --- |
+| `js/hidecode.js` | the link: eight objects, their places, sizes and turns, and a name, in text after the `#`. Pure logic, no DOM |
+| `js/hide.js` + `css/hide.css` | choosing a room, hiding, sending, and the invitation the other one sees |
+| `tools/check-hide.mjs` | proves that links survive the trip and that old ones still open. Run it after touching a scene's `objects` |
+
+- **Links live in people's chats for years.** `#v1.` must keep opening. A link names an object by its *index* in `scene.objects`, so
+  that list only grows at its end: never sort it, never remove from it. Something new in the link means a `#v2.` next to it.
+- A link is input from outside: `decode()` returns null for anything it does not fully understand, and the name goes through `cleanName()`.
+- The round itself is an ordinary one (`startRound(scene, null, { hide })`): only the eight objects are drawn, rules of Normaal, no Pip, no best time.
+- Something is fair when 40% of it can be seen. A sunbeam or shadow in the `foreground` (up to 40% opaque) covers nothing.

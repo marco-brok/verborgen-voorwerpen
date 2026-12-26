@@ -76,6 +76,7 @@
   <link rel="stylesheet" href="css/quest.css">
   <link rel="stylesheet" href="css/speurbord.css">
   <link rel="stylesheet" href="css/zaak.css">
+  <link rel="stylesheet" href="css/hide.css">
 </head>
 <body>
   <!-- Icon sprite (inline so there are no extra requests). -->
@@ -199,6 +200,8 @@
             <button class="round-chip" id="round-chip" type="button" data-sheet="sheet-round" aria-haspopup="dialog">
               <svg class="ico" aria-hidden="true"><use href="#i-sliders"/></svg><span class="chip-now" id="chip-now"></span><span class="chip-go">Aanpassen</span>
             </button>
+            <!-- Hide things yourself and send somebody the link (js/hide.js). -->
+            <button class="tile hide-card" id="hide-card" type="button" hidden></button>
             <div class="cards" id="cards" role="group" aria-label="Kamers"></div>
           </div>
           <!-- One tile per puzzle in js/puzzles.js, in two rows; Zoek de verschillen (js/differences.js) is the first of the second. -->
@@ -251,6 +254,7 @@
             <li>Soms zit ekster Pip ergens in de kamer. Zie je hem? Tik hem aan!</li>
             <li><b>Zen</b>: zonder klok, strafseconden en sterren. Ook in het verhaal. Je zet het aan bij <b>Aanpassen</b>.</li>
             <li>Alles wat je vindt, komt in je <b>album</b>.</li>
+            <li><b>Verstop het zelf</b> (bij Spelen): verstop acht dingen in een kamer en stuur iemand de link.</li>
             <li><b>Zoek de verschillen</b>: twee keer dezelfde kamer, met 5, 7 of 9 verschillen. Tik ze aan, in welke plaat maakt niet uit.</li>
           </ul>
           <button class="btn ghost howto-btn" id="btn-tutorial" type="button" data-close><svg class="ico"><use href="#i-play"/></svg><span>Toon uitleg</span></button>
@@ -389,6 +393,7 @@
         <div class="win-actions" id="win-actions">
           <button class="btn primary big share-wide" id="btn-share" type="button" hidden><svg class="ico"><use href="#i-share"/></svg><span>Deel<span class="share-long"> je uitslag</span></span></button>
           <button class="btn primary big" id="btn-again" type="button">Opnieuw</button>
+          <button class="btn big" id="btn-hide" type="button" hidden>Zelf verstoppen</button>
           <button class="btn big" id="btn-menu" type="button">Menu</button>
         </div>
       </div>

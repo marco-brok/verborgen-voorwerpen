@@ -16,7 +16,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const W = 1600, H = 1000;
 // Little memory (deviceMemory: Chromium only) → a smaller bitmap; elsewhere 8 million pixels.
 export const WEAK = (navigator.deviceMemory || 8) <= 4;
-const BUDGET = WEAK ? 4.2e6 : 8e6;
+export const BUDGET = WEAK ? 4.2e6 : 8e6;
 // Chromium without a fast graphics chip copies a 2D canvas on every frame; one that only shows
 // a finished bitmap does not have that (see js/differences.js).
 const STILL = !!navigator.userAgentData && 'OffscreenCanvas' in window && 'ImageBitmapRenderingContext' in window;
@@ -33,6 +33,22 @@ function picture(markup, w, h) {
       `<svg xmlns="${NS}" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="0 0 ${W} ${H}">${markup}</svg>`);
   });
 }
+
+// Also for js/hide.js: markup → a canvas that has been drawn on, that canvas as something cheap to move, and its end.
+export async function paint(markup, w, h) {
+  const img = await picture(markup, w, h);
+  const c = STILL ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
+  c.getContext('2d').drawImage(img, 0, 0, w, h);
+  return c;
+}
+export function toElement(c) {
+  if (!STILL) return c;
+  const el = Object.assign(document.createElement('canvas'), { width: c.width, height: c.height });
+  el.getContext('bitmaprenderer').transferFromImageBitmap(c.transferToImageBitmap());
+  return el;
+}
+// Give the memory back now, not at some garbage collection.
+export function free(el) { if (STILL && el.isConnected) el.getContext('bitmaprenderer')?.transferFromImageBitmap(null); el.width = 0; el.height = 0; }
 
 // A device that cannot keep up while NOTHING moves but the room's own little animations gets a
 // still room: they cost it a repaint of the scene per frame. Decided once per visit.
@@ -71,21 +87,6 @@ export function createCover({ svg, onSlow }) {
   let extras = new Map();   // object that comes later (js/uses.js) → what it looks like there with it
   let busy = 0;
   let mover = null;         // the animation object that carries the cover's transform
-
-  const paint = async (markup, w, h) => {
-    const img = await picture(markup, w, h);
-    const c = STILL ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
-    c.getContext('2d').drawImage(img, 0, 0, w, h);
-    return c;
-  };
-  const toElement = (c) => {
-    if (!STILL) return c;
-    const el = Object.assign(document.createElement('canvas'), { width: c.width, height: c.height });
-    el.getContext('bitmaprenderer').transferFromImageBitmap(c.transferToImageBitmap());
-    return el;
-  };
-  // Give the memory back now, not at some garbage collection.
-  const free = (el) => { if (STILL && el.isConnected) el.getContext('bitmaprenderer')?.transferFromImageBitmap(null); el.width = 0; el.height = 0; };
 
   function clear() {
     token++;

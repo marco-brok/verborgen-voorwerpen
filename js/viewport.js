@@ -212,6 +212,8 @@ export function createViewport(svg, opts) {
     const c = clearArea(), u = upp(st.z);
     zoomAt(st.x + (c.left + c.w / 2 - size.w / 2) * u, st.y + (c.top + c.h / 2 - size.h / 2) * u, f, true);
   }
+  // Shift the view this many px, for who drags something to the edge (js/hide.js).
+  const panBy = (dx, dy) => set({ x: st.x + dx * upp(st.z), y: st.y + dy * upp(st.z), z: st.z }, false, true);
   const reset = (animate = true) => set({ x: W / 2, y: H / 2, z: MIN }, animate);
 
   // Largest circle radius (scene units) that fits the clear area at zoom 1.
@@ -395,7 +397,7 @@ export function createViewport(svg, opts) {
   svg.style.transformOrigin = '0 0';
   measure();
   return {
-    toScene, measured, unitsPerPx, zoom, zoomBy, zoomAt, reset, ensureVisible, fitRadius, clearArea,
+    toScene, measured, unitsPerPx, zoom, zoomBy, zoomAt, panBy, reset, ensureVisible, fitRadius, clearArea,
     resize, refresh,
     get view() { return vbOf(st); },
     get moving() { return gliding || pointers.size > 0; },

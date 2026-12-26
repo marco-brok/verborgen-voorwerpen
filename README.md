@@ -40,6 +40,11 @@ paar kamers, luistert naar wat iedereen zegt, streept gezichten weg op je speurb
 geen tijd en geen straf. Kies **Samen** (met hulp, fijn met kinderen) of **Zelf speuren** (lastiger). Er zijn
 twee zaken: *Het winterdorpje* en *Eén eend te veel*. Wil je ze zelf nog oplossen? Lees dan niets in `js/cases/`.
 
+## Verstop het zelf
+
+Onder **Spelen** verstop je zelf acht dingen in een kamer: tik of sleep, draai, maak groter of kleiner. Het spel let op dat
+alles te zien blijft. Daarna stuur je iemand de link. Alles staat in die link zelf, dus er is geen server of account nodig.
+
 ## Als app op je telefoon
 
 Op iPhone: deelknop → **Zet op beginscherm**. Het spel opent dan schermvullend, zonder browserbalk.

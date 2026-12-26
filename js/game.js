@@ -27,6 +27,9 @@
 // Round 7: a case (js/casemode.js) searches its rooms in quest rounds: no clock, nothing costs anything, and some of
 // the targets are traces, which open a card. All of that hangs on G.quest, null in every other round; see "quest round".
 //
+// "Verstop het zelf" (js/hide.js): somebody else chose the things and their places. G.hide holds what the link said,
+// null in every other round; see showWin and leaveRound.
+//
 // Every path here is relative: the site is served from a GitHub Pages subpath.
 
 import { SCENES, FRESH, ROOMS } from './scenes/index.js';
@@ -474,6 +477,8 @@ function goMenu() {
   greet();
   show(el.menu);
   setMood('menu');
+  hide?.leave();
+  hide?.forget();
   // Drop ?scene= (a reload should land on the menu) but keep the ?day= test override.
   const q = new URLSearchParams(location.search);
   if (q.has('scene')) {
@@ -598,20 +603,29 @@ async function startDaily() {
 async function shareResult(key) {
   const res = D.result(key);
   if (!res) return;
-  const text = daily.shareText(res);
+  return shareOut(daily.shareText(res));
+}
+// Says how it went: 'shared', 'copied', 'shown', or false when the player thought better of it.
+async function shareOut(text, title) {
   if (navigator.share) {
-    try { await navigator.share({ text }); return; }
-    catch (e) { if (e?.name === 'AbortError') return; /* else fall through */ }
+    try { await navigator.share({ text }); return 'shared'; }
+    catch (e) { if (e?.name === 'AbortError') return false; /* else fall through */ }
   }
+  return copyOut(text, title);
+}
+async function copyOut(text, title) {
   try {
     if (!navigator.clipboard?.writeText) throw new Error('no clipboard');
     await navigator.clipboard.writeText(text);
     showSnack('Gekopieerd! Plak het in een bericht.');
+    return 'copied';
   } catch {
-    openShareBox(text);
+    openShareBox(text, title);
+    return 'shown';
   }
 }
-function openShareBox(text) {
+function openShareBox(text, title = 'Deel je uitslag') {
+  $('#share-title').textContent = title;
   el.shareText.value = text;
   el.shareBox.hidden = false;
   el.shareText.focus({ preventScroll: true });
@@ -648,6 +662,7 @@ async function startScene(id, opts) {
 
 // `dly` (Dagpuzzel only): { key, n, practice, diff, targets, objects, spots } — the
 // day's fixed targets, drawn objects and spots (daily.puzzleFor); always timed.
+// `opts.hide` (js/hide.js): { mine, from, objects, place, type?, back } — these objects in these places, all of them to be found.
 // `opts.tutorial` forces the coach marks (they also show on the first round ever).
 // `opts.story` (js/storymode.js only): { index, chapter } — the chapter's own targets, hints
 // and night, on Normaal's penalty and tolerance; spots are random like in free play. With `quest` in it: see "quest round".
@@ -655,14 +670,15 @@ function startRound(scene, dly = null, opts = {}) {
   endRound();
   closeWin();
   const chap = opts.story || null;   // { index, chapter }
+  const hid = opts.hide || null;
   const quest = chap?.quest || null, help = quest?.level === 'samen';
-  const diffKey = dly ? dly.diff : chap ? DEFAULT_DIFF : diffId();
+  const diffKey = dly ? dly.diff : chap || hid ? DEFAULT_DIFF : diffId();
   const diff = chap ? { ...DIFFS[help ? 'makkelijk' : DEFAULT_DIFF], hints: quest ? Infinity : chap.chapter.hints } : DIFFS[diffKey] || DIFFS[DEFAULT_DIFF];
-  const type = dly || chap ? DEFAULT_TYPE : typeId();
-  const objects = dly ? dly.objects : scene.objects;
-  const spots = dly ? new Map(Object.entries(dly.spots)) : randomSpots(scene, chap?.chapter.spot);
-  const place = new Map(objects.map((o) => [o.id, placement(o, spots.get(o.id) || 0)]));
-  const ids = dly ? dly.targets.slice() : chap ? chap.chapter.targets.slice() : shuffle(objects.map((o) => o.id)).slice(0, Math.min(diff.targets, objects.length));
+  const type = dly || chap ? DEFAULT_TYPE : hid?.type || typeId();
+  const objects = hid ? hid.objects : dly ? dly.objects : scene.objects;
+  const spots = hid ? null : dly ? new Map(Object.entries(dly.spots)) : randomSpots(scene, chap?.chapter.spot);
+  const place = hid ? hid.place : new Map(objects.map((o) => [o.id, placement(o, spots.get(o.id) || 0)]));
+  const ids = hid ? shuffle(objects.map((o) => o.id)) : dly ? dly.targets.slice() : chap ? chap.chapter.targets.slice() : shuffle(objects.map((o) => o.id)).slice(0, Math.min(diff.targets, objects.length));
   const byId = new Map(objects.map((o) => [o.id, o]));
   const tutorial = !!opts.tutorial || !store.get('tutorial', false);
   const now = performance.now();
@@ -684,7 +700,7 @@ function startRound(scene, dly = null, opts = {}) {
     // Zen never applies to the daily: its result is shared and compared.
     zen: dly ? false : !!quest || el.zen.checked,
     daily: dly,
-    story: chap, night: dly ? false : chap ? !!chap.chapter.night : nightOn(),
+    story: chap, hide: hid, night: dly || hid ? false : chap ? !!chap.chapter.night : nightOn(),
     over: false, final: 0,
     // quest round: finds still flying to the tray, traces whose card is still to come, misses in a row, since when it is quiet
     quest, air: 0, cards: [], showing: false, foundAt: 0, inARow: 0, quiet: 0,
@@ -692,18 +708,19 @@ function startRound(scene, dly = null, opts = {}) {
 
   el.svg.innerHTML = sceneMarkup(scene, ENGINE_DEFS, objects, place);
   cover.fx.innerHTML = '<g class="layer-fx"></g>';
-  secret.place(scene, !dly);
+  secret.place(scene, !dly && !hid);      // he could sit on top of what somebody hid
   el.svg.setAttribute('aria-label', `Zoekplaat: ${scene.title || scene.id}`);
   el.title.textContent = scene.title || scene.id;
   el.tag.hidden = !dly;
   el.tag.classList.toggle('practice', !!dly?.practice);
   el.tag.innerHTML = dly ? `<span class="tag-word">Dagpuzzel </span>#${dly.n}${dly.practice ? '<span class="tag-prac"> · oefenronde</span>' : ''}` : '';
+  if (hid) { el.tag.hidden = false; el.tag.textContent = hid.mine ? 'Proef' : hid.from ? `Van ${hid.from}` : 'Verstopt'; }
   if (chap) {
     el.tag.hidden = false;
     el.tag.innerHTML = quest ? esc(quest.tag) : `<span class="tag-word">Hoofdstuk </span>${chap.index + 1}`;
   }
-  $('#btn-back').setAttribute('aria-label', quest ? quest.back : chap ? 'Terug naar de hoofdstukken' : 'Terug naar menu');
-  $('#btn-pause-menu').textContent = quest ? quest.menu : chap ? 'Naar de hoofdstukken' : 'Naar het menu';
+  $('#btn-back').setAttribute('aria-label', quest ? quest.back : chap ? 'Terug naar de hoofdstukken' : hid?.mine ? 'Terug naar verstoppen' : 'Terug naar menu');
+  $('#btn-pause-menu').textContent = quest ? quest.menu : chap ? 'Naar de hoofdstukken' : hid?.mine ? 'Terug naar verstoppen' : 'Naar het menu';
   $('.pause-card p', el.play).textContent = quest ? `${quest.lead}\nNeem rustig de tijd.` : PAUSE_TEXT;
   document.title = `${dly ? `Dagpuzzel #${dly.n} · ` : ''}${scene.title || scene.id} · Verborgen Voorwerpen`;
   el.play.classList.toggle('zen', G.zen);
@@ -763,6 +780,7 @@ function startToast() {
   if (G.quest) { if (!matchMedia('(max-height: 500px) and (orientation: landscape)').matches) say(G.quest.lead, 4500); return; }
   const n = G.targets.length;
   showToast(dly?.practice ? 'Oefenronde: je uitslag van vandaag blijft staan'
+    : G.hide ? (G.hide.from ? `Vind jij alles van ${G.hide.from}?` : 'Vind jij alles?')
     : dly || G.story ? `Zoek ${n} voorwerpen!` : `${G.diff.label}: ${ROUND_TYPES[G.type].goal(n)}`, dly?.practice ? 2400 : 1800);
   if (G.night) nightTip();
 }
@@ -875,7 +893,7 @@ function found(id) {
   const p = G.place.get(id);
   const box = sceneBox(id);
   if (G.quest) stir(); else combo(box);
-  if (!o.trace) progress.find(G.scene, id, G.chain);
+  if (!o.trace && !G.hide?.mine) progress.find(G.scene, id, G.chain);
   const crect = g.getBoundingClientRect();
   const li = el.list.querySelector(`li[data-id="${CSS.escape(id)}"]`);
   const token = G.token;
@@ -1243,9 +1261,25 @@ function showWin() {
   winDaily.hidden = !dly;
   $('#btn-share').hidden = !dly;
   el.win.classList.toggle('is-daily', !!dly);
+  const hid = G.hide;
+  el.win.classList.toggle('is-hide', !!hid);
+  $('#btn-hide').hidden = !hid || hid.mine;
+  $('#btn-again').hidden = !!hid;           // you know where everything is
+  $('#btn-menu').textContent = hid?.mine ? 'Terug' : 'Menu';
+  $('#btn-share span').innerHTML = hid ? 'Laat het weten' : 'Deel<span class="share-long"> je uitslag</span>';
   $('#win-best-label').textContent = dly ? 'Reeks' : 'Beste tijd';
   $('#win-title').textContent = dly ? (dly.practice ? 'Oefenronde klaar!' : 'Dagpuzzel opgelost!') : 'Alles gevonden!';
-  if (dly) {
+  if (hid) {
+    $('#win-title').textContent = hid.mine ? 'Het klopt!' : 'Alles gevonden!';
+    $('#win-scene').textContent = hid.mine ? 'Zo is jouw verstopplek' : `${hid.from ? `Verstopt door ${hid.from}` : 'Voor jou verstopt'} · ${s.title || s.id}`;
+    stars = G.zen ? 0 : starsFor(t, G.hintsUsed, G.misses, n, false, G.type);
+    $('#win-time').textContent = G.zen ? 'Zen' : fmt(t);
+    $('#win-penalty').textContent = G.zen ? '' : penaltyLine();
+    $('#win-rule').innerHTML = '';
+    starsEl.hidden = !stars;
+    rec.hidden = true;
+    $('#btn-share').hidden = hid.mine;
+  } else if (dly) {
     stars = starsFor(t, G.hintsUsed, G.misses, n);
     // The first completion of the day is the official one; anything later is practice.
     const { official, result } = D.record(dly.key, {
@@ -1294,7 +1328,8 @@ function showWin() {
     $('#win-rule').innerHTML = ruleHtml(n, G.night, G.type);
     rec.hidden = !(isRecord && prev);
   }
-  progress.round({ scene: s, misses: G.misses, stars, diff: G.diffKey, night: G.night, type: G.type, hints: G.hintsUsed });
+  if (!hid) progress.round({ scene: s, misses: G.misses, stars, diff: G.diffKey, night: G.night, type: G.type, hints: G.hintsUsed });
+  G.stars = stars;
   if (stars) {
     // Stars pop in one by one, each with its own sound.
     starsEl.hidden = false;
@@ -1313,7 +1348,7 @@ function showWin() {
   sfx.win();
   buzz('win');
   if (!reduced()) stopConfetti = confetti(el.confetti);
-  (dly ? $('#btn-share') : $('#btn-again')).focus({ preventScroll: true });
+  (hid?.mine ? $('#btn-menu') : dly || hid ? $('#btn-share') : $('#btn-again')).focus({ preventScroll: true });
 }
 // `animated`: fade the dialog out (on the way back to the menu) instead of dropping it.
 let closeWinT = 0;
@@ -1530,6 +1565,32 @@ let story2 = null;
     goOn.render();
   }).catch((e) => { console.warn('[story2]', e); });
 }
+// Verstop het zelf: without it the button on Spelen stays away, and so does what a link asks for.
+let hide = null;
+const hideReady = import('./hide.js').then(({ createHide }) => {
+  hide = createHide({
+    ...kit, card: $('#hide-card'), menu: el.menu, rooms: ROOMS, still, typeId, share: shareOut, copy: copyOut, url: daily.shareUrl,
+    notice: (text) => showSnack(text, 5000), startRound: (scene, h) => startRound(scene, null, { hide: h }),
+  });
+  $('#hide-card').hidden = false;
+}).catch((e) => console.warn('[verstop]', e));
+// Also when the game is open already and somebody taps a link.
+async function fromLink() {
+  const { hash } = location;
+  if (!/^#v\d+\./.test(hash)) return;
+  await hideReady;
+  if (location.hash !== hash) return;
+  if (!hide) { showSnack('Deze link doet het even niet. Probeer het straks nog eens.', 5000); return; }
+  if (!el.menu.classList.contains('active')) { goMenu(); history.replaceState(null, '', hash); }
+  hide.receive(hash);
+}
+window.addEventListener('hashchange', fromLink);
+// What the finder tells whoever hid it.
+function shareFound() {
+  const { hide: h, scene, zen, final, stars, misses, hintsUsed, targets } = G;
+  const did = zen ? '' : `${'⭐'.repeat(stars)} ${fmt(final)} · ${misses} ${misses === 1 ? 'misser' : 'missers'} · ${hintsUsed} ${hintsUsed === 1 ? 'hint' : 'hints'}`;
+  return shareOut([`Ik heb alles gevonden wat ${h.from || 'jij'} had verstopt in ‘${scene.title}’: ${targets.length} van ${targets.length}!`, did, `Verstop jij ook iets voor mij?`, daily.shareUrl()].filter(Boolean).join('\n'), 'Laat het weten');
+}
 // The cases, on the same terms: one that does not work leaves its card empty, and an empty card does not show.
 const zaken = [];
 // A silence that stays silent, also for who looks at something else in between.
@@ -1579,7 +1640,9 @@ function renderModeCards() {
 
 // Leaving a round: a chapter goes back to the chapters, anything else to the menu.
 // The screen that fades out still takes a tap: then there is no round any more, and nothing to leave.
-const leaveRound = () => { if (G) (G.story ? G.story.from.open() : goMenu()); };
+const leaveRound = () => { if (G?.hide?.mine) backToHiding(); else if (G) (G.story ? G.story.from.open() : goMenu()); };
+
+function backToHiding() { const { back } = G.hide; closeWin(); endRound(); back(); }
 
 function tapPip(cx, cy, near = false) {
   const hit = secret.tap(cx, cy, near);
@@ -1791,14 +1854,15 @@ $('#btn-again').addEventListener('click', () => {
   if (dly) startRound(s, { ...dly, practice: true });   // a replay of the day is practice
   else if (s) startRound(s);
 });
-$('#btn-share').addEventListener('click', (e) => shareResult(e.currentTarget.dataset.day));
+$('#btn-share').addEventListener('click', (e) => (G?.hide ? shareFound() : shareResult(e.currentTarget.dataset.day)));
+$('#btn-hide').addEventListener('click', () => { if (!hide) return; sfx.click(); closeWin(); goMenu(); hide.open(); });
 el.dailyPlay.addEventListener('click', () => { sfx.click(); startDaily(); });
 el.dailyPractice.addEventListener('click', () => { sfx.click(); startDaily(); });
 el.dailyShare.addEventListener('click', () => shareResult(dailyDay));
 $('#share-close').addEventListener('click', closeShareBox);
 el.shareBox.addEventListener('click', (e) => { if (e.target === el.shareBox) closeShareBox(); });
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !el.shareBox.hidden) { e.stopImmediatePropagation(); closeShareBox(); } }, true);
-$('#btn-menu').addEventListener('click', goMenu);
+$('#btn-menu').addEventListener('click', () => (G?.hide?.mine ? backToHiding() : goMenu()));
 
 // First gesture anywhere unlocks WebAudio (iOS).
 window.addEventListener('pointerdown', () => sfx.unlock(), { once: true, capture: true });
@@ -1887,5 +1951,6 @@ setMood('menu');
 // ?scene=<id> jumps straight into a scene (also how the _test scene is loaded).
 const wanted = new URLSearchParams(location.search).get('scene');
 tabs.start(!!wanted);
+if (!wanted) fromLink();
 if (wanted) startScene(wanted).then(tabs.wake);   // it did not load: then this is the menu after all
 window.vvReady = true;                   // index.html looks for this: everything that was needed has loaded
