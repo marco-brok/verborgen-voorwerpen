@@ -16,7 +16,8 @@ for (let k = 0; k < 20000; k++) {
   assert.deepEqual(decode(`${h}.`), d);            // the end of a sentence stuck to it
   // pasted: the whole message, two of them of which the first is cut off, an address bar that shows the name as it is
   assert.equal(findLink(`Vind jij ze?\nhttps://x.nl/${h}\nGroetjes!`), h);
-  assert.equal(findLink(`x/${h.slice(0, -4)} en x/${h}`), h);
+  // (2 off: no whole link has that length. With 4 or 5 off it has, for one object less, and the check lets 1 in 400 through)
+  assert.equal(findLink(`x/${h.slice(0, -2)} en x/${h}`), h);
   assert.equal(findLink(`https://x.nl/${decodeURIComponent(h)}`), h);
 }
 const worst = { room: 'keuken', from: '', items: [{ i: 47, x: 1600, y: 1000, size: SIZES - 1, turn: TURNS - 1 }] };

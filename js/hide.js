@@ -5,6 +5,7 @@
 //             dragging costs nothing on a slow tablet; js/viewport.js does the zooming over an empty <svg>, which also
 //             holds the ring around the thing in hand.
 //   #hd-send  a name, and off it goes
+//   #hd-qr    or show the link as a QR code (js/qr.js) to somebody beside you
 //   #hd-get   the other side: somebody hid something for you
 //   #hd-paste a tapped link opens in the browser (on an iPhone always), not in the game on the home screen, which has an
 //             album of its own there. So the link can also be pasted into the game
@@ -21,6 +22,7 @@ import { createViewport } from './viewport.js';
 import { BUDGET, paint, toElement, free } from './cover.js';
 import { frameAll, picture } from './roundtypes.js';
 import { whenNear } from './menutabs.js';
+import { qrSvg } from './qr.js';
 import { COUNT, TURNS, SIZES, STEP, snap, USUAL, NAME_MAX, encode, decode, isLink, findLink, resolve, placeOf, valid, cleanName } from './hidecode.js';
 
 const W = 1600, H = 1000;
@@ -573,27 +575,31 @@ export function createHide(o) {
         <p class="hd-note" id="hd-from-note">Mag je ook leeg laten.</p>
         <div class="win-actions">
           <button class="btn primary big share-wide" type="button" data-send>${ico('share')}<span></span></button>
-          <button class="btn" type="button" data-copy>Kopieer de link</button>
+          <button class="btn" type="button" data-copy>Kopieer link</button>
+          <button class="btn" type="button" data-qr>QR-code</button>
           <button class="btn" type="button" data-try>Zelf proberen</button>
         </div>`);
       const field = $('.hd-from', send);
       field.addEventListener('change', () => { field.value = cleanName(field.value); store.set('verstop:naam', field.value); });
       field.addEventListener('keydown', (e) => { if (e.key === 'Enter') field.blur(); });
-      const out = async (how) => {
+      const link = () => {
         field.value = cleanName(field.value);
         store.set('verstop:naam', field.value);
-        const mine = E, url = o.url() + encode({ room: mine.scene.id, from: field.value, items: mine.items });
-        const r = await how(`Ik heb ${COUNT} dingen voor je verstopt in ‘${mine.scene.title}’. Vind jij ze allemaal?\n${url}`, 'Stuur je verstopplek');
-        if (!r || !E) return;
-        keep(E.scene.id, E.items, true);
-        o.award(['verstop']);
+        return o.url() + encode({ room: E.scene.id, from: field.value, items: E.items });
       };
+      const out = async (how) => {
+        const mine = E, url = link();
+        const r = await how(`Ik heb ${COUNT} dingen voor je verstopt in ‘${mine.scene.title}’. Vind jij ze allemaal?\n${url}`, 'Stuur je verstopplek');
+        if (r && E) sent();
+      };
+      const sent = () => { keep(E.scene.id, E.items, true); o.award(['verstop']); };
       $('[data-send]', send).addEventListener('click', () => { sfx('click'); out(o.share); });
       $('[data-copy]', send).addEventListener('click', () => { sfx('click'); out(o.copy); });
+      $('[data-qr]', send).addEventListener('click', () => { sfx('click'); if (openQr(link())) sent(); });
       $('[data-try]', send).addEventListener('click', () => { sfx('click'); tryOut(); });
       $('[data-close]', send).addEventListener('click', () => { sfx('click'); closeSend(); });
       send.addEventListener('click', (e) => { if (e.target === send) closeSend(); });
-      window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !send.hidden && $('#share-box').hidden) { e.preventDefault(); e.stopImmediatePropagation(); closeSend(); } }, true);
+      window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !send.hidden && !send.inert && $('#share-box').hidden) { e.preventDefault(); e.stopImmediatePropagation(); closeSend(); } }, true);
     }
     $('[data-send] span', send).textContent = navigator.share ? 'Stuur de link' : 'Kopieer de link';
     $('[data-copy]', send).hidden = !navigator.share;
@@ -603,6 +609,45 @@ export function createHide(o) {
     send.hidden = false;
     play.inert = true;
     $('#hd-send-title').focus({ preventScroll: true });
+  }
+  // ---- as a QR code ----
+  let code = null;
+  function openQr(url) {
+    const svg = qrSvg(url, 'QR-code met de link');
+    if (!svg) return false;
+    if (!code) {
+      code = dialog('hd-qr', 'Scan en zoek', `
+        <div class="hd-qr"></div>
+        <p class="hd-where">Laat de ander dit scannen met de camera.</p>
+        <div class="win-actions"><button class="btn" type="button" data-save>Bewaar als plaatje</button></div>`);
+      $('[data-save]', code).addEventListener('click', () => { sfx('click'); saveQr(); });
+      $('[data-close]', code).addEventListener('click', () => { sfx('click'); closeQr(); });
+      code.addEventListener('click', (e) => { if (e.target === code) closeQr(); });
+      window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !code.hidden) { e.preventDefault(); e.stopImmediatePropagation(); closeQr(); } }, true);
+    }
+    $('.hd-qr', code).innerHTML = svg;
+    code.hidden = false;
+    send.inert = true;
+    $('#hd-qr-title').focus({ preventScroll: true });
+    return true;
+  }
+  function closeQr() { shut(code, [send]); $('[data-qr]', send).focus({ preventScroll: true }); }
+  async function saveQr() {
+    try {
+      const svg = $('.hd-qr svg', code), n = svg.viewBox.baseVal.width, px = Math.ceil(1000 / n) * n, c = document.createElement('canvas'), img = new Image();
+      c.width = c.height = px;
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.outerHTML.replace('<svg ', `<svg width="${px}" height="${px}" `));
+      await img.decode();
+      c.getContext('2d').drawImage(img, 0, 0, px, px);
+      const blob = await new Promise((ok) => c.toBlob(ok, 'image/png')), file = new File([blob], 'verstopt.png', { type: 'image/png' });
+      // A phone shows what it can do with a picture; elsewhere it is a download.
+      if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = file.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    } catch (e) { if (e?.name !== 'AbortError') o.notice('Dat lukte niet. Maak een schermafdruk van de QR-code.'); }
   }
   function closeSend() { shut(send, [play]); $('[data-done]', play).focus({ preventScroll: true }); }
 
@@ -721,6 +766,6 @@ export function createHide(o) {
   return {
     open: openHome, receive, forget, isLink,
     // The engine goes to the menu by itself.
-    leave() { if (E) stop(); if (box && !box.hidden) shut(box, [home]); if (send && !send.hidden) shut(send, [play]); if (get && !get.hidden) shut(get, [o.menu, $('#album')]); },
+    leave() { if (E) stop(); if (code && !code.hidden) shut(code, [send]); if (box && !box.hidden) shut(box, [home]); if (send && !send.hidden) shut(send, [play]); if (get && !get.hidden) shut(get, [o.menu, $('#album')]); },
   };
 }

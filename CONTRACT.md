@@ -317,6 +317,7 @@ board, point somebody out. No clock, no stars, no penalty: a wrong answer gets a
 | --- | --- |
 | `js/hidecode.js` | the link: eight objects, their places, sizes and turns, and a name, in text after the `#`. Pure logic, no DOM |
 | `js/hide.js` + `css/hide.css` | choosing a room, hiding, sending, and the invitation the other one sees |
+| `js/qr.js` | the same link as a QR code, made here (no library). `tools/check-qr.mjs` compares it with codes that a real reader has read |
 | `tools/check-hide.mjs` | proves that links survive the trip and that old ones still open. Run it after touching a scene's `objects` |
 
 - **Links live in people's chats for years.** `#2` and the first, longer `#v1.` must keep opening. A link names an object by its *index* in `scene.objects`, so
