@@ -21,7 +21,7 @@ import { createViewport } from './viewport.js';
 import { BUDGET, paint, toElement, free } from './cover.js';
 import { frameAll, picture } from './roundtypes.js';
 import { whenNear } from './menutabs.js';
-import { COUNT, TURNS, SIZES, USUAL, NAME_MAX, encode, decode, isLink, findLink, resolve, placeOf, valid, cleanName } from './hidecode.js';
+import { COUNT, TURNS, SIZES, STEP, snap, USUAL, NAME_MAX, encode, decode, isLink, findLink, resolve, placeOf, valid, cleanName } from './hidecode.js';
 
 const W = 1600, H = 1000;
 const NS = 'http://www.w3.org/2000/svg';
@@ -60,7 +60,7 @@ export function createHide(o) {
       const r = w?.rooms?.[id];
       if (!Array.isArray(r?.items)) continue;
       const items = r.items.filter((t, k, a) => valid(t) && a.findIndex((q) => q?.i === t.i) === k).slice(0, COUNT)
-        .map(({ i, x, y, size, turn }) => ({ i, x, y, size, turn }));
+        .map(({ i, x, y, size, turn }) => ({ i, x: snap(x), y: snap(y), size, turn }));
       if (items.length) rooms[id] = { items, sent: r.sent === true };
     }
     return { last: sceneIds.includes(w?.last) ? w.last : null, rooms };
@@ -412,7 +412,7 @@ export function createHide(o) {
   function pick(t) { if (!E?.ready || E.now === t) return; E.now = t; draw(); }
   const look = (t) => { const p = reach(t); vp.ensureVisible(p.x, p.y, Math.max(p.r, 40)); };
   function add(i, x, y) {
-    const t = { i, x: Math.round(clamp(x, 0, W)), y: Math.round(clamp(y, 0, H)), size: USUAL, turn: 0 };
+    const t = { i, x: snap(clamp(x, 0, W)), y: snap(clamp(y, 0, H)), size: USUAL, turn: 0 };
     while (longest(t) < SMALLEST && t.size < SIZES - 1) t.size++;
     E.items.push(t);
     E.now = t;
@@ -514,6 +514,7 @@ export function createHide(o) {
     }
     if (overTray(d)) { off(d.t); sfx('tick'); return; }
     sfx('click');
+    d.t.x = snap(d.t.x); d.t.y = snap(d.t.y);      // smooth under the finger, on the grid of the link once it lies there
     // What was moved last lies on top.
     E.items = [...E.items.filter((q) => q !== d.t), d.t];
     changed();
@@ -531,7 +532,7 @@ export function createHide(o) {
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (d && E.now) {
       e.preventDefault();
-      const n = e.shiftKey ? 1 : 10, t = E.now;
+      const n = e.shiftKey ? STEP : 3 * STEP, t = E.now;
       t.x = clamp(t.x + d[0] * n, 0, W); t.y = clamp(t.y + d[1] * n, 0, H);
       look(t);
       changed();

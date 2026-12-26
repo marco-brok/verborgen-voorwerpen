@@ -1578,7 +1578,7 @@ const hideReady = import('./hide.js').then(({ createHide }) => {
 // Also when the game is open already and somebody taps a link.
 async function fromLink() {
   const { hash } = location;
-  if (!/^#v\d+\./.test(hash)) return;
+  if (!/^#(v\d+\.|\d[^.#]*\.)/.test(hash)) return;      // isLink() of js/hidecode.js, which may not be there
   await hideReady;
   if (location.hash !== hash) return;
   if (!hide) { showSnack('Deze link doet het even niet. Probeer het straks nog eens.', 5000); return; }

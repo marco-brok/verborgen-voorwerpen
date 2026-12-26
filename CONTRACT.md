@@ -319,8 +319,9 @@ board, point somebody out. No clock, no stars, no penalty: a wrong answer gets a
 | `js/hide.js` + `css/hide.css` | choosing a room, hiding, sending, and the invitation the other one sees |
 | `tools/check-hide.mjs` | proves that links survive the trip and that old ones still open. Run it after touching a scene's `objects` |
 
-- **Links live in people's chats for years.** `#v1.` must keep opening. A link names an object by its *index* in `scene.objects`, so
-  that list only grows at its end: never sort it, never remove from it. Something new in the link means a `#v2.` next to it.
+- **Links live in people's chats for years.** `#2` and the first, longer `#v1.` must keep opening. A link names an object by its *index* in `scene.objects`, so
+  that list only grows at its end: never sort it, never remove from it. The same goes for `PLACES` in
+  js/hidecode.js: a new room is added at its end. Something new in the link means a `#3` next to the others.
 - A link is input from outside: `decode()` returns null for anything it does not fully understand, and the name goes through `cleanName()`.
 - The round itself is an ordinary one (`startRound(scene, null, { hide })`): only the eight objects are drawn, rules of Normaal, no Pip, no best time.
 - Something is fair when 40% of it can be seen. A sunbeam or shadow in the `foreground` (up to 40% opaque) covers nothing.
