@@ -6,6 +6,8 @@
 //             holds the ring around the thing in hand.
 //   #hd-send  a name, and off it goes
 //   #hd-get   the other side: somebody hid something for you
+//   #hd-paste a tapped link opens in the browser (on an iPhone always), not in the game on the home screen, which has an
+//             album of its own there. So the link can also be pasted into the game
 //
 // Searching itself is an ordinary round of js/game.js (`opts.hide` in startRound).
 //
@@ -19,7 +21,7 @@ import { createViewport } from './viewport.js';
 import { BUDGET, paint, toElement, free } from './cover.js';
 import { frameAll, picture } from './roundtypes.js';
 import { whenNear } from './menutabs.js';
-import { COUNT, TURNS, SIZES, USUAL, NAME_MAX, encode, decode, isLink, resolve, placeOf, valid, cleanName } from './hidecode.js';
+import { COUNT, TURNS, SIZES, USUAL, NAME_MAX, encode, decode, isLink, findLink, resolve, placeOf, valid, cleanName } from './hidecode.js';
 
 const W = 1600, H = 1000;
 const NS = 'http://www.w3.org/2000/svg';
@@ -87,6 +89,7 @@ export function createHide(o) {
           <div class="page-heading"><h1 id="hd-title" tabindex="-1">Verstop het zelf</h1>
             <p class="page-sub">Kies een kamer en verstop er acht dingen. Stuur daarna de link naar wie ze mag zoeken.</p></div>
         </header>
+        <button class="hd-got" type="button">${ico('share')}<span><b>Link gekregen?</b> Plak hem hier</span></button>
         <div class="hd-rooms" role="group" aria-label="Kamers">${sceneIds.map((id) => `
           <button class="hd-room" type="button" data-room="${id}" style="--accent-card:${esc(o.rooms[id]?.color || '#e07a3f')}">
             <span class="hd-pic"></span><span class="hd-name">${esc(o.rooms[id]?.title || id)}</span><span class="hd-busy" hidden></span>
@@ -94,6 +97,7 @@ export function createHide(o) {
       </div>`;
     before.before(home);
     $('.page-back', home).addEventListener('click', () => { sfx('click'); o.goMenu(); });
+    $('.hd-got', home).addEventListener('click', () => { sfx('click'); openPaste(); });
     for (const b of home.querySelectorAll('.hd-room')) {
       whenNear(b, () => loadScene(b.dataset.room).then((s) => $('.hd-pic', b).append(o.still(s)), () => b.remove()));
       b.addEventListener('click', () => { sfx('click'); openRoom(b.dataset.room); });
@@ -610,6 +614,52 @@ export function createHide(o) {
     o.startRound(scene, { mine: true, from: '', ...resolve(scene, items), back });
   }
 
+  // ---- pasting a link -------------------------------------------------------------------------------------------------------
+  let box = null;
+  const canRead = !!navigator.clipboard?.readText;
+  function openPaste() {
+    if (!box) {
+      box = dialog('hd-paste', 'Link gekregen?', `
+        <label class="hd-label" for="hd-link">Plak het bericht of de link</label>
+        <textarea class="hd-link" id="hd-link" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="hd-link-note"></textarea>
+        <p class="hd-note" id="hd-link-note" role="status"></p>
+        <div class="win-actions">
+          ${canRead ? '<button class="btn primary big share-wide" type="button" data-read>Plakken</button>' : ''}
+          <button class="btn${canRead ? '' : ' primary big share-wide'}" type="button" data-open>Openen</button>
+        </div>`);
+      const field = $('.hd-link', box), note = $('.hd-note', box);
+      const tell = (t, bad = true) => { note.textContent = t; note.classList.toggle('bad', bad); };
+      const use = () => {
+        const hash = findLink(field.value);
+        if (hash) { field.blur(); closePaste(); o.openLink(hash); return; }
+        tell(field.value.trim() ? 'Hier zit geen hele link in. Kopieer het bericht nog eens.' : 'Plak eerst de link in het vak.');
+      };
+      const wipe = () => { field.value = ''; tell('Kopieer eerst het bericht dat je kreeg.', false); };
+      box.wipe = wipe;
+      // Pasted by hand: a link that is whole opens by itself.
+      field.addEventListener('paste', () => setTimeout(use));
+      field.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); use(); } });
+      $('[data-open]', box).addEventListener('click', () => { sfx('click'); use(); });
+      $('[data-read]', box)?.addEventListener('click', async () => {
+        sfx('click');
+        let text;
+        try { text = await navigator.clipboard.readText(); }
+        catch { if (!box.hidden) { tell('Houd je vinger op het vak en kies Plakken.', false); field.focus(); } return; }
+        if (box.hidden) return;
+        field.value = text;
+        use();
+      });
+      $('[data-close]', box).addEventListener('click', () => { sfx('click'); closePaste(); });
+      box.addEventListener('click', (e) => { if (e.target === box) closePaste(); });
+      window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) { e.preventDefault(); e.stopImmediatePropagation(); closePaste(); } }, true);
+    }
+    box.wipe();
+    box.hidden = false;
+    home.inert = true;
+    $('#hd-paste-title').focus({ preventScroll: true });
+  }
+  function closePaste() { shut(box, [home]); $('.hd-got', home).focus({ preventScroll: true }); }
+
   // ---- somebody hid something for you -------------------------------------------------------------------------------------
   let got = null;
   async function receive(hash) {
@@ -627,7 +677,20 @@ export function createHide(o) {
           <label><input type="radio" name="hd-type" value="woorden"><span>Woorden</span></label>
           <label><input type="radio" name="hd-type" value="plaatjes"><span>Plaatjes</span></label>
         </div>
-        <div class="win-actions"><button class="btn primary big share-wide" type="button" data-go>${ico('glass')}<span>Zoeken!</span></button></div>`);
+        <div class="win-actions"><button class="btn primary big share-wide" type="button" data-go>${ico('glass')}<span>Zoeken!</span></button></div>
+        <div class="hd-tip" hidden><button type="button" data-tip>Staat het spel op je beginscherm?</button><p role="status" hidden></p></div>`);
+      // Only where it helps: a phone or tablet, in the browser.
+      const inside = navigator.standalone === true || (!document.fullscreenElement && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches);
+      $('.hd-tip', get).hidden = inside || !matchMedia('(pointer: coarse)').matches;
+      $('[data-tip]', get).addEventListener('click', async (e) => {
+        sfx('click');
+        const how = 'Open het spel op je beginscherm. Ga naar Spelen, Verstop het zelf en tik op ‘Link gekregen?’.', p = $('.hd-tip p', get), b = e.currentTarget;
+        let copied = true;
+        try { await navigator.clipboard.writeText(o.url() + location.hash); } catch { copied = false; }
+        p.textContent = `${copied ? 'De link is gekopieerd.' : 'Kopieer eerst het bericht dat je kreeg.'} ${how}`;
+        p.hidden = false;
+        b.hidden = true;
+      });
       const no = () => { shut(get, [o.menu, $('#album')]); forget(); };
       $('[data-close]', get).addEventListener('click', () => { sfx('click'); no(); });
       window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !get.hidden) { e.preventDefault(); e.stopImmediatePropagation(); no(); } }, true);
@@ -644,6 +707,8 @@ export function createHide(o) {
     $('.hd-pic', get).replaceChildren(o.still(scene));
     const type = o.typeId() === 'plaatjes' ? 'plaatjes' : 'woorden';
     for (const r of get.querySelectorAll('input')) r.checked = r.value === type;
+    $('[data-tip]', get).hidden = false;
+    $('.hd-tip p', get).hidden = true;
     get.hidden = false;
     o.menu.inert = true;
     $('#album').inert = true;
@@ -655,6 +720,6 @@ export function createHide(o) {
   return {
     open: openHome, receive, forget, isLink,
     // The engine goes to the menu by itself.
-    leave() { if (E) stop(); if (send && !send.hidden) shut(send, [play]); if (get && !get.hidden) shut(get, [o.menu, $('#album')]); },
+    leave() { if (E) stop(); if (box && !box.hidden) shut(box, [home]); if (send && !send.hidden) shut(send, [play]); if (get && !get.hidden) shut(get, [o.menu, $('#album')]); },
   };
 }

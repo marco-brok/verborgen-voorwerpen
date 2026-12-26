@@ -1,7 +1,7 @@
 // node tools/check-hide.mjs: links of "Verstop het zelf" survive the round trip, and nothing damaged gets in.
 import assert from 'node:assert/strict';
 import { SCENES } from '../js/scenes/index.js';
-import { encode, decode, resolve, cleanName, COUNT, SIZES, TURNS } from '../js/hidecode.js';
+import { encode, decode, findLink, resolve, cleanName, COUNT, SIZES, TURNS } from '../js/hidecode.js';
 
 const R = (n) => Math.floor(Math.random() * n);
 const make = (n) => Array.from({ length: 48 }, (_, i) => i).sort(() => Math.random() - 0.5).slice(0, n)
@@ -13,6 +13,10 @@ for (let k = 0; k < 20000; k++) {
   assert.match(h, /^#[A-Za-z0-9.%-]+[a-z0-9]$/);
   assert.deepEqual(decode(h), d);
   assert.deepEqual(decode(`${h}.`), d);            // the end of a sentence stuck to it
+  // pasted: the whole message, two of them of which the first is cut off, an address bar that shows the name as it is
+  assert.equal(findLink(`Vind jij ze?\nhttps://x.nl/${h}\nGroetjes!`), h);
+  assert.equal(findLink(`x/${h.slice(0, -4)} en x/${h}`), h);
+  assert.equal(findLink(`https://x.nl/${decodeURIComponent(h)}`), h);
 }
 const worst = { room: 'keuken', from: '', items: [{ i: 47, x: 1600, y: 1000, size: SIZES - 1, turn: TURNS - 1 }] };
 assert.deepEqual(decode(encode(worst)), worst);
@@ -32,6 +36,7 @@ for (let k = 0; k < 20000; k++) {
 }
 assert.ok(through / tried < 0.01, `${through} of ${tried} damaged links got through`);
 for (const h of ['', '#', '#v1', '#v1...', '#v2.keuken..0000000aa', '#v1.keuken.%E0%A4%A.000000000', '#v1.keuken.<b>.000000000', null, undefined, '#v1.../x..00']) assert.equal(decode(h), null);
+for (const t of ['', 'hallo', 'https://x.nl/', '#v1.', '#v1.keuken.Opa.kapot']) assert.equal(findLink(t), null);
 assert.equal(cleanName('  <img src=x>  Oma.  '), 'img srcx Oma');
 for (const id of SCENES) {
   const s = (await import(`../js/scenes/${id}.js`)).default;

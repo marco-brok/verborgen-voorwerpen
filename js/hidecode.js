@@ -39,6 +39,12 @@ export function encode({ room, from, items }) {
   return `#v1.${room}.${encodeURIComponent(name)}.${code}${sum(`${room}.${name}.${code}`)}`;
 }
 
+// A whole message is fine too: the hash of the first link in it that opens, or null.
+export function findLink(text) {
+  const t = String(text);
+  for (let at = t.indexOf('#v1.'); at >= 0; at = t.indexOf('#v1.', at + 1)) { const d = decode(t.slice(at)); if (d) return encode(d); }
+  return null;
+}
 export const isLink = (hash) => /^#v\d+\./.test(hash);
 
 // null: not one of ours, or damaged. Never throws.

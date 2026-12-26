@@ -1571,6 +1571,7 @@ const hideReady = import('./hide.js').then(({ createHide }) => {
   hide = createHide({
     ...kit, card: $('#hide-card'), menu: el.menu, rooms: ROOMS, still, typeId, share: shareOut, copy: copyOut, url: daily.shareUrl,
     notice: (text) => showSnack(text, 5000), startRound: (scene, h) => startRound(scene, null, { hide: h }),
+    openLink: (hash) => { history.replaceState(null, '', hash); fromLink(); },
   });
   $('#hide-card').hidden = false;
 }).catch((e) => console.warn('[verstop]', e));

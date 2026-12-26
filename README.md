@@ -44,6 +44,7 @@ twee zaken: *Het winterdorpje* en *Eén eend te veel*. Wil je ze zelf nog oploss
 
 Onder **Spelen** verstop je zelf acht dingen in een kamer: tik of sleep, draai, maak groter of kleiner. Het spel let op dat
 alles te zien blijft. Daarna stuur je iemand de link. Alles staat in die link zelf, dus er is geen server of account nodig.
+Een link opent meestal in de browser. Wie het spel op het beginscherm heeft staan, kan hem daar plakken bij **Link gekregen?**.
 
 ## Als app op je telefoon
 
