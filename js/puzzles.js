@@ -22,4 +22,5 @@ export const PUZZLES = [
   { id: 'sudoku', load: () => import('./puzzle-sudoku.js') },
   { id: 'bubbel', mini: true, load: () => import('./puzzle-bubbel.js') },
   { id: 'gieten', mini: true, load: () => import('./puzzle-gieten.js') },
+  { id: 'pong', mini: true, load: () => import('./puzzle-pong.js') },
 ];

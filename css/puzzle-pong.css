@@ -1,0 +1,113 @@
+/* Pong (js/puzzle-pong.js). Same tokens and parts as style.css and modes.css. */
+
+/* ---- choosing --------------------------------------------------------------------- */
+.pg-inner { max-width: 760px; }
+.pg-panel { display: grid; gap: 18px; }
+#pong .menu-notice { margin: 0 0 16px; }
+#pong .menu-notice[hidden] { display: none; }
+#pong fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+#pong legend { padding: 0; margin: 0 0 8px; font-weight: 900; font-size: .82rem; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-soft); }
+#pong fieldset label { position: relative; display: flex; cursor: pointer; }
+#pong fieldset input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pg-tile {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px 12px; text-align: center;
+  border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow); border: 3px solid transparent; transition: transform .15s ease, border-color .15s ease;
+}
+.pg-buds { display: flex; justify-content: center; height: 34px; }
+.pg-buds svg { width: 34px; height: 34px; flex: none; }
+.pg-buds svg + svg { margin-left: -6px; }
+#pong .pg-tile b { display: block; font-size: 1.05rem; }
+#pong .pg-tile small { display: block; color: var(--ink-soft); font-size: .84rem; font-weight: 700; line-height: 1.3; }
+#pong fieldset input:checked + .pg-tile { border-color: var(--accent); background: #fff3e2; }
+#pong fieldset input:checked + .pg-tile::after {
+  content: "\2713"; position: absolute; top: -9px; right: -7px; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--accent-2); color: #fff; font-weight: 900; font-size: .9rem;
+}
+#pong fieldset input:focus-visible + .pg-tile { outline: 3px solid var(--gold); outline-offset: 2px; }
+#pong fieldset label:active .pg-tile { transform: scale(.97); }
+.pg-pick { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.pg-pick .btn { width: 56px; min-height: 56px; padding: 0; flex: none; }
+.pg-pick .btn:disabled { opacity: .35; cursor: default; }
+.pg-next .ico { transform: scaleX(-1); }
+.pg-which { display: grid; justify-items: center; min-width: 160px; line-height: 1.25; }
+.pg-which b { font-size: 1.45rem; }
+.pg-which small { font-weight: 800; color: var(--ink-soft); }
+.pg-start { justify-self: center; min-width: min(280px, 100%); }
+
+/* ---- the board ---------------------------------------------------------------------- */
+#pong-play {
+  --glass-bg: rgba(255, 247, 235, .93); --glass-blur: none; overflow: hidden; gap: 6px;
+  padding: calc(6px + var(--sat)) calc(4px + var(--sar)) calc(6px + var(--sab)) calc(4px + var(--sal));
+  background: #24583a; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+#pong-play.active, #pong-play.leaving { display: grid; grid-template: "top" auto "say" auto "stage" minmax(0, 1fr) "foot" auto / minmax(0, 1fr); }
+.pg-top { grid-area: top; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 4px; }
+.pg-name { display: grid; justify-items: center; align-content: center; min-height: 44px; padding: 0 20px; border-radius: 999px; line-height: 1.15; }
+.pg-name b { font-size: 1.05rem; }
+.pg-name small { font-size: .74rem; font-weight: 800; color: var(--ink-soft); }
+.pg-say {
+  grid-area: say; justify-self: center; margin: 0; max-width: 100%; padding: 6px 14px; border-radius: 16px; background: var(--paper);
+  color: var(--ink); font-weight: 800; font-size: clamp(.84rem, 2.6vmin, 1.1rem); line-height: 1.3; text-align: center; box-shadow: 0 3px 8px rgba(0, 0, 0, .25);
+  min-height: calc(2.6em + 12px); display: grid; align-content: center;
+}
+#pong-play[data-theme="gras"] { background: #24583a; }
+#pong-play[data-theme="strand"] { background: #7a5528; }
+#pong-play[data-theme="ijs"] { background: #1f4d73; }
+#pong-play[data-theme="kermis"] { background: #55224a; }
+#pong-play[data-theme="ruimte"] { background: #121130; }
+.pg-buds { gap: 5px; align-items: center; }
+.pg-buds i { width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid var(--ink); background: #fff; }
+.pg-buds::before { content: ""; width: 9px; height: 30px; border-radius: 5px; border: 2.5px solid var(--ink); background: #58b7ff; }
+.pg-two { justify-self: center; min-width: min(280px, 100%); }
+.pg-stage { grid-area: stage; position: relative; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; }
+.pg-foot { grid-area: foot; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.pg-foot .btn { min-height: 52px; min-width: 56px; padding: 0 16px; }
+.pg-foot .btn:disabled { opacity: .5; cursor: default; }
+.pg-foot .btn .ico { width: 24px; height: 24px; }
+.pg-board { flex: none; border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 3px rgba(255, 255, 255, .45); cursor: pointer; visibility: hidden; outline: none; }
+#pong-play.ready .pg-board { visibility: visible; }
+.pg-board canvas { display: block; width: 100%; height: 100%; }
+.pg-voice { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---- result ------------------------------------------------------------------------------ */
+#pong-win h2 { font-size: 1.6rem; line-height: 1.15; }
+#pong-win .win-actions .btn { flex: 1 1 auto; min-width: 0; padding: 0 16px; white-space: nowrap; }
+.pg-verdict { margin: 0; color: var(--ink-soft); font-weight: 700; }
+
+/* ---- wide screens: the buttons beside the board --------------------------------------- */
+@media (orientation: landscape) and (min-aspect-ratio: 6/5) {
+  #pong-play.active, #pong-play.leaving {
+    grid-template: "top stage foot" auto "say stage foot" minmax(0, 1fr) / clamp(84px, 15vw, 200px) minmax(0, 1fr) clamp(84px, 15vw, 200px);
+    column-gap: 6px;
+  }
+  .pg-top { flex-wrap: wrap; justify-content: center; align-content: start; padding: 0; }
+  .pg-name { order: 3; width: 100%; padding: 2px 4px; border-radius: 14px; text-align: center; }
+  .pg-say { align-self: start; min-height: 0; padding: 8px 6px; margin-top: 4px; }
+  .pg-foot { flex-direction: column; justify-content: center; }
+  .pg-foot .btn { flex-direction: column; gap: 2px; width: min(100%, 120px); min-height: 72px; padding: 6px; border-radius: 18px; }
+}
+@media (max-width: 600px) { #pong fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+@media (max-width: 420px) {
+  #pong .pg-tile b { font-size: .95rem; }
+  #pong .pg-tile small { font-size: .76rem; }
+  .pg-buds svg { width: 28px; height: 28px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #pong .page-inner { padding-top: calc(8px + var(--sat)); padding-bottom: calc(10px + var(--sab)); }
+  #pong .page-head { margin-bottom: 8px; align-items: center; }
+  #pong .page-sub { display: none; }
+  .pg-panel { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+  .pg-panel fieldset { grid-column: 1 / -1; }
+  #pong .pg-tile { padding: 8px 4px; }
+  .pg-say { font-size: .8rem; }
+}
+@media (max-height: 460px) {
+  #pong-win .win-card { width: min(520px, 100%); }
+  #pong-win h2 { font-size: 1.35rem; margin: 0 0 4px; }
+  #pong-win .win-actions { flex-wrap: nowrap; }
+  #pong-win .win-actions .btn { min-height: 48px; }
+}
+@media (max-width: 400px) and (orientation: portrait) { .pg-foot { gap: 6px; } .pg-foot .btn { padding: 0 11px; gap: 5px; } }
+.pg-stage { touch-action: none; }
+/* On a phone on its side the two ways to play stand beside the number. */
+@media (max-height: 500px) and (orientation: landscape) { .pg-panel { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); } .pg-panel > .btn { min-width: 0; width: 100%; padding: 0 8px; } }
