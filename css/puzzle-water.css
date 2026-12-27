@@ -1,0 +1,105 @@
+/* Waterleiding (js/puzzle-water.js). Same tokens and parts as style.css and modes.css. */
+
+/* ---- choosing --------------------------------------------------------------------- */
+.wl-inner { max-width: 760px; }
+.wl-panel { display: grid; gap: 18px; }
+#water .menu-notice { margin: 0 0 16px; }
+#water .menu-notice[hidden] { display: none; }
+#water fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+#water legend { padding: 0; margin: 0 0 8px; font-weight: 900; font-size: .82rem; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-soft); }
+#water fieldset label { position: relative; display: flex; cursor: pointer; }
+#water fieldset input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.wl-tile {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px 12px; text-align: center;
+  border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow); border: 3px solid transparent; transition: transform .15s ease, border-color .15s ease;
+}
+.wl-buds { display: flex; justify-content: center; height: 34px; }
+.wl-buds svg { width: 34px; height: 34px; flex: none; }
+.wl-buds svg + svg { margin-left: -6px; }
+#water .wl-tile b { display: block; font-size: 1.05rem; }
+#water .wl-tile small { display: block; color: var(--ink-soft); font-size: .84rem; font-weight: 700; line-height: 1.3; }
+#water fieldset input:checked + .wl-tile { border-color: var(--accent); background: #fff3e2; }
+#water fieldset input:checked + .wl-tile::after {
+  content: "\2713"; position: absolute; top: -9px; right: -7px; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--accent-2); color: #fff; font-weight: 900; font-size: .9rem;
+}
+#water fieldset input:focus-visible + .wl-tile { outline: 3px solid var(--gold); outline-offset: 2px; }
+#water fieldset label:active .wl-tile { transform: scale(.97); }
+.wl-pick { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.wl-pick .btn { width: 56px; min-height: 56px; padding: 0; flex: none; }
+.wl-pick .btn:disabled { opacity: .35; cursor: default; }
+.wl-next .ico { transform: scaleX(-1); }
+.wl-which { display: grid; justify-items: center; min-width: 160px; line-height: 1.25; }
+.wl-which b { font-size: 1.45rem; }
+.wl-which small { font-weight: 800; color: var(--ink-soft); }
+.wl-start { justify-self: center; min-width: min(280px, 100%); }
+
+/* ---- the board ---------------------------------------------------------------------- */
+#water-play {
+  --glass-bg: rgba(255, 247, 235, .93); --glass-blur: none; overflow: hidden; gap: 6px;
+  padding: calc(6px + var(--sat)) calc(4px + var(--sar)) calc(6px + var(--sab)) calc(4px + var(--sal));
+  background: #6b8f4a; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+#water-play.active, #water-play.leaving { display: grid; grid-template: "top" auto "say" auto "stage" minmax(0, 1fr) "foot" auto / minmax(0, 1fr); }
+.wl-top { grid-area: top; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 4px; }
+.wl-name { display: grid; justify-items: center; align-content: center; min-height: 44px; padding: 0 20px; border-radius: 999px; line-height: 1.15; }
+.wl-name b { font-size: 1.05rem; }
+.wl-name small { font-size: .74rem; font-weight: 800; color: var(--ink-soft); }
+.wl-say {
+  grid-area: say; justify-self: center; margin: 0; max-width: 100%; padding: 6px 14px; border-radius: 16px; background: var(--paper);
+  color: var(--ink); font-weight: 800; font-size: clamp(.84rem, 2.6vmin, 1.1rem); line-height: 1.3; text-align: center; box-shadow: 0 3px 8px rgba(0, 0, 0, .25);
+  min-height: calc(2.6em + 12px); display: grid; align-content: center;
+}
+#water-play[data-theme="kas"] { background: #5d8f74; }
+#water-play[data-theme="strandtuin"] { background: #4d9db5; }
+#water-play[data-theme="daktuin"] { background: #8b7c86; }
+#water-play[data-theme="nacht"] { background: #1c2238; }
+.wl-stage { grid-area: stage; position: relative; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; }
+.wl-foot { grid-area: foot; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.wl-foot .btn { min-height: 52px; min-width: 56px; padding: 0 16px; }
+.wl-foot .btn:disabled { opacity: .5; cursor: default; }
+.wl-foot .btn .ico { width: 24px; height: 24px; }
+.wl-undo .ico { transform: scaleX(-1); }
+.wl-board { flex: none; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 3px var(--ink), 0 10px 24px rgba(0, 0, 0, .35); touch-action: none; cursor: pointer; visibility: hidden; outline: none; }
+#water-play.ready .wl-board { visibility: visible; }
+.wl-board canvas { display: block; width: 100%; height: 100%; }
+.wl-voice { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---- result ------------------------------------------------------------------------------ */
+#water-win h2 { font-size: 1.6rem; line-height: 1.15; }
+#water-win .win-actions .btn { flex: 1 1 auto; min-width: 0; padding: 0 16px; white-space: nowrap; }
+.wl-verdict { margin: 0; color: var(--ink-soft); font-weight: 700; }
+
+/* ---- wide screens: the buttons beside the board --------------------------------------- */
+@media (orientation: landscape) and (min-aspect-ratio: 6/5) {
+  #water-play.active, #water-play.leaving {
+    grid-template: "top stage foot" auto "say stage foot" minmax(0, 1fr) / clamp(84px, 15vw, 200px) minmax(0, 1fr) clamp(84px, 15vw, 200px);
+    column-gap: 6px;
+  }
+  .wl-top { flex-wrap: wrap; justify-content: center; align-content: start; padding: 0; }
+  .wl-name { order: 3; width: 100%; padding: 2px 4px; border-radius: 14px; text-align: center; }
+  .wl-say { align-self: start; min-height: 0; padding: 8px 6px; margin-top: 4px; }
+  .wl-foot { flex-direction: column; justify-content: center; }
+  .wl-foot .btn { flex-direction: column; gap: 2px; width: min(100%, 120px); min-height: 72px; padding: 6px; border-radius: 18px; }
+}
+@media (max-width: 600px) { #water fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+@media (max-width: 420px) {
+  #water .wl-tile b { font-size: .95rem; }
+  #water .wl-tile small { font-size: .76rem; }
+  .wl-buds svg { width: 28px; height: 28px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #water .page-inner { padding-top: calc(8px + var(--sat)); padding-bottom: calc(10px + var(--sab)); }
+  #water .page-head { margin-bottom: 8px; align-items: center; }
+  #water .page-sub { display: none; }
+  .wl-panel { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+  .wl-panel fieldset { grid-column: 1 / -1; }
+  #water .wl-tile { padding: 8px 4px; }
+  .wl-say { font-size: .8rem; }
+}
+@media (max-height: 460px) {
+  #water-win .win-card { width: min(520px, 100%); }
+  #water-win h2 { font-size: 1.35rem; margin: 0 0 4px; }
+  #water-win .win-actions { flex-wrap: nowrap; }
+  #water-win .win-actions .btn { min-height: 48px; }
+}

@@ -205,6 +205,9 @@ Added 2026-12-25, with six new puzzles (`kleur`, `weg`, `punten`, `doolhof`, `sp
 - Heavy data stays out of the start of the page: `js/puzzle-kleur-thumbs.js` (written by `tools/kleur-thumbs.js`)
   is only loaded with the gallery; `js/puzzle-rugzak-bags.js` (written by `tools/rugzak-bags.mjs`) holds the first
   200 bags of every level, so that a slow device does not have to make them.
+- `js/puzzle-water-boards.js` (2026-12-27, written by `tools/water-make.mjs`) holds all gardens of Waterleiding: 300 of
+  every level (Meester 165), each with exactly one solution, then the same ones turned and mirrored. Only add at the end of what
+  is there AND keep the old length in the numbering, or every number after it changes.
 - Numbered puzzles never change once they are out: number 12 is the same one for everybody. (One exception, 2026-12-27:
   Spoorbaan moeilijk from 61 on had lost its false track and was remade.) The `*-check.mjs` of
   a puzzle in `tools/` proves that all of them can be solved.
