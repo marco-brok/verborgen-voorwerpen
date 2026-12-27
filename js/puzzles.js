@@ -11,6 +11,7 @@ export const PUZZLES = [
   { id: 'memory', kids: true, load: () => import('./puzzle-memory.js') },
   { id: 'opruim', kids: true, load: () => import('./puzzle-opruim.js') },
   { id: 'schaduw', kids: true, load: () => import('./puzzle-schaduw.js') },
+  { id: 'samen', kids: true, load: () => import('./puzzle-samen.js') },
   { id: 'knikker', kids: true, load: () => import('./puzzle-knikker.js') },
   { id: 'parkeer', kids: true, load: () => import('./puzzle-parkeer.js') },
   { id: 'robot', kids: true, load: () => import('./puzzle-robot.js') },

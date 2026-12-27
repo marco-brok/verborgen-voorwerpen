@@ -111,6 +111,7 @@
 :is(.tile[data-puzzle="pong"] .tile-art, .tile-art[data-puzzle="pong"]) { background: linear-gradient(160deg, #cdebb8, #8cc47a); }
 :is(.tile[data-puzzle="crypto"] .tile-art, .tile-art[data-puzzle="crypto"]) { background: linear-gradient(160deg, #d9cdf2, #a58bd0); }
 :is(.tile[data-puzzle="schaduw"] .tile-art, .tile-art[data-puzzle="schaduw"]) { background: linear-gradient(160deg, #ffedb8, #f3bf6b); }
+:is(.tile[data-puzzle="samen"] .tile-art, .tile-art[data-puzzle="samen"]) { background: linear-gradient(160deg, #ffd9cf, #f09f8f); }
 :is(.tile[data-puzzle="kruis"] .tile-art, .tile-art[data-puzzle="kruis"]) { background: linear-gradient(160deg, #fbe6b4, #e6b968); }
 :is(.tile[data-puzzle="rugzak"] .tile-art, .tile-art[data-puzzle="rugzak"]) { background: linear-gradient(160deg, #ead9bf, #cfa877); }
 

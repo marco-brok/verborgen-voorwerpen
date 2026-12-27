@@ -1,0 +1,26 @@
+/* Wat hoort bij elkaar? (js/puzzle-samen.js). Everything big, for little hands. The top and the party come from puzzle-opruim.css. */
+#samen { --ground: #cfeaf2; --plank: #b98a58; flex-direction: column; overflow: hidden; background: var(--ground); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#samen[data-round="1"] { --ground: #dcefc9; }
+#samen[data-round="2"] { --ground: #ffdf9c; }
+#samen[data-round="3"] { --ground: #f8d9d6; }
+#samen[data-round="4"] { --ground: #ded6f3; }
+.sm-room { width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.sm-cards { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; margin: 0 calc(4px + var(--sar, 0px)) 0 calc(4px + var(--sal, 0px)); }
+.sm-card { position: relative; width: var(--s, 90px); height: var(--s, 90px); padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; touch-action: none; transition: transform .3s cubic-bezier(.3, 1.3, .5, 1); }
+.sm-card > span { display: block; width: 91%; padding: 8%; border-radius: 20%; border: 3px solid #3b2a20; background: #fffaf2; box-shadow: 0 4px 0 rgba(59, 42, 32, .35); animation: op-in .4s var(--d) backwards cubic-bezier(.3, 1.4, .5, 1); }
+.sm-card svg, .sm-shelf svg { display: block; width: 100%; height: auto; pointer-events: none; }
+.sm-card.picked { transform: scale(1.05); }
+.sm-card.picked > span, .sm-card.lit > span { background: #ffe47a; box-shadow: 0 0 0 5px #f7a02f; }
+.sm-card.held { z-index: 5; transition: none; }
+.sm-card.going { z-index: 4; }
+.sm-card.going > span { background: #cdebb8; }
+.sm-card:focus-visible { outline: 4px solid #3b2a20; outline-offset: -2px; border-radius: 22px; }
+.sm-card.hop > span, .sm-shelf .hop { animation: op-hop .5s ease; }
+.sm-card.no > span { animation: op-no .45s ease; }
+/* The shelf with what was found. */
+.sm-shelf { flex: none; display: flex; justify-content: center; gap: 2%; height: calc(clamp(58px, 13vh, 130px) + var(--sab)); padding: 6px 8px calc(10px + var(--sab)); background: #ecc995; border-top: 8px solid var(--plank); }
+.sm-shelf > div { flex: 0 1 auto; height: 100%; aspect-ratio: 1.75; min-width: 0; display: flex; justify-content: center; align-items: center; border-radius: 14px; background: rgba(120, 75, 30, .16); }
+#samen[data-kind="anders"] .sm-shelf > div { aspect-ratio: 1.1; }
+.sm-shelf span { flex: 0 1 46%; min-width: 0; }
+#samen[data-kind="anders"] .sm-shelf span { flex-basis: 74%; }
+@media (prefers-reduced-motion: reduce) { #samen *, #samen *::before { animation: none !important; transition: none !important; } }
