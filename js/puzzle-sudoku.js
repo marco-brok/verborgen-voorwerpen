@@ -4,18 +4,24 @@
 // What each level promises (every puzzle has exactly ONE solution, and nothing ever needs guessing):
 //   makkelijk  4×4, blocks 2×2        solvable with naked and hidden singles alone
 //   normaal    6×6, blocks 3 wide × 2 solvable with naked and hidden singles alone
-//   moeilijk   the same, fewer givens  also allows "locked candidates" (a picture that in a block can only
-//                                      sit on one line, or the other way round) and naked pairs
+//   moeilijk   6×6, blocks 3 wide × 2 cannot be done with singles alone: it takes "locked candidates" (a picture that in a
+//                                      block can only sit on one line, or the other way round) or naked pairs as well
+//   meester    8×8, blocks 4 wide × 2 the same, several times over
+// Puzzles like the last two hardly ever turn up by chance. They were looked for beforehand (tools/sudoku-make.mjs, checked by
+// tools/sudoku-check.mjs) and are shuffled in a way that keeps them exactly as hard.
 //
 //   vv:sudoku:save       the puzzle in progress
 //   vv:sudoku:best:<lv>  { time, stars }
 //   vv:sudoku:level · vv:sudoku:room · vv:sudoku:conflicts
 
+import { HARD } from './puzzle-sudoku-hard.js';
+
 // ---- the rules ------------------------------------------------------------------------------------
 export const LEVELS = {
   makkelijk: { label: 'Makkelijk', n: 4, bw: 2, bh: 2, givens: 7, depth: 1, sub: '4 plaatjes, lekker rustig' },
   normaal: { label: 'Normaal', n: 6, bw: 3, bh: 2, givens: 16, depth: 1, sub: '6 plaatjes, goed kijken' },
-  moeilijk: { label: 'Moeilijk', n: 6, bw: 3, bh: 2, givens: 10, depth: 2, sub: '6 plaatjes, weinig om mee te beginnen' },
+  moeilijk: { label: 'Moeilijk', n: 6, bw: 3, bh: 2, givens: 10, depth: 2, sub: '6 plaatjes, echt nadenken' },
+  meester: { label: 'Meester', n: 8, bw: 4, bh: 2, givens: 18, depth: 2, sub: '8 plaatjes, voor doorzetters' },
 };
 
 const geos = new Map();
@@ -163,11 +169,24 @@ function fullGrid(g, rnd) {
   return grid;
 }
 
+// Another puzzle that is just as hard: other pictures, rows changed within their band, bands and columns likewise.
+export function remix(text, L, rnd = Math.random) {
+  const { n, bw, bh } = L, g = geometry(L);
+  const lines = (size) => shuffle([...Array(n / size).keys()], rnd).flatMap((b) => shuffle([...Array(size).keys()], rnd).map((k) => b * size + k));
+  const rows = lines(bh), cols = lines(bw), names = shuffle([...Array(n).keys()], rnd);
+  const puzzle = [];
+  for (const r of rows) for (const c of cols) { const v = text[r * n + c]; puzzle.push(v === '.' ? -1 : names[+v]); }
+  const solution = puzzle.slice();
+  for (let s; (s = nextStep(solution, g, L.depth));) solution[s.cell] = s.value;
+  return { solution, puzzle };
+}
+
 // Cells are taken away from a full grid as long as the level's reasoning still solves what is left
 // (which also means the solution stays the only one). Some grids get stuck above the wished number
 // of givens; then another grid is tried, and the emptiest one wins.
 export function makePuzzle(level, rnd = Math.random) {
-  const L = LEVELS[level], g = geometry(L);
+  const L = LEVELS[level], g = geometry(L), hard = HARD[level];
+  if (hard) return remix(hard[Math.floor(rnd() * hard.length)], L, rnd);
   let best = null;
   for (let attempt = 0; attempt < 12; attempt++) {
     const solution = fullGrid(g, rnd), puzzle = solution.slice();
@@ -178,7 +197,7 @@ export function makePuzzle(level, rnd = Math.random) {
       if (solvable(puzzle, g, L.depth)) left--; else puzzle[i] = solution[i];
     }
     if (!best || left < best.left) best = { solution, puzzle, left };
-    if (left <= L.givens + (level === 'moeilijk' ? 1 : 0)) break;
+    if (left <= L.givens) break;
   }
   return { solution: best.solution, puzzle: best.puzzle };
 }
@@ -219,6 +238,7 @@ export const info = {
 export const medals = [
   { id: 'sudoku', name: 'Alles op zijn plek', how: 'Los een Plaatjessudoku op.', icon: 'grid' },
   { id: 'sudokuknap', name: 'Knappe kop', how: 'Los een Plaatjessudoku op Moeilijk op zonder hint.', icon: 'star' },
+  { id: 'sudokumeester', name: 'Puzzelmeester', how: 'Los een Plaatjessudoku op Meester op zonder hint.', icon: 'star' },
 ];
 
 // ---- the screen ------------------------------------------------------------------------------------
@@ -242,7 +262,7 @@ export function create(o) {
   const levelNow = () => { const l = store.get('sudoku:level', 'makkelijk'); return Object.hasOwn(LEVELS, l) ? l : 'makkelijk'; };
   const getBest = (lv) => { const b = store.get(`sudoku:best:${lv}`, null); return b && Number.isFinite(b.time) ? { time: b.time, stars: Math.min(3, Math.max(1, +b.stars || 1)) } : null; };
   function best() {
-    const lv = [levelNow(), 'moeilijk', 'normaal', 'makkelijk'].find(getBest);
+    const lv = [levelNow(), 'meester', 'moeilijk', 'normaal', 'makkelijk'].find(getBest);
     return lv ? `Beste tijd ${fmt(getBest(lv).time)}` : '';
   }
   // The saved puzzle, or null when there is none or it makes no sense.
@@ -454,7 +474,7 @@ export function create(o) {
     const mine = ++token;
     store.set('sudoku:level', level);
     const L = LEVELS[level], last = store.get('sudoku:room', '');
-    const rooms = shuffle(sceneIds.filter((id) => Object.hasOwn(PICKS, id)), Math.random);
+    const rooms = shuffle(sceneIds.filter((id) => pickList(id).length >= L.n), Math.random);
     rooms.sort((a, b) => (a === last) - (b === last));
     loading(L, 'Plaatjes zoeken…');
     for (const room of rooms.slice(0, 3)) {
@@ -523,7 +543,7 @@ export function create(o) {
         b.setAttribute('role', 'gridcell');
         b.dataset.i = i;
         b.style.setProperty('--d', `${(r + c) * 70}ms`);
-        b.innerHTML = `<span class="su-pic"></span><span class="su-small" aria-hidden="true">${L.n === 6 ? '<i></i>'.repeat(6) : ''}</span><span class="su-bang" aria-hidden="true">!</span>`;
+        b.innerHTML = `<span class="su-pic"></span><span class="su-small" aria-hidden="true">${L.n > 4 ? '<i></i>'.repeat(L.n) : ''}</span><span class="su-bang" aria-hidden="true">!</span>`;
         tappable(b, () => tapCell(i));
         b.addEventListener('focus', () => { if (G) { G.focus = i; rove(); } });
         row.append(b);
@@ -542,7 +562,7 @@ export function create(o) {
       ui.bar.append(b);
       return b;
     });
-    ui.notes.hidden = L.n !== 6;
+    ui.notes.hidden = L.n < 6;
     ui.room.textContent = scene.title || s.room;
     ui.lvl.textContent = L.label;
     ui.game.classList.remove('loading');
@@ -593,8 +613,8 @@ export function create(o) {
       b.className = ['su-cell', given && 'given', v >= 0 && 'filled', i === G.sel && 'sel', peers.has(i) && 'peer', shown >= 0 && v === shown && 'same',
         clash && 'clash', h?.cell === i && 'hinted', h?.around.has(i) && h.cell !== i && 'around'].filter(Boolean).join(' ');
       b.querySelector('.su-pic').className = `su-pic${v >= 0 ? ` su-s${v}` : ''}`;
-      if (L.n === 6) b.querySelector('.su-small').classList.toggle('few', small.length <= 4);
-      if (L.n === 6) [...b.querySelector('.su-small').children].forEach((n, k) => { n.className = small.includes(k) ? `su-s${k}${G.pen === k ? ' lit' : ''}` : ''; });
+      if (L.n > 4) b.querySelector('.su-small').className = `su-small${small.length <= 4 ? ' few' : small.length <= 6 ? ' some' : ''}`;
+      if (L.n > 4) [...b.querySelector('.su-small').children].forEach((n, k) => { n.className = small.includes(k) ? `su-s${k}${G.pen === k ? ' lit' : ''}` : ''; });
       const what = v >= 0 ? pics[v].low : small.length ? `leeg, kleine plaatjes: ${small.map((k) => pics[k].low).join(', ')}` : 'leeg';
       b.setAttribute('aria-label', `Rij ${Math.floor(i / L.n) + 1}, kolom ${(i % L.n) + 1}, ${what}${given ? ', vast' : ''}${clash ? ', staat dubbel' : ''}${h?.cell === i ? ', hint' : ''}`);
       b.setAttribute('aria-selected', String(i === G.sel));
@@ -721,7 +741,7 @@ export function create(o) {
     save();
   }
   function toggleNotes() {
-    if (!live() || G.L.n !== 6) return;
+    if (!live() || G.L.n < 6) return;
     G.noting = !G.noting;
     sfx('tick');
     paint();
@@ -782,6 +802,7 @@ export function create(o) {
     store.set('sudoku:save', null);
     o.award('sudoku');
     if (level === 'moeilijk' && !hints) o.award('sudokuknap');
+    if (level === 'meester' && !hints) o.award('sudokumeester');
     G.sel = G.pen = -1;
     G.hint = null;
     G.noting = false;
