@@ -8,10 +8,12 @@
 // Other squares: 'shed' (the train waits, leaves through `shedDir`), 'stat' (the station, entered
 // through `statDir`) and 'obj' (a tree, a pond …, no track).
 //
+// On 'meester' the passengers have numbers (`ordered`): `pass` is the order in which they get on.
+//
 // A track is always made in the upright shape (never more columns than rows), so track 12 is the same
 // for everybody. A wide screen shows it mirrored over the diagonal (see transpose()).
 
-export const LEVELS = ['makkelijk', 'normaal', 'moeilijk'];
+export const LEVELS = ['makkelijk', 'normaal', 'moeilijk', 'meester'];     // the place is part of the seed: only add at the end
 export const SCENERY = 6;                       // kinds of things per landscape
 const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
 
@@ -40,7 +42,8 @@ const rotFor = (t, a, b) => (t === 's' ? a & 1 : t === 'x' ? 0 : ((a + 1) & 3) =
 
 // ---- what is on the rails now ----------------------------------------------------------------
 // Follows the track from the shed. `steps` are the pieces the train can reach, `end` says where the
-// rails stop: the square and side that would have to take them on.
+// rails stop: the square and side that would have to take them on. `early` are the passengers (squares)
+// the train meets before their turn.
 export function follow(p, rots) {
   const steps = [], seen = new Set();
   let i = neighbour(p, p.shed, p.shedDir), side = p.shedDir ^ 2, from = p.shed, out = p.shedDir;
@@ -62,7 +65,10 @@ export function follow(p, rots) {
   }
   const on = new Set(steps.map((s) => s.i));
   const missed = p.pass.filter((q) => !on.has(q));
-  return { steps, reached, missed, won: reached && !missed.length, end: { from, side: out } };
+  let turn = 0;
+  const early = [];
+  if (p.ordered) for (const s of steps) if (p.pass.includes(s.i)) { if (p.pass[turn] === s.i) turn++; else early.push(s.i); }
+  return { steps, reached, missed, early, won: reached && !missed.length && !early.length, end: { from, side: out } };
 }
 
 // ---- solving ---------------------------------------------------------------------------------
@@ -70,7 +76,7 @@ export function follow(p, rots) {
 // solution is the measure of how hard a track is: that is what somebody has to puzzle through.
 export function solve(p, { budget = 20000, max = 20, everybody = true } = {}) {
   const n = p.cols * p.rows, used = new Uint8Array(n), waits = new Uint8Array(n);
-  for (const q of p.pass) waits[q] = 1;
+  p.pass.forEach((q, k) => { waits[q] = k + 1; });
   const need = everybody ? p.pass.length : 0, goal = neighbour(p, p.stat, p.statDir);
   const seen = new Uint32Array(n), queue = new Int16Array(n);
   let stamp = 0, nodes = 0, got = 0, shortest = 1e9, done = false;
@@ -110,6 +116,7 @@ export function solve(p, { budget = 20000, max = 20, everybody = true } = {}) {
     if (!isPiece(c)) return;
     const axis = c.t === 'x' ? 1 << (side & 1) : 3;
     if (used[i] & axis) return;
+    if (p.ordered && need && waits[i] && !used[i] && waits[i] !== got + 1) return;        // not their turn yet
     if (++nodes > budget) { done = true; return; }
     const fresh = !used[i];
     used[i] |= axis;
@@ -149,6 +156,13 @@ export function recipe(level, n) {
     return {
       cols, rows, length: Math.round(cells * (0.46 + 0.1 * p)), pass: n <= 5 ? 1 : 2, cross: n > 14 && n % 3 === 0 ? 1 : 0,
       extra: 0.5 + 0.35 * p, fixed: n > 10 ? 1 : 0, wrong: 99, pool: 6, from: 0.25, to: 0.85,
+    };
+  }
+  if (level === 'meester') {
+    const [cols, rows] = n <= 4 ? [7, 9] : n <= 14 ? [8, 9] : [8, 10];
+    return {
+      cols, rows, length: Math.round(cols * rows * (0.48 + 0.06 * p)), pass: n <= 4 ? 4 : n <= 30 ? 5 : 6, ordered: true,
+      cross: n <= 4 ? 2 : n <= 30 ? 3 : 4, extra: 0.95 + 0.05 * p, fixed: n <= 14 ? 2 : 1, wrong: 99, budget: 9000, pool: 40, from: 0.8, to: 1,
     };
   }
   const [cols, rows] = n <= 8 ? [6, 7] : n <= 20 ? [7, 7] : [7, 8];
@@ -244,7 +258,7 @@ function build(level, n, R) {
   const free = [];
   for (let i = 0; i < size; i++) if (!cells[i]) free.push(i);
   for (let i = free.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [free[i], free[j]] = [free[j], free[i]]; }
-  const extras = r.extra < 1 && level !== 'makkelijk' ? Math.round(free.length * r.extra) : Math.min(free.length, r.extra);
+  const extras = level !== 'makkelijk' ? Math.round(free.length * r.extra) : Math.min(free.length, r.extra);
   let thing = Math.floor(R() * SCENERY);            // each kind in turn: no row of six crabs
   free.forEach((i, k) => {
     if (k < extras) {
@@ -261,7 +275,7 @@ function build(level, n, R) {
     cells[i].fixed = true;
   }
   return {
-    level, n, cols, rows, cells, shed: w.shed, shedDir: w.shedDir, stat: last.i, statDir: last.in, pass,
+    level, n, cols, rows, cells, shed: w.shed, shedDir: w.shedDir, stat: last.i, statDir: last.in, pass, ordered: !!r.ordered,
     route: route.map((s) => ({ i: s.i, in: s.in, out: s.out })), recipe: r,
   };
 }
@@ -295,7 +309,7 @@ export function makeTrack(level, n) {
   const all = [];
   for (let k = 0; k < r.pool; k++) {
     const p = build(level, n, R);
-    all.push({ p, k, h: solve(p, { budget: 3000 }).hardness });
+    all.push({ p, k, h: solve(p, { budget: r.budget || 3000 }).hardness });
   }
   all.sort((a, b) => a.h - b.h || a.k - b.k);
   const q = r.from + (r.to - r.from) * Math.min(1, (n - 1) / 40);

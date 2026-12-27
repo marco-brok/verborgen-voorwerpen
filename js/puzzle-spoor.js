@@ -3,7 +3,7 @@
 // screen (level and track number), the board, the ride, the result. Rules and tracks are in
 // puzzle-spoor-data.js, the drawings are below.
 //
-//   vv:spoor:setup         = { level, n: { makkelijk, normaal, moeilijk } }   what was chosen last
+//   vv:spoor:setup         = { level, n: { makkelijk, normaal, moeilijk, meester } }   what was chosen last
 //   vv:spoor:prog:<level>  = { top, stars: { n: 1|2|3 } }                     opened and finished
 //   vv:spoor:save:<level>  = { v: 1, n, wide, rots: [0..3], hints, when }     the track half done
 //
@@ -201,8 +201,8 @@ function groundSvg(p, theme) {
 const ICON = `<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="#3b2a20" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M4 42h40M8 39v6M18 39v6M28 39v6M38 39v6" fill="none"/><path d="M9 18h14v18H9z" fill="#c0453a"/><path d="M23 23h17v13H23z" fill="#3f8f5a"/><path d="M7 14h18v5H7zM31 14h7v9h-7z" fill="#3b2a20"/><path d="M13 22h6v6h-6z" fill="#cfe6f2"/><circle cx="14" cy="36" r="5" fill="#f6b92b"/><circle cx="27" cy="37" r="4" fill="#f6b92b"/><circle cx="37" cy="37" r="4" fill="#f6b92b"/></g><g fill="#fffaf2" stroke="#3b2a20" stroke-width="1.8"><circle cx="34" cy="8" r="4"/><circle cx="42" cy="5" r="3"/></g></svg>`;
 
 // ---- the game ------------------------------------------------------------------------------------
-const NAMES = { makkelijk: 'Makkelijk', normaal: 'Normaal', moeilijk: 'Moeilijk' };
-const ABOUT = { makkelijk: 'Een kleine baan', normaal: 'Met reizigers', moeilijk: 'Groot, met bruggen' };
+const NAMES = { makkelijk: 'Makkelijk', normaal: 'Normaal', moeilijk: 'Moeilijk', meester: 'Meester' };
+const ABOUT = { makkelijk: 'Een kleine baan', normaal: 'Met reizigers', moeilijk: 'Groot, met bruggen', meester: 'Reizigers op volgorde' };
 const SIDES = ['boven', 'rechts', 'onder', 'links'];
 const MAX_N = 9999;
 // The train in cells: where each vehicle's middle is behind the loco's, and how long each is.
@@ -220,6 +220,7 @@ export const info = {
 export const medals = [
   { id: 'spoor', name: 'Machinist', how: 'Breng de trein bij Spoorbaan naar het station.', icon: 'check' },
   { id: 'spoorster', name: 'Stationschef', how: 'Haal 3 sterren op 5 banen van Spoorbaan bij Moeilijk.', icon: 'star' },
+  { id: 'spoormeester', name: 'Spoormeester', how: 'Haal 3 sterren op 5 banen van Spoorbaan bij Meester.', icon: 'star' },
 ];
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -472,7 +473,7 @@ export function create(o) {
       }).join('');
       over.innerHTML = `<span class="sp-shed" style="${place(p.shed)}">${`<span class="sp-turn" style="transform:rotate(${((p.shedDir + 3) & 3) * 90}deg)">${img('shed')}</span>`}</span>`
 
-        + p.pass.map((i, k) => `<span class="sp-pass" data-i="${i}" style="${place(i)};--d:${k * -0.7}s">${img(`pass${k % 5}`)}</span>`).join('');
+        + p.pass.map((i, k) => `<span class="sp-pass" data-i="${i}" style="${place(i)};--d:${k * -0.7}s">${img(`pass${k % 5}`)}${p.ordered ? `<b>${k + 1}</b>` : ''}</span>`).join('');
       // At the far end of the track, or beside a track that comes in from the side.
       const hallAt = p.statDir & 1 ? ' side' : p.statDir === 0 ? ' low' : '';
       stationBox.innerHTML = `<span class="sp-hall${hallAt}" style="${place(p.stat)}">${img('hall')}</span>`;
@@ -492,7 +493,7 @@ export function create(o) {
       else if (c.t === 'shed') what = `loods met de trein, uitgang ${SIDES[p.shedDir]}`;
       else if (c.t === 'stat') what = `station, ingang ${SIDES[p.statDir]}`;
       else what = G.theme.things[c.o];
-      const more = [c.fixed && c.t !== 'x' ? 'zit vast' : '', p.pass.includes(i) ? 'hier wacht een reiziger' : '', f.steps.some((s) => s.i === i) ? 'de trein kan hier komen' : ''].filter(Boolean);
+      const more = [c.fixed && c.t !== 'x' ? 'zit vast' : '', p.pass.includes(i) ? (p.ordered ? `hier wacht reiziger ${p.pass.indexOf(i) + 1}${f.early.includes(i) ? ', nog niet aan de beurt' : ''}` : 'hier wacht een reiziger') : '', f.steps.some((s) => s.i === i) ? 'de trein kan hier komen' : ''].filter(Boolean);
       return `Rij ${Math.floor(i / p.cols) + 1}, vak ${(i % p.cols) + 1}: ${[what, ...more].join(', ')}`;
     }
 
@@ -513,8 +514,12 @@ export function create(o) {
         } else node.classList.toggle('on', lit.has(i) || (c.t === 'stat' && f.reached));
         node.setAttribute('aria-label', label(i, f));
       });
-      for (const node of over.querySelectorAll('.sp-pass')) node.classList.toggle('seen', lit.has(+node.dataset.i));
-      if (p.pass.length) $('b', countBox).textContent = `${p.pass.length - f.missed.length}/${p.pass.length}`;
+      for (const node of over.querySelectorAll('.sp-pass')) {
+        const i = +node.dataset.i, early = f.early.includes(i);
+        node.classList.toggle('seen', lit.has(i) && !early);
+        node.classList.toggle('early', early);
+      }
+      if (p.pass.length) $('b', countBox).textContent = `${p.pass.length - f.missed.length - f.early.length}/${p.pass.length}`;
       // A little glowing dot where the rails stop.
       const end = $('.sp-end', fx);
       end.hidden = f.reached || G.done || !f.steps.length;
@@ -551,11 +556,17 @@ export function create(o) {
       after(had);
     }
     function after(had) {
-      const f = light();
+      const f = light(), p = G.p;
       save();
       if (f.won) { arrive(); return; }
-      if (f.reached && !had.reached) {
-        say('Nog niet iedereen is mee! Rij eerst daarlangs.', 3200);
+      const early = f.early.find((q) => !had.early.includes(q));
+      if (early !== undefined) {
+        const next = p.pass.findIndex((q) => f.missed.includes(q) || f.early.includes(q));
+        say(`Nummer ${p.pass.indexOf(early) + 1} is nog niet aan de beurt. Haal eerst nummer ${next + 1} op.`, 3600);
+        sfx('miss');
+        wiggle(over.querySelector(`.sp-pass[data-i="${early}"]`), 'call');
+      } else if (f.reached && !had.reached) {
+        say(f.missed.length ? 'Nog niet iedereen is mee! Rij eerst daarlangs.' : 'Haal iedereen op volgorde op: 1, 2, 3 …', 3200);
         sfx('miss');
         for (const q of f.missed) { const n = over.querySelector(`.sp-pass[data-i="${q}"]`); if (n) wiggle(n, 'call'); }
       } else if (f.steps.length > G.far) sfx('pin');
@@ -624,6 +635,7 @@ export function create(o) {
       store.set('spoor:setup', { level, n: { ...setup().n, [level]: Math.min(MAX_N, n + 1) } });
       const award = ['spoor'];
       if (level === 'moeilijk' && Object.values(pr.stars).filter((s) => s === 3).length >= 5) award.push('spoorster');
+      if (level === 'meester' && Object.values(pr.stars).filter((s) => s === 3).length >= 5) award.push('spoormeester');
       o.award(award);
       G.stars = stars;
       hintBtn.disabled = true;
@@ -689,13 +701,15 @@ export function create(o) {
     function result() {
       const { level, n, hints, stars } = G;
       const fresh = themeOf(n + 1) !== themeOf(n);
+      // Now and then, to who rides the hard ones without a hint and has not found the next level.
+      const up = level === 'moeilijk' && n >= 10 && n % 5 === 0 && stars === 3 && !Object.keys(prog('meester').stars).length;
       win.innerHTML = `
         <canvas class="confetti" aria-hidden="true"></canvas>
         <div class="win-card">
           <p class="win-scene">Spoorbaan · ${NAMES[level]} · baan ${n}</p>
           <h2 id="spoor-win-title">De trein is er!</h2>
           <div class="stars" role="img" aria-label="${stars} van 3 sterren">${[0, 1, 2].map((k) => `<svg class="star${k < stars ? ' on' : ''}" style="animation-delay:${0.3 + k * 0.3}s" aria-hidden="true"><use href="#i-star"/></svg>`).join('')}</div>
-          <p class="sp-verdict">${hints ? `Met ${hints} ${hints === 1 ? 'hint' : 'hints'}. Goed gereden!` : 'Helemaal zelf gedaan. Knap!'}${fresh ? ` Hierna: ${esc(themeOf(n + 1).name.toLowerCase())}.` : ''}</p>
+          <p class="sp-verdict">${hints ? `Met ${hints} ${hints === 1 ? 'hint' : 'hints'}. Goed gereden!` : 'Helemaal zelf gedaan. Knap!'}${fresh ? ` Hierna: ${esc(themeOf(n + 1).name.toLowerCase())}.` : ''}${up ? ' Klaar voor Meester?' : ''}</p>
           <div class="win-actions">
             <button class="btn primary big" type="button" data-next>${ico('play')}<span>Volgende baan</span></button>
             <button class="btn big" type="button" data-again>Nog een keer</button>
@@ -748,7 +762,7 @@ export function create(o) {
       if (wide) p = transpose(p);
       const rots = p.start.map((r, i) => (old && !p.cells[i].fixed ? old.rots[i] : r & 3));
       const theme = themeOf(n);
-      const sentence = p.pass.length ? 'Haal iedereen op en rij naar het station.' : 'Tik op de rails en maak de weg naar het station.';
+      const sentence = p.ordered ? 'Haal ze op volgorde op: 1, 2, 3 …' : p.pass.length ? 'Haal iedereen op en rij naar het station.' : 'Tik op de rails en maak de weg naar het station.';
       focusAt = p.shed;
       G = { level, n, p, rots, wide, theme, sentence, hints: old?.hints ?? 0, ready: false, done: false, ride: null, far: 0, readyAt: 0, hintAt: 0, groundAt: 0 };
       if (follow(p, G.rots).won) G.rots = p.start.slice();

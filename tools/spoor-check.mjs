@@ -12,6 +12,8 @@ for (let n = a; n <= b; n++) {
     if (!f.won) fail(n, 'solution does not win');
     if (D.follow(q, q.start).reached) fail(n, 'solved at start');
     q.cells.forEach((c, i) => { if (c.fixed && (q.start[i] & 3) !== c.sol && c.t !== 'x') fail(n, 'fixed turned'); });
+    if (q.ordered !== (level === 'meester')) fail(n, 'ordered');
+    if (q.ordered && D.follow({ ...q, pass: [q.pass[1], q.pass[0], ...q.pass.slice(2)] }, so).won) fail(n, 'any order wins');
     // hints only
     const rots = q.start.slice(); let h = 0;
     while (!D.follow(q, rots).won) { const x = D.hintFor(q, rots); if (!x) { fail(n, 'hint stuck'); break; } rots[x.i] = x.rot; if (++h > 80) break; }
@@ -28,6 +30,8 @@ for (let n = a; n <= b; n++) {
   x.short += p.pass.length && any.shortest && any.shortest < p.route.length ? 1 : 0;
   if (p.route.length < p.cols * p.rows * 0.34) fail(n, 'short route ' + p.route.length);
   if (p.pass.length !== p.recipe.pass || new Set(p.pass).size !== p.pass.length) fail(n, 'pass ' + p.pass);
+  const loose = p.cells.filter((c) => c.t === 'obj').length;                // a hard board is full of false track
+  if ((level === 'moeilijk' || level === 'meester') && loose > 4) fail(n, 'empty places ' + loose);
   if (p.cols > p.rows) fail(n, 'wide');
 }
 for (const [k, x] of Object.entries(blocks)) {
