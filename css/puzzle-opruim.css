@@ -1,5 +1,5 @@
 /* Opruimen maar (js/puzzle-opruim.js). Everything big, for little hands. */
-#opruim { display: flex; flex-direction: column; overflow: hidden; background: #cfe7f3; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#opruim { flex-direction: column; overflow: hidden; background: #cfe7f3; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .op-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(8px + var(--sat)) calc(10px + var(--sar, 0px)) 6px calc(10px + var(--sal, 0px)); }
 .op-mid { min-width: 0; display: grid; justify-items: center; gap: 6px; }
 .op-say { margin: 0; font-size: clamp(1.1rem, 4.6vw, 1.7rem); font-weight: 900; line-height: 1.15; text-align: center; color: #3b2a20; }
@@ -7,7 +7,7 @@
 .op-dots i { width: 13px; height: 13px; border-radius: 50%; border: 2.5px solid #3b2a20; background: #fffaf2; }
 .op-dots i.on { background: #58ad4a; }
 .op-dots i.now { background: #f7c22f; }
-.op-room { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: var(--sab); background: linear-gradient(#cfe7f3 0 34%, #b98a58 34% 35%, #ecc995 35%); }
+.op-room { width: 100%; position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: var(--sab); background: linear-gradient(#cfe7f3 0 34%, #b98a58 34% 35%, #ecc995 35%); }
 .op-room[data-room="1"] { background: linear-gradient(#fbe3c8 0 34%, #b98a58 34% 35%, #d9e6b8 35%); }
 .op-room[data-room="2"] { background: linear-gradient(#e2d8f2 0 34%, #b98a58 34% 35%, #f3d9b1 35%); }
 .op-room[data-room="3"] { background: linear-gradient(#d5ecd2 0 34%, #b98a58 34% 35%, #ecc995 35%); }
