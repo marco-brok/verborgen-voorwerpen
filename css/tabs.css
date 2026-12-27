@@ -100,6 +100,7 @@
 :is(.tile[data-puzzle="doolhof"] .tile-art, .tile-art[data-puzzle="doolhof"]) { background: linear-gradient(160deg, #dcebc0, #a5c777); }
 :is(.tile[data-puzzle="spoor"] .tile-art, .tile-art[data-puzzle="spoor"]) { background: linear-gradient(160deg, #cfe6d2, #8fbf98); }
 :is(.tile[data-puzzle="water"] .tile-art, .tile-art[data-puzzle="water"]) { background: linear-gradient(160deg, #cfe8f7, #8cc3e3); }
+:is(.tile[data-puzzle="opruim"] .tile-art, .tile-art[data-puzzle="opruim"]) { background: linear-gradient(160deg, #fde7a8, #efc75c); }
 :is(.tile[data-puzzle="knikker"] .tile-art, .tile-art[data-puzzle="knikker"]) { background: linear-gradient(160deg, #ffe0b8, #f2b36b); }
 :is(.tile[data-puzzle="pakhuis"] .tile-art, .tile-art[data-puzzle="pakhuis"]) { background: linear-gradient(160deg, #f3d2c4, #d99a80); }
 :is(.tile[data-puzzle="rugzak"] .tile-art, .tile-art[data-puzzle="rugzak"]) { background: linear-gradient(160deg, #ead9bf, #cfa877); }
