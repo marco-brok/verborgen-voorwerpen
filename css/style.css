@@ -46,6 +46,9 @@ body {
   overscroll-behavior: none;
 }
 button { font: inherit; color: inherit; }
+/* Older Safari (seen on an iPad) gives a button `align-items: flex-start` of its own: in one that is a flex column the
+   picture then gets no width and the card falls flat. No specificity, so every rule of ours still wins. */
+:where(button) { align-items: normal; }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .noscript { color: #fff; padding: 2rem; text-align: center; }
 
@@ -156,8 +159,6 @@ button { font: inherit; color: inherit; }
   position: relative;
   aspect-ratio: 16 / 10;
   background: var(--accent-card);
-  background:
-    linear-gradient(135deg, color-mix(in srgb, var(--accent-card) 85%, #fff) 0%, var(--accent-card) 100%);
   overflow: hidden;
 }
 .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -200,7 +201,7 @@ button { font: inherit; color: inherit; }
 }
 .daily-thumb {
   position: relative; min-height: 220px;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent-card) 85%, #fff) 0%, var(--accent-card) 100%);
+  background: var(--accent-card);
   overflow: hidden;
 }
 .daily-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
