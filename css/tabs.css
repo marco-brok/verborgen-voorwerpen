@@ -103,6 +103,7 @@
 :is(.tile[data-puzzle="opruim"] .tile-art, .tile-art[data-puzzle="opruim"]) { background: linear-gradient(160deg, #fde7a8, #efc75c); }
 :is(.tile[data-puzzle="knikker"] .tile-art, .tile-art[data-puzzle="knikker"]) { background: linear-gradient(160deg, #ffe0b8, #f2b36b); }
 :is(.tile[data-puzzle="pakhuis"] .tile-art, .tile-art[data-puzzle="pakhuis"]) { background: linear-gradient(160deg, #f3d2c4, #d99a80); }
+:is(.tile[data-puzzle="parkeer"] .tile-art, .tile-art[data-puzzle="parkeer"]) { background: linear-gradient(160deg, #dfe3ea, #a9b1c0); }
 :is(.tile[data-puzzle="rugzak"] .tile-art, .tile-art[data-puzzle="rugzak"]) { background: linear-gradient(160deg, #ead9bf, #cfa877); }
 
 /* ---- Vandaag ------------------------------------------------------------------ */
@@ -455,10 +456,14 @@
   .games > .tile .vs-art svg { height: auto; width: 42%; }
   .games > .tile > :is(.tile-body, .mode-body) { justify-content: center; padding: 10px 12px; }
 }
-/* One too many for rows of three: the first is as wide as all of them. */
+/* Not a multiple of three: the first one is as wide as all of them, or the first two share a row. */
 @media (min-width: 700px) {
+  .games { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .games > .tile { grid-column: span 2; }
   .games > .tile:first-child:nth-last-child(3n + 1) { grid-column: 1 / -1; }
   .games > .tile:first-child:nth-last-child(3n + 1) > :is(.tile-art, .vs-art) { flex: 0 0 calc((100% - 32px) / 3 * .4); }
+  .games > .tile:first-child:nth-last-child(3n + 2), .games > .tile:first-child:nth-last-child(3n + 2) + .tile { grid-column: span 3; }
+  .games > .tile:first-child:nth-last-child(3n + 2) > .tile-art, .games > .tile:first-child:nth-last-child(3n + 2) + .tile > .tile-art { flex: 0 0 calc((100% - 16px) * 2 / 3 * .4); }
 }
 @media (min-width: 700px) and (max-width: 900px) { .games .mode-title { font-size: 1rem; } .games > .tile > :is(.tile-body, .mode-body) { padding: 10px; } }
 @media (prefers-reduced-motion: reduce) { :is(.tile, .go-on, .album-row):active { transform: none; } }

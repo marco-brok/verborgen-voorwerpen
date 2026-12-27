@@ -1,0 +1,108 @@
+/* Parkeerplaats (js/puzzle-parkeer.js). Same tokens and parts as style.css and modes.css. */
+
+/* ---- choosing --------------------------------------------------------------------- */
+.pk-inner { max-width: 760px; }
+.pk-panel { display: grid; gap: 18px; }
+#parkeer .menu-notice { margin: 0 0 16px; }
+#parkeer .menu-notice[hidden] { display: none; }
+#parkeer fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+#parkeer legend { padding: 0; margin: 0 0 8px; font-weight: 900; font-size: .82rem; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-soft); }
+#parkeer fieldset label { position: relative; display: flex; cursor: pointer; }
+#parkeer fieldset input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pk-tile {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px 12px; text-align: center;
+  border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow); border: 3px solid transparent; transition: transform .15s ease, border-color .15s ease;
+}
+.pk-buds { display: flex; justify-content: center; height: 34px; }
+.pk-buds svg { width: 34px; height: 34px; flex: none; }
+.pk-buds svg + svg { margin-left: -6px; }
+#parkeer .pk-tile b { display: block; font-size: 1.05rem; }
+#parkeer .pk-tile small { display: block; color: var(--ink-soft); font-size: .84rem; font-weight: 700; line-height: 1.3; }
+#parkeer fieldset input:checked + .pk-tile { border-color: var(--accent); background: #fff3e2; }
+#parkeer fieldset input:checked + .pk-tile::after {
+  content: "\2713"; position: absolute; top: -9px; right: -7px; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--accent-2); color: #fff; font-weight: 900; font-size: .9rem;
+}
+#parkeer fieldset input:focus-visible + .pk-tile { outline: 3px solid var(--gold); outline-offset: 2px; }
+#parkeer fieldset label:active .pk-tile { transform: scale(.97); }
+.pk-pick { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.pk-pick .btn { width: 56px; min-height: 56px; padding: 0; flex: none; }
+.pk-pick .btn:disabled { opacity: .35; cursor: default; }
+.pk-next .ico { transform: scaleX(-1); }
+.pk-which { display: grid; justify-items: center; min-width: 160px; line-height: 1.25; }
+.pk-which b { font-size: 1.45rem; }
+.pk-which small { font-weight: 800; color: var(--ink-soft); }
+.pk-start { justify-self: center; min-width: min(280px, 100%); }
+
+/* ---- the board ---------------------------------------------------------------------- */
+#parkeer-play {
+  --glass-bg: rgba(255, 247, 235, .93); --glass-blur: none; overflow: hidden; gap: 6px;
+  padding: calc(6px + var(--sat)) calc(4px + var(--sar)) calc(6px + var(--sab)) calc(4px + var(--sal));
+  background: #8fbf6a; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+#parkeer-play.active, #parkeer-play.leaving { display: grid; grid-template: "top" auto "say" auto "stage" minmax(0, 1fr) "foot" auto / minmax(0, 1fr); }
+.pk-top { grid-area: top; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 4px; }
+.pk-name { display: grid; justify-items: center; align-content: center; min-height: 44px; padding: 0 20px; border-radius: 999px; line-height: 1.15; }
+.pk-name b { font-size: 1.05rem; }
+.pk-name small { font-size: .74rem; font-weight: 800; color: var(--ink-soft); }
+.pk-say {
+  grid-area: say; justify-self: center; margin: 0; max-width: 100%; padding: 6px 14px; border-radius: 16px; background: var(--paper);
+  color: var(--ink); font-weight: 800; font-size: clamp(.84rem, 2.6vmin, 1.1rem); line-height: 1.3; text-align: center; box-shadow: 0 3px 8px rgba(0, 0, 0, .25);
+  min-height: calc(2.6em + 12px); display: grid; align-content: center;
+}
+#parkeer-play[data-theme="strand"] { background: #5fb7cf; }
+#parkeer-play[data-theme="kermis"] { background: #e58a6c; }
+#parkeer-play[data-theme="sneeuw"] { background: #7fa3c4; }
+#parkeer-play[data-theme="garage"] { background: #343848; }
+.pk-buds i { width: 18px; height: 30px; margin: 2px; border-radius: 7px; border: 2.5px solid var(--ink); background: linear-gradient(transparent 26%, #bfe4f5 26% 40%, transparent 40%), #3f8fd6; }
+.pk-buds i:first-child { background-color: #e23d32; } .pk-buds i:nth-child(3) { background-color: #f7c22f; } .pk-buds i:nth-child(4) { background-color: #58ad4a; }
+.pk-stage { grid-area: stage; position: relative; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; }
+.pk-foot { grid-area: foot; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.pk-foot .btn { min-height: 52px; min-width: 56px; padding: 0 16px; }
+.pk-foot .btn:disabled { opacity: .5; cursor: default; }
+.pk-foot .btn .ico { width: 24px; height: 24px; }
+.pk-undo .ico { transform: scaleX(-1); }
+.pk-board { flex: none; border-radius: 8px; overflow: hidden; touch-action: none; cursor: pointer; visibility: hidden; outline: none; }
+#parkeer-play.ready .pk-board { visibility: visible; }
+.pk-board canvas { display: block; width: 100%; height: 100%; }
+.pk-voice { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---- result ------------------------------------------------------------------------------ */
+#parkeer-win h2 { font-size: 1.6rem; line-height: 1.15; }
+#parkeer-win .win-actions .btn { flex: 1 1 auto; min-width: 0; padding: 0 16px; white-space: nowrap; }
+.pk-verdict { margin: 0; color: var(--ink-soft); font-weight: 700; }
+
+/* ---- wide screens: the buttons beside the board --------------------------------------- */
+@media (orientation: landscape) and (min-aspect-ratio: 6/5) {
+  #parkeer-play.active, #parkeer-play.leaving {
+    grid-template: "top stage foot" auto "say stage foot" minmax(0, 1fr) / clamp(84px, 15vw, 200px) minmax(0, 1fr) clamp(84px, 15vw, 200px);
+    column-gap: 6px;
+  }
+  .pk-top { flex-wrap: wrap; justify-content: center; align-content: start; padding: 0; }
+  .pk-name { order: 3; width: 100%; padding: 2px 4px; border-radius: 14px; text-align: center; }
+  .pk-say { align-self: start; min-height: 0; padding: 8px 6px; margin-top: 4px; }
+  .pk-foot { flex-direction: column; justify-content: center; }
+  .pk-foot .btn { flex-direction: column; gap: 2px; width: min(100%, 120px); min-height: 72px; padding: 6px; border-radius: 18px; }
+}
+@media (max-width: 600px) { #parkeer fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+@media (max-width: 420px) {
+  #parkeer .pk-tile b { font-size: .95rem; }
+  #parkeer .pk-tile small { font-size: .76rem; }
+  .pk-buds svg { width: 28px; height: 28px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #parkeer .page-inner { padding-top: calc(8px + var(--sat)); padding-bottom: calc(10px + var(--sab)); }
+  #parkeer .page-head { margin-bottom: 8px; align-items: center; }
+  #parkeer .page-sub { display: none; }
+  .pk-panel { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+  .pk-panel fieldset { grid-column: 1 / -1; }
+  #parkeer .pk-tile { padding: 8px 4px; }
+  .pk-say { font-size: .8rem; }
+}
+@media (max-height: 460px) {
+  #parkeer-win .win-card { width: min(520px, 100%); }
+  #parkeer-win h2 { font-size: 1.35rem; margin: 0 0 4px; }
+  #parkeer-win .win-actions { flex-wrap: nowrap; }
+  #parkeer-win .win-actions .btn { min-height: 48px; }
+}
+@media (max-width: 400px) and (orientation: portrait) { .pk-foot { gap: 6px; } .pk-foot .btn { padding: 0 11px; gap: 5px; } }
