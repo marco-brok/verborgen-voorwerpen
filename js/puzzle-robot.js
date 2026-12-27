@@ -131,13 +131,13 @@ export function create(o) {
       <p class="rb-say" role="status" aria-live="polite"></p>
       <div class="rb-stage"><div class="rb-board" role="application" tabindex="0" aria-label="Het veld. Met de pijltjes leg je opdrachten neer: omhoog is vooruit, links en rechts is draaien, spatie is springen. Enter is Start."><canvas aria-hidden="true"></canvas></div></div>
       <div class="rb-prog"></div>
+      <button class="btn primary rb-go" type="button">${ico('play')}<span>Start</span></button>
       <div class="rb-keys" role="group" aria-label="Opdrachten"></div>
       <span class="rb-voice" aria-live="assertive"></span>
       <footer class="rb-foot">
         <button class="btn rb-undo" type="button" aria-label="Laatste opdracht weghalen">${ico('redo')}</button>
         <button class="btn rb-empty" type="button" aria-label="Alles weghalen">${ico('close')}</button>
         <button class="btn rb-hint" type="button" aria-label="Hint: een goede opdracht erbij">${ico('bulb')}<span>Hint</span></button>
-        <button class="btn primary rb-go" type="button">${ico('play')}<span>Start</span></button>
       </footer>`;
     before.before(play);
 
@@ -261,6 +261,7 @@ export function create(o) {
       emptyBtn.disabled = !G || G.won || !!G.run || !count();
       hintBtn.disabled = !G || G.won || !!G.run;
       goBtn.disabled = !G || G.won;
+      goBtn.classList.toggle('wait', ready() && G.rows[0].length > 0);        // something to start: the button draws the eye
       goBtn.innerHTML = G?.run ? `${ico('close')}<span>Stop</span>` : `${ico('play')}<span>Start</span>`;
       for (const b of keysBox.children) b.disabled = !G || G.won || !!G.run;
     }

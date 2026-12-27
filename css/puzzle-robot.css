@@ -130,15 +130,41 @@
 .rb-key:active { transform: translateY(3px); box-shadow: none; }
 .rb-key:disabled { opacity: .55; }
 .rb-key svg { width: 38px; height: 38px; }
-.rb-foot .rb-go { min-width: 118px; font-size: 1.1rem; }
+.rb-go { grid-area: go; justify-self: start; align-self: center; min-width: 118px; min-height: 52px; padding: 0 16px; font-size: 1.1rem; }
+.rb-go.wait { animation: rb-go 1.4s ease-in-out infinite; }
+@keyframes rb-go { 50% { box-shadow: 0 0 0 5px rgba(255, 255, 255, .75); } }
+@media (prefers-reduced-motion: reduce) { .rb-go.wait { animation: none; box-shadow: 0 0 0 4px rgba(255, 255, 255, .75); } }
+.rb-foot .btn { flex: none; }
 .rb-foot :is(.rb-undo, .rb-empty) { min-width: 52px; padding: 0 12px; }
-#robot-play.active, #robot-play.leaving { grid-template: "top" auto "say" auto "stage" minmax(0, 1fr) "prog" auto "keys" auto "foot" auto / minmax(0, 1fr); }
-@media (max-width: 400px) and (orientation: portrait) { .rb-slot { width: 34px; height: 34px; border-radius: 9px; } .rb-slot svg { width: 24px; height: 24px; } .rb-slots { max-width: 262px; } .rb-key { height: 48px; } .rb-foot .rb-go { min-width: 100px; } .rb-prog { gap: 3px; } .rb-row { padding: 2px 5px; } }
+#robot-play.active, #robot-play.leaving { grid-template: "top top top top" auto "say say say say" auto "stage stage stage stage" minmax(0, 1fr) "prog prog prog prog" auto "keys keys keys keys" auto ". foot go ." auto / minmax(0, 1fr) auto auto minmax(0, 1fr); column-gap: 5px; }
+#robot-play .rb-foot { justify-content: flex-end; }
+@media (max-width: 400px) and (orientation: portrait) { .rb-slot { width: 34px; height: 34px; border-radius: 9px; } .rb-slot svg { width: 24px; height: 24px; } .rb-slots { max-width: 262px; } .rb-key { height: 48px; } .rb-go { min-width: 100px; } .rb-prog { gap: 3px; } .rb-row { padding: 2px 5px; } }
 @media (orientation: landscape) and (min-aspect-ratio: 6/5) {
-  #robot-play.active, #robot-play.leaving { grid-template: "top stage prog" auto "say stage prog" minmax(0, 1fr) "say stage keys" auto "say stage foot" auto / clamp(84px, 13vw, 180px) minmax(0, 1fr) minmax(0, 40%); }
+  #robot-play.active, #robot-play.leaving { grid-template: "top stage prog prog" auto "say stage prog prog" minmax(0, 1fr) "say stage keys keys" auto "say stage foot go" auto / clamp(84px, 13vw, 180px) minmax(0, 1fr) minmax(0, 27%) minmax(0, 16%); }
   .rb-prog { align-content: center; }
   .rb-foot { flex-direction: row; }
   .rb-foot .btn { flex-direction: row; gap: 6px; width: auto; min-height: 52px; padding: 0 14px; border-radius: 999px; }
 }
-@media (max-height: 500px) and (orientation: landscape) { .rb-slot { width: 36px; height: 36px; } .rb-slots { max-width: 240px; } .rb-key { width: 46px; height: 46px; } .rb-prog { gap: 3px; } .rb-row { padding: 2px 5px; } .rb-foot .rb-go { min-width: 90px; } }
-@media (min-width: 900px) and (min-height: 600px) { .rb-slots { max-width: 400px; } .rb-slot { width: 46px; height: 46px; } }
+@media (max-height: 500px) and (orientation: landscape) { .rb-slot { width: 36px; height: 36px; } .rb-slots { max-width: 240px; } .rb-key { width: 46px; height: 46px; } .rb-prog { gap: 3px; } .rb-row { padding: 2px 5px; } .rb-go { min-width: 90px; } }
+/* A tablet: room enough, so everything bigger, and Start right under the program where nobody can miss it. */
+@media (min-width: 600px) and (min-height: 560px) {
+  #robot-play.active, #robot-play.leaving { grid-template: "top" auto "say" auto "stage" minmax(0, 1fr) "prog" auto "go" auto "keys" auto "foot" auto / minmax(0, 1fr); row-gap: 10px; }
+  #robot-play .rb-foot { justify-content: center; }
+  .rb-go { justify-self: center; min-width: 260px; min-height: 68px; font-size: 1.5rem; border-radius: 24px; }
+  .rb-go .ico { width: 32px; height: 32px; }
+  .rb-slots { max-width: 456px; }
+  .rb-slot { width: 52px; height: 52px; border-radius: 14px; } .rb-slot svg { width: 36px; height: 36px; }
+  .rb-tag { width: 44px; height: 48px; } .rb-tag svg { width: 40px; height: 40px; }
+  .rb-keys { gap: 10px; }
+  .rb-key { width: 72px; height: 66px; } .rb-key svg { width: 46px; height: 46px; }
+}
+@media (min-width: 600px) and (min-height: 560px) and (orientation: landscape) and (min-aspect-ratio: 6/5) {
+  #robot-play.active, #robot-play.leaving { grid-template: "top stage prog" auto "say stage prog" minmax(0, 1fr) "say stage go" auto "say stage keys" auto "say stage foot" auto / clamp(84px, 13vw, 180px) minmax(0, 1fr) minmax(0, 40%); }
+  .rb-prog { align-content: end; }
+  .rb-keys { gap: 6px; } .rb-key { width: clamp(52px, 5.8vw, 72px); }
+}
+@media (max-height: 559px) and (orientation: landscape) and (min-aspect-ratio: 6/5) { #robot-play .rb-foot { gap: 6px; } #robot-play .rb-foot .btn { padding: 0 11px; } .rb-go { padding: 0 10px; } }
+@media (max-width: 345px) and (orientation: portrait), (max-width: 600px) and (max-height: 559px) and (orientation: landscape) {
+  #robot-play .rb-foot { gap: 4px; } #robot-play .rb-foot .btn { min-width: 44px; padding: 0 9px; gap: 3px; } #robot-play .rb-go { min-width: 88px; padding: 0 9px; gap: 3px; font-size: 1rem; }
+}
+@media (max-width: 600px) and (max-height: 559px) and (orientation: landscape) { #robot-play .rb-hint span { display: none; } #robot-play .rb-key { width: 34px; height: 40px; } #robot-play .rb-keys { gap: 4px; } #robot-play .rb-key svg { width: 28px; height: 28px; } }
