@@ -1,0 +1,109 @@
+/* Spiegelstralen (js/puzzle-spiegel.js). Same tokens and parts as style.css and modes.css. */
+
+/* ---- choosing --------------------------------------------------------------------- */
+.sp-inner { max-width: 760px; }
+.sp-panel { display: grid; gap: 18px; }
+#spiegel .menu-notice { margin: 0 0 16px; }
+#spiegel .menu-notice[hidden] { display: none; }
+#spiegel fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+#spiegel legend { padding: 0; margin: 0 0 8px; font-weight: 900; font-size: .82rem; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-soft); }
+#spiegel fieldset label { position: relative; display: flex; cursor: pointer; }
+#spiegel fieldset input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.sp-tile {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px 12px; text-align: center;
+  border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow); border: 3px solid transparent; transition: transform .15s ease, border-color .15s ease;
+}
+.sp-buds { display: flex; justify-content: center; height: 34px; }
+.sp-buds svg { width: 34px; height: 34px; flex: none; }
+.sp-buds svg + svg { margin-left: -6px; }
+#spiegel .sp-tile b { display: block; font-size: 1.05rem; }
+#spiegel .sp-tile small { display: block; color: var(--ink-soft); font-size: .84rem; font-weight: 700; line-height: 1.3; }
+#spiegel fieldset input:checked + .sp-tile { border-color: var(--accent); background: #fff3e2; }
+#spiegel fieldset input:checked + .sp-tile::after {
+  content: "\2713"; position: absolute; top: -9px; right: -7px; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--accent-2); color: #fff; font-weight: 900; font-size: .9rem;
+}
+#spiegel fieldset input:focus-visible + .sp-tile { outline: 3px solid var(--gold); outline-offset: 2px; }
+#spiegel fieldset label:active .sp-tile { transform: scale(.97); }
+.sp-pick { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.sp-pick .btn { width: 56px; min-height: 56px; padding: 0; flex: none; }
+.sp-pick .btn:disabled { opacity: .35; cursor: default; }
+.sp-next .ico { transform: scaleX(-1); }
+.sp-which { display: grid; justify-items: center; min-width: 160px; line-height: 1.25; }
+.sp-which b { font-size: 1.45rem; }
+.sp-which small { font-weight: 800; color: var(--ink-soft); }
+.sp-start { justify-self: center; min-width: min(280px, 100%); }
+
+/* ---- the board ---------------------------------------------------------------------- */
+#spiegel-play {
+  --glass-bg: rgba(255, 247, 235, .93); --glass-blur: none; overflow: hidden; gap: 6px;
+  padding: calc(6px + var(--sat)) calc(4px + var(--sar)) calc(6px + var(--sab)) calc(4px + var(--sal));
+  background: #241f45; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+#spiegel-play.active, #spiegel-play.leaving { display: grid; grid-template: "top" auto "say" auto "stage" minmax(0, 1fr) "foot" auto / minmax(0, 1fr); }
+.sp-top { grid-area: top; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 4px; }
+.sp-name { display: grid; justify-items: center; align-content: center; min-height: 44px; padding: 0 20px; border-radius: 999px; line-height: 1.15; }
+.sp-name b { font-size: 1.05rem; }
+.sp-name small { font-size: .74rem; font-weight: 800; color: var(--ink-soft); }
+.sp-say {
+  grid-area: say; justify-self: center; margin: 0; max-width: 100%; padding: 6px 14px; border-radius: 16px; background: var(--paper);
+  color: var(--ink); font-weight: 800; font-size: clamp(.84rem, 2.6vmin, 1.1rem); line-height: 1.3; text-align: center; box-shadow: 0 3px 8px rgba(0, 0, 0, .25);
+  min-height: calc(2.6em + 12px); display: grid; align-content: center;
+}
+#spiegel-play[data-theme="zolder"] { background: #241f45; }
+#spiegel-play[data-theme="grot"] { background: #1a2d36; }
+#spiegel-play[data-theme="kasteel"] { background: #2b1d31; }
+#spiegel-play[data-theme="ruimte"] { background: #141c36; }
+#spiegel-play[data-theme="bos"] { background: #182a1f; }
+.sp-buds i { width: 24px; height: 24px; margin: 5px 1px; border-radius: 50%; border: 2.5px solid var(--ink); background: #ffd640; box-shadow: 0 0 7px #ffd640; }
+.sp-buds i:nth-child(3), .sp-buds i:nth-child(4) { border-radius: 5px; background: #4ac4ff; box-shadow: 0 0 7px #4ac4ff; }
+.sp-stage { grid-area: stage; position: relative; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; }
+.sp-foot { grid-area: foot; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.sp-foot .btn { min-height: 52px; min-width: 56px; padding: 0 16px; }
+.sp-foot .btn:disabled { opacity: .5; cursor: default; }
+.sp-foot .btn .ico { width: 24px; height: 24px; }
+.sp-undo .ico { transform: scaleX(-1); }
+.sp-board { flex: none; border-radius: 8px; overflow: hidden; touch-action: manipulation; cursor: pointer; visibility: hidden; outline: none; }
+#spiegel-play.ready .sp-board { visibility: visible; }
+.sp-board canvas { display: block; width: 100%; height: 100%; }
+.sp-voice { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---- result ------------------------------------------------------------------------------ */
+#spiegel-win h2 { font-size: 1.6rem; line-height: 1.15; }
+#spiegel-win .win-actions .btn { flex: 1 1 auto; min-width: 0; padding: 0 16px; white-space: nowrap; }
+.sp-verdict { margin: 0; color: var(--ink-soft); font-weight: 700; }
+
+/* ---- wide screens: the buttons beside the board --------------------------------------- */
+@media (orientation: landscape) and (min-aspect-ratio: 6/5) {
+  #spiegel-play.active, #spiegel-play.leaving {
+    grid-template: "top stage foot" auto "say stage foot" minmax(0, 1fr) / clamp(84px, 15vw, 200px) minmax(0, 1fr) clamp(84px, 15vw, 200px);
+    column-gap: 6px;
+  }
+  .sp-top { flex-wrap: wrap; justify-content: center; align-content: start; padding: 0; }
+  .sp-name { order: 3; width: 100%; padding: 2px 4px; border-radius: 14px; text-align: center; }
+  .sp-say { align-self: start; min-height: 0; padding: 8px 6px; margin-top: 4px; }
+  .sp-foot { flex-direction: column; justify-content: center; }
+  .sp-foot .btn { flex-direction: column; gap: 2px; width: min(100%, 120px); min-height: 72px; padding: 6px; border-radius: 18px; }
+}
+@media (max-width: 600px) { #spiegel fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+@media (max-width: 420px) {
+  #spiegel .sp-tile b { font-size: .95rem; }
+  #spiegel .sp-tile small { font-size: .76rem; }
+  .sp-buds svg { width: 28px; height: 28px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #spiegel .page-inner { padding-top: calc(8px + var(--sat)); padding-bottom: calc(10px + var(--sab)); }
+  #spiegel .page-head { margin-bottom: 8px; align-items: center; }
+  #spiegel .page-sub { display: none; }
+  .sp-panel { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+  .sp-panel fieldset { grid-column: 1 / -1; }
+  #spiegel .sp-tile { padding: 8px 4px; }
+  .sp-say { font-size: .8rem; }
+}
+@media (max-height: 460px) {
+  #spiegel-win .win-card { width: min(520px, 100%); }
+  #spiegel-win h2 { font-size: 1.35rem; margin: 0 0 4px; }
+  #spiegel-win .win-actions { flex-wrap: nowrap; }
+  #spiegel-win .win-actions .btn { min-height: 48px; }
+}
+@media (max-width: 400px) and (orientation: portrait) { .sp-foot { gap: 6px; } .sp-foot .btn { padding: 0 11px; gap: 5px; } }

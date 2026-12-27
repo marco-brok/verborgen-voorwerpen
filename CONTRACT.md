@@ -215,6 +215,9 @@ Added 2026-12-25, with six new puzzles (`kleur`, `weg`, `punten`, `doolhof`, `sp
   fewest pushes each takes, then the same ones mirrored and turned.
 - `js/puzzle-parkeer-parks.js` (2026-12-27, written by `tools/parkeer-make.mjs`): 100 car parks of every level with the
   fewest moves each takes, then the same ones upside down.
+- `js/puzzle-spiegel-rooms.js` and `js/puzzle-robot-fields.js` (2026-12-27, written by `tools/spiegel-make.mjs` and
+  `tools/robot-make.mjs`): 150 of every level, then the same ones mirrored. A field of Pip de robot carries the program it
+  was made from; the check runs it.
 - Numbered puzzles never change once they are out: number 12 is the same one for everybody. (One exception, 2026-12-27:
   Spoorbaan moeilijk from 61 on had lost its false track and was remade.) The `*-check.mjs` of
   a puzzle in `tools/` proves that all of them can be solved.

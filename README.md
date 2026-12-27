@@ -24,7 +24,7 @@ Naast het zoekspel staan er losse puzzels op het tabblad Spelen, elk in een eige
 Voor klein en groot: **Kleurplaat** (68 platen uit de tekeningen van het spel, met emmer en kwast), **Wat is er weg?**
 (een doek over de tafel, en dan is er iets weg), **Van punt naar punt** (47 tekeningen om al tellend te ontdekken),
 **Pips doolhof** (eindeloos veel, van klein tot flink lastig), **Memory** en **Knikkerbaan** (zet plankjes, bochten en trampolines neer en laat de knikker los). Om even bij na te denken: **Zoek de verschillen**,
-**Spoorbaan** (draai de rails tot de trein kan rijden, eindeloos veel banen; op Meester haal je de reizigers op volgorde op), **Waterleiding** (leg buizen van kraan naar bloem, zonder te kruisen, tot de hele tuin water heeft), **Opruimen maar** (voor kinderen van 3 en 4: speelgoed in de goede mand slepen), **Parkeerplaats** (schuif de auto's opzij tot de rode naar buiten kan), **Pakhuis** (duw de kisten op hun plek, trekken kan niet), **Rugzak inpakken** (past alles erin?), **Legpuzzel** en **Plaatjessudoku**.
+**Spoorbaan** (draai de rails tot de trein kan rijden, eindeloos veel banen; op Meester haal je de reizigers op volgorde op), **Waterleiding** (leg buizen van kraan naar bloem, zonder te kruisen, tot de hele tuin water heeft), **Opruimen maar** (voor kinderen van 3 en 4: speelgoed in de goede mand slepen), **Parkeerplaats** (schuif de auto's opzij tot de rode naar buiten kan), **Pip de robot** (een programma van pijltjes maken), **Spiegelstralen** (spiegels draaien tot alle lampen branden), **Pakhuis** (duw de kisten op hun plek, trekken kan niet), **Rugzak inpakken** (past alles erin?), **Legpuzzel** en **Plaatjessudoku**.
 
 ## Dagpuzzel
 

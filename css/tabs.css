@@ -104,6 +104,8 @@
 :is(.tile[data-puzzle="knikker"] .tile-art, .tile-art[data-puzzle="knikker"]) { background: linear-gradient(160deg, #ffe0b8, #f2b36b); }
 :is(.tile[data-puzzle="pakhuis"] .tile-art, .tile-art[data-puzzle="pakhuis"]) { background: linear-gradient(160deg, #f3d2c4, #d99a80); }
 :is(.tile[data-puzzle="parkeer"] .tile-art, .tile-art[data-puzzle="parkeer"]) { background: linear-gradient(160deg, #dfe3ea, #a9b1c0); }
+:is(.tile[data-puzzle="robot"] .tile-art, .tile-art[data-puzzle="robot"]) { background: linear-gradient(160deg, #cdebd9, #86c7a4); }
+:is(.tile[data-puzzle="spiegel"] .tile-art, .tile-art[data-puzzle="spiegel"]) { background: linear-gradient(160deg, #b9aee0, #7d6db8); }
 :is(.tile[data-puzzle="rugzak"] .tile-art, .tile-art[data-puzzle="rugzak"]) { background: linear-gradient(160deg, #ead9bf, #cfa877); }
 
 /* ---- Vandaag ------------------------------------------------------------------ */
