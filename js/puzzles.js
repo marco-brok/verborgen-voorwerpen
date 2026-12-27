@@ -2,6 +2,7 @@
 // fetched when its card is drawn. One LITERAL import() per puzzle: the service worker's crawler
 // (sw.js) finds the files by reading them, so a name built from a variable would not work offline.
 // `kids`: which of the two rows on the tab it stands in, the one for everybody or the one to think about.
+// `mini`: not a puzzle but a quick game of skill; those have a part of the tab for themselves (Minigames).
 export const PUZZLES = [
   { id: 'kleur', kids: true, load: () => import('./puzzle-kleur.js') },
   { id: 'weg', kids: true, load: () => import('./puzzle-weg.js') },
@@ -19,4 +20,5 @@ export const PUZZLES = [
   { id: 'rugzak', load: () => import('./puzzle-rugzak.js') },
   { id: 'leg', load: () => import('./puzzle-leg.js') },
   { id: 'sudoku', load: () => import('./puzzle-sudoku.js') },
+  { id: 'bubbel', mini: true, load: () => import('./puzzle-bubbel.js') },
 ];

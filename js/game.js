@@ -1620,7 +1620,7 @@ const puzzles = createPuzzles({
 const tabs = createTabs({
   menu: el.menu, album, show, store, sfx: sfxCall, reduced,
   first: {
-    zoeken: buildMenu, puzzels: puzzles.load, album: puzzles.load,
+    zoeken: buildMenu, puzzels: puzzles.load, mini: puzzles.load, album: puzzles.load,
     vandaag: () => setTimeout(() => puzzles.loadKnown().then(() => goOn.render()), 200),   // after the first paint
   },
 });

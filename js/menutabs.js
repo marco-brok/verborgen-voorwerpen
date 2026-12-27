@@ -7,7 +7,7 @@
 // going back to the menu lands on the tab you left.
 //
 //   sessionStorage vv:tab = 'spelen'            the last tab, for as long as the browser tab lives
-//   vv:speeltab = 'zoeken' | 'puzzels'          the half of Spelen that is open
+//   vv:speeltab = 'zoeken' | 'puzzels' | 'mini'  the part of Spelen that is open
 //   vv:verder   = 'story2-card'                 the id of the story or case you last opened from its card
 
 import { PUZZLES } from './puzzles.js';
@@ -41,7 +41,7 @@ export function whenNear(node, make) {
 
 // ---- tabs ------------------------------------------------------------------------------------------------
 // deps: menu · album (createAlbum) · show(screen, instant) · store · sfx · reduced() ·
-//       first: { vandaag, zoeken, puzzels, album }, each run the first time that part is really on screen.
+//       first: { vandaag, zoeken, puzzels, mini, album }, each run the first time that part is really on screen.
 export function createTabs({ menu, album, show, store, sfx, reduced, first }) {
   const app = $('#app'), bar = $('#tabs'), page = album.screen;
   const tab = (id) => $(`#tab-${id}`);
@@ -51,13 +51,14 @@ export function createTabs({ menu, album, show, store, sfx, reduced, first }) {
   const seen = new Set(), top = {};
   page.setAttribute('role', 'tabpanel');
 
-  // ---- the two halves of Spelen ----
-  const half = () => (store.get('speeltab', '') === 'puzzels' ? 'puzzels' : 'zoeken');
+  // ---- the three parts of Spelen ----
+  const half = () => { const h = store.get('speeltab', ''); return ['puzzels', 'mini'].includes(h) ? h : 'zoeken'; };
   function split() {
     const h = half();
     for (const r of $('#play-tabs').querySelectorAll('input')) r.checked = r.value === h;
     $('#play-zoeken').hidden = h !== 'zoeken';
     $('#games').hidden = h !== 'puzzels';
+    $('#minis').hidden = h !== 'mini';
   }
   $('#play-tabs').addEventListener('change', (e) => { sfx('tick'); part(e.target.value); menu.scrollTop = 0; });
   function part(h) { store.set('speeltab', h); split(); wake(); }
@@ -265,14 +266,14 @@ export function createPuzzles({ host, o, onMedals, onFail }) {
     try { Promise.resolve(t.game.open(opts)).catch(fail); } catch { fail(); }
   }
 
-  for (const { id, kids } of PUZZLES) {
+  for (const { id, kids, mini } of PUZZLES) {
     const tile = document.createElement('button');
     tile.type = 'button';
     tile.className = 'tile puzzle loading';
     tile.dataset.puzzle = id;
     tile.disabled = true;
     tile.innerHTML = '<span class="tile-art"></span><span class="tile-body"><span class="mode-title">Laden…</span></span>';
-    $(kids ? '#games-kids' : '#games-think', host).append(tile);
+    (mini ? $('#games-mini') : $(kids ? '#games-kids' : '#games-think', host)).append(tile);
     tiles.set(id, tile);
   }
   $('.vs-card .mode-sub', host).textContent = 'Zie jij het verschil?';   // one line, like the others

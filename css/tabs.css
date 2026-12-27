@@ -86,7 +86,7 @@
 .menu-notice { margin: 0 0 14px; }
 .part-tabs { display: flex; margin: 0 0 14px; }
 .part-tabs label { flex: 1; }
-.part-tabs span { min-height: 44px; padding: 0 20px; font-size: 1rem; }
+.part-tabs span { min-height: 44px; padding: 0 8px; font-size: 1rem; }
 .still { animation: still-in .25s ease-out; }
 @keyframes still-in { from { opacity: 0; } }
 
@@ -106,6 +106,7 @@
 :is(.tile[data-puzzle="parkeer"] .tile-art, .tile-art[data-puzzle="parkeer"]) { background: linear-gradient(160deg, #dfe3ea, #a9b1c0); }
 :is(.tile[data-puzzle="robot"] .tile-art, .tile-art[data-puzzle="robot"]) { background: linear-gradient(160deg, #cdebd9, #86c7a4); }
 :is(.tile[data-puzzle="spiegel"] .tile-art, .tile-art[data-puzzle="spiegel"]) { background: linear-gradient(160deg, #b9aee0, #7d6db8); }
+:is(.tile[data-puzzle="bubbel"] .tile-art, .tile-art[data-puzzle="bubbel"]) { background: linear-gradient(160deg, #bfe3ff, #7fb0ea); }
 :is(.tile[data-puzzle="rugzak"] .tile-art, .tile-art[data-puzzle="rugzak"]) { background: linear-gradient(160deg, #ead9bf, #cfa877); }
 
 /* ---- Vandaag ------------------------------------------------------------------ */
@@ -200,7 +201,7 @@
 
 /* A tile is one big button. Zoek de verschillen brings a card with a button in it: that button
    covers the tile. */
-#games[hidden] { display: none; }
+:is(#games, #minis)[hidden] { display: none; }
 .games-head { margin: 0 0 10px; font-size: 1.2rem; line-height: 1.2; color: #4a2f1f; }
 .games ~ .games-head { margin-top: 24px; }
 .games { --art-h: 150px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }

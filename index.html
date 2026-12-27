@@ -67,6 +67,7 @@
   <link rel="stylesheet" href="css/puzzle-kleur.css">
   <link rel="stylesheet" href="css/puzzle-weg.css">
   <link rel="stylesheet" href="css/puzzle-punten.css">
+  <link rel="stylesheet" href="css/puzzle-bubbel.css">
   <link rel="stylesheet" href="css/puzzle-doolhof.css">
   <link rel="stylesheet" href="css/puzzle-spoor.css">
   <link rel="stylesheet" href="css/puzzle-water.css">
@@ -201,6 +202,7 @@
           <div class="seg part-tabs" id="play-tabs" role="radiogroup" aria-label="Wat wil je spelen?">
             <label><input type="radio" name="play-tab" value="zoeken" checked><span>Zoeken</span></label>
             <label><input type="radio" name="play-tab" value="puzzels"><span>Puzzels</span></label>
+            <label><input type="radio" name="play-tab" value="mini"><span>Minigames</span></label>
           </div>
           <div id="play-zoeken">
             <!-- What the next round is like; the choices themselves are in #sheet-round. -->
@@ -211,6 +213,8 @@
             <button class="tile hide-card" id="hide-card" type="button" hidden></button>
             <div class="cards" id="cards" role="group" aria-label="Kamers"></div>
           </div>
+          <!-- Quick games of skill: the ones with `mini` in js/puzzles.js. -->
+          <div id="minis" hidden><div class="games" id="games-mini" role="group" aria-label="Minigames"></div></div>
           <!-- One tile per puzzle in js/puzzles.js, in two rows; Zoek de verschillen (js/differences.js) is the first of the second. -->
           <div id="games" hidden>
             <h2 class="games-head" id="games-kids-head">Voor klein en groot</h2>
