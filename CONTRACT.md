@@ -219,7 +219,8 @@ Added 2026-12-25, with six new puzzles (`kleur`, `weg`, `punten`, `doolhof`, `sp
   `tools/robot-make.mjs`): 150 of every level, then the same ones mirrored. A field of Pip de robot carries the program it
   was made from; the check runs it.
 - `mini: true` in `js/puzzles.js` (2026-12-27): a quick game of skill, on the part Minigames of the tab Spelen. Bubblepop
-  makes its levels itself from the number (`makeLevel()`): change nothing in it that changes them.
+  and Kleuren gieten make their levels themselves from the number (`makeLevel()`): change nothing in it that changes them
+  (for Kleuren gieten `solve()` belongs to that: a mix that it cannot solve is dealt again).
 - Numbered puzzles never change once they are out: number 12 is the same one for everybody. (One exception, 2026-12-27:
   Spoorbaan moeilijk from 61 on had lost its false track and was remade.) The `*-check.mjs` of
   a puzzle in `tools/` proves that all of them can be solved.

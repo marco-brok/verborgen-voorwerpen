@@ -1,0 +1,117 @@
+/* Kleuren gieten (js/puzzle-gieten.js). Same tokens and parts as style.css and modes.css. */
+
+/* ---- choosing --------------------------------------------------------------------- */
+.gt-inner { max-width: 760px; }
+.gt-panel { display: grid; gap: 18px; }
+#gieten .menu-notice { margin: 0 0 16px; }
+#gieten .menu-notice[hidden] { display: none; }
+#gieten fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+#gieten legend { padding: 0; margin: 0 0 8px; font-weight: 900; font-size: .82rem; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-soft); }
+#gieten fieldset label { position: relative; display: flex; cursor: pointer; }
+#gieten fieldset input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.gt-tile {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px 12px; text-align: center;
+  border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow); border: 3px solid transparent; transition: transform .15s ease, border-color .15s ease;
+}
+.gt-buds { display: flex; justify-content: center; height: 34px; }
+.gt-buds svg { width: 34px; height: 34px; flex: none; }
+.gt-buds svg + svg { margin-left: -6px; }
+#gieten .gt-tile b { display: block; font-size: 1.05rem; }
+#gieten .gt-tile small { display: block; color: var(--ink-soft); font-size: .84rem; font-weight: 700; line-height: 1.3; }
+#gieten fieldset input:checked + .gt-tile { border-color: var(--accent); background: #fff3e2; }
+#gieten fieldset input:checked + .gt-tile::after {
+  content: "\2713"; position: absolute; top: -9px; right: -7px; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--accent-2); color: #fff; font-weight: 900; font-size: .9rem;
+}
+#gieten fieldset input:focus-visible + .gt-tile { outline: 3px solid var(--gold); outline-offset: 2px; }
+#gieten fieldset label:active .gt-tile { transform: scale(.97); }
+.gt-pick { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.gt-pick .btn { width: 56px; min-height: 56px; padding: 0; flex: none; }
+.gt-pick .btn:disabled { opacity: .35; cursor: default; }
+.gt-next .ico { transform: scaleX(-1); }
+.gt-which { display: grid; justify-items: center; min-width: 160px; line-height: 1.25; }
+.gt-which b { font-size: 1.45rem; }
+.gt-which small { font-weight: 800; color: var(--ink-soft); }
+.gt-start { justify-self: center; min-width: min(280px, 100%); }
+
+/* ---- the board ---------------------------------------------------------------------- */
+#gieten-play {
+  --glass-bg: rgba(255, 247, 235, .93); --glass-blur: none; overflow: hidden; gap: 6px;
+  padding: calc(6px + var(--sat)) calc(4px + var(--sar)) calc(6px + var(--sab)) calc(4px + var(--sal));
+  background: #372e6b; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+#gieten-play.active, #gieten-play.leaving { display: grid; grid-template: "top" auto "say" auto "stage" minmax(0, 1fr) "foot" auto / minmax(0, 1fr); }
+.gt-top { grid-area: top; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 4px; }
+.gt-name { display: grid; justify-items: center; align-content: center; min-height: 44px; padding: 0 20px; border-radius: 999px; line-height: 1.15; }
+.gt-name b { font-size: 1.05rem; }
+.gt-name small { font-size: .74rem; font-weight: 800; color: var(--ink-soft); }
+.gt-say {
+  grid-area: say; justify-self: center; margin: 0; max-width: 100%; padding: 6px 14px; border-radius: 16px; background: var(--paper);
+  color: var(--ink); font-weight: 800; font-size: clamp(.84rem, 2.6vmin, 1.1rem); line-height: 1.3; text-align: center; box-shadow: 0 3px 8px rgba(0, 0, 0, .25);
+  min-height: calc(2.6em + 12px); display: grid; align-content: center;
+}
+#gieten-play[data-theme="lab"] { background: #372e6b linear-gradient(#4a3f86, #2a2358); }
+#gieten-play[data-theme="ijs"] { background: #a85782 linear-gradient(#c46f96, #8d4470); }
+#gieten-play[data-theme="kas"] { background: #2c6d5c linear-gradient(#3d8a72, #1d5247); }
+#gieten-play[data-theme="strand"] { background: #2c6d9a linear-gradient(#3b86b5, #1f5580); }
+#gieten-play[data-theme="zee"] { background: #234d93 linear-gradient(#2f62b0, #173a78); }
+.gt-buds { gap: 3px; }
+.gt-buds i { width: 14px; height: 34px; border: 2.5px solid var(--ink); border-top-width: 4px; border-radius: 2px 2px 8px 8px; background: linear-gradient(#fff 0 22%, #ef4d4d 0 60%, #ffd23c 0); }
+.gt-buds i:nth-child(2) { background: linear-gradient(#fff 0 22%, #3f8fe8 0); } .gt-buds i:nth-child(3) { background: linear-gradient(#fff 0 22%, #4fb54a 0 48%, #f7892b 0 74%, #9a5bd6 0); } .gt-buds i:nth-child(4) { background: linear-gradient(#fff 0 22%, #ff9ccb 0 48%, #5d5870 0); }
+.gt-stage { grid-area: stage; position: relative; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; }
+.gt-foot { grid-area: foot; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.gt-foot .btn { min-height: 52px; min-width: 56px; padding: 0 16px; }
+.gt-foot .btn:disabled { opacity: .5; cursor: default; }
+.gt-foot .btn .ico { width: 24px; height: 24px; }
+.gt-undo .ico { transform: scaleX(-1); }
+.gt-board { width: 100%; height: 100%; cursor: pointer; visibility: hidden; outline: none; }
+#gieten-play.ready .gt-board { visibility: visible; }
+.gt-board canvas { display: block; width: 100%; height: 100%; }
+.gt-voice { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---- result ------------------------------------------------------------------------------ */
+#gieten-win h2 { font-size: 1.6rem; line-height: 1.15; }
+#gieten-win .win-actions .btn { flex: 1 1 auto; min-width: 0; padding: 0 16px; white-space: nowrap; }
+.gt-verdict { margin: 0; color: var(--ink-soft); font-weight: 700; }
+
+/* ---- wide screens: the buttons beside the board --------------------------------------- */
+@media (orientation: landscape) and (min-aspect-ratio: 6/5) {
+  #gieten-play.active, #gieten-play.leaving {
+    grid-template: "top stage foot" auto "say stage foot" minmax(0, 1fr) / clamp(84px, 15vw, 200px) minmax(0, 1fr) clamp(84px, 15vw, 200px);
+    column-gap: 6px;
+  }
+  .gt-top { flex-wrap: wrap; justify-content: center; align-content: start; padding: 0; }
+  .gt-name { order: 3; width: 100%; padding: 2px 4px; border-radius: 14px; text-align: center; }
+  .gt-say { align-self: start; min-height: 0; padding: 8px 6px; margin-top: 4px; }
+  .gt-foot { flex-direction: column; justify-content: center; }
+  .gt-foot .btn { flex-direction: column; gap: 2px; width: min(100%, 120px); min-height: 72px; padding: 6px; border-radius: 18px; }
+}
+@media (max-width: 600px) { #gieten fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+@media (max-width: 420px) {
+  #gieten .gt-tile b { font-size: .95rem; }
+  #gieten .gt-tile small { font-size: .76rem; }
+  .gt-buds svg { width: 28px; height: 28px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #gieten .page-inner { padding-top: calc(8px + var(--sat)); padding-bottom: calc(10px + var(--sab)); }
+  #gieten .page-head { margin-bottom: 8px; align-items: center; }
+  #gieten .page-sub { display: none; }
+  .gt-panel { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+  .gt-panel fieldset { grid-column: 1 / -1; }
+  #gieten .gt-tile { padding: 8px 4px; }
+  .gt-say { font-size: .8rem; }
+}
+@media (max-height: 460px) {
+  #gieten-win .win-card { width: min(520px, 100%); }
+  #gieten-win h2 { font-size: 1.35rem; margin: 0 0 4px; }
+  #gieten-win .win-actions { flex-wrap: nowrap; }
+  #gieten-win .win-actions .btn { min-height: 48px; }
+}
+@media (max-width: 400px) and (orientation: portrait) { .gt-foot { gap: 6px; } .gt-foot .btn { padding: 0 11px; gap: 5px; } }
+.gt-stage { touch-action: none; }
+.gt-foot { flex-wrap: nowrap; gap: 8px; } .gt-foot .btn { padding: 0 14px; }
+.gt-foot .btn.wait { animation: gt-wait 1.4s ease-in-out infinite; }
+@keyframes gt-wait { 50% { box-shadow: 0 0 0 5px #ffe37a; } }
+@media (prefers-reduced-motion: reduce) { .gt-foot .btn.wait { animation: none; box-shadow: 0 0 0 4px #ffe37a; } }
+@media (max-width: 480px) and (orientation: portrait) { .gt-foot { gap: 5px; } .gt-foot .btn { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 1px; padding: 5px 2px; font-size: .84rem; } }
+@media (orientation: landscape) and (min-aspect-ratio: 6/5) { .gt-foot .btn { min-height: min(72px, 21vh); padding: 4px 6px; } }
