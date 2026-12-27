@@ -14,12 +14,12 @@ export const RULES = {
 export const maxOf = (level) => GRIDS[level]?.length || 0;
 export const clueOf = (word) => EASY[word] || PLAIN[word] || HARD[word];
 
-export function read(text) {
+export function read(text, clue = clueOf) {
   const [w, h, ...rest] = text.split(' '), W = +w, H = +h, sol = Array(W * H).fill('');
   const words = rest.map((q) => {
     const [word, r, c, d] = q.split(','), cells = [...word].map((_, k) => (+d ? (+r + k) * W + +c : +r * W + +c + k));
     [...word].forEach((l, k) => { sol[cells[k]] = l; });
-    return { word, clue: clueOf(word), dir: +d, cells, num: 0 };
+    return { word, clue: clue(word), dir: +d, cells, num: 0 };
   });
   // Numbers as in the newspaper: row by row, a square where a word begins gets the next one.
   const num = {};
