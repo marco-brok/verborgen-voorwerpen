@@ -19,6 +19,7 @@ export const PUZZLES = [
   { id: 'pakhuis', load: () => import('./puzzle-pakhuis.js') },
   { id: 'rugzak', load: () => import('./puzzle-rugzak.js') },
   { id: 'leg', load: () => import('./puzzle-leg.js') },
+  { id: 'kruis', load: () => import('./puzzle-kruis.js') },
   { id: 'sudoku', load: () => import('./puzzle-sudoku.js') },
   { id: 'bubbel', mini: true, load: () => import('./puzzle-bubbel.js') },
   { id: 'gieten', mini: true, load: () => import('./puzzle-gieten.js') },

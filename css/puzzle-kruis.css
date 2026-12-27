@@ -1,0 +1,135 @@
+/* Kruiswoordpuzzel (js/puzzle-kruis.js). Same tokens and parts as style.css and modes.css. */
+
+/* ---- choosing --------------------------------------------------------------------- */
+.kw-inner { max-width: 760px; }
+.kw-panel { display: grid; gap: 18px; }
+#kruis .menu-notice { margin: 0 0 16px; }
+#kruis .menu-notice[hidden] { display: none; }
+#kruis fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+#kruis legend { padding: 0; margin: 0 0 8px; font-weight: 900; font-size: .82rem; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-soft); }
+#kruis fieldset label { position: relative; display: flex; cursor: pointer; }
+#kruis fieldset input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.kw-tile {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px 12px; text-align: center;
+  border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow); border: 3px solid transparent; transition: transform .15s ease, border-color .15s ease;
+}
+.kw-buds { display: flex; justify-content: center; height: 34px; }
+.kw-buds svg { width: 34px; height: 34px; flex: none; }
+.kw-buds svg + svg { margin-left: -6px; }
+#kruis .kw-tile b { display: block; font-size: 1.05rem; }
+#kruis .kw-tile small { display: block; color: var(--ink-soft); font-size: .84rem; font-weight: 700; line-height: 1.3; }
+#kruis fieldset input:checked + .kw-tile { border-color: var(--accent); background: #fff3e2; }
+#kruis fieldset input:checked + .kw-tile::after {
+  content: "\2713"; position: absolute; top: -9px; right: -7px; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--accent-2); color: #fff; font-weight: 900; font-size: .9rem;
+}
+#kruis fieldset input:focus-visible + .kw-tile { outline: 3px solid var(--gold); outline-offset: 2px; }
+#kruis fieldset label:active .kw-tile { transform: scale(.97); }
+.kw-pick { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.kw-pick .btn { width: 56px; min-height: 56px; padding: 0; flex: none; }
+.kw-pick .btn:disabled { opacity: .35; cursor: default; }
+.kw-next .ico { transform: scaleX(-1); }
+.kw-which { display: grid; justify-items: center; min-width: 160px; line-height: 1.25; }
+.kw-which b { font-size: 1.45rem; }
+.kw-which small { font-weight: 800; color: var(--ink-soft); }
+.kw-start { justify-self: center; min-width: min(280px, 100%); }
+
+/* ---- the board ---------------------------------------------------------------------- */
+#kruis-play {
+  --glass-bg: rgba(255, 247, 235, .93); --glass-blur: none; overflow: hidden; gap: 6px;
+  padding: calc(6px + var(--sat)) calc(4px + var(--sar)) calc(6px + var(--sab)) calc(4px + var(--sal));
+  background: #8a6a3f; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+#kruis-play.active, #kruis-play.leaving { display: grid; grid-template: "top" auto "say" auto "stage" minmax(0, 1fr) "clue" auto "keys" auto "foot" auto / minmax(0, 1fr); }
+.kw-top { grid-area: top; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 4px; }
+.kw-name { display: grid; justify-items: center; align-content: center; min-height: 44px; padding: 0 20px; border-radius: 999px; line-height: 1.15; }
+.kw-name b { font-size: 1.05rem; }
+.kw-name small { font-size: .74rem; font-weight: 800; color: var(--ink-soft); }
+.kw-say {
+  grid-area: say; justify-self: center; margin: 0; max-width: 100%; padding: 6px 14px; border-radius: 16px; background: var(--paper);
+  color: var(--ink); font-weight: 800; font-size: clamp(.84rem, 2.6vmin, 1.1rem); line-height: 1.3; text-align: center; box-shadow: 0 3px 8px rgba(0, 0, 0, .25);
+  min-height: 0; display: grid; align-content: center;
+}
+#kruis-play[data-theme="ochtend"] { background: #8a6a3f; }
+#kruis-play[data-theme="trein"] { background: #3f6278; }
+#kruis-play[data-theme="strand"] { background: #35758a; }
+#kruis-play[data-theme="avond"] { background: #5a3a34; }
+.kw-buds { gap: 2px; align-items: center; }
+.kw-buds i { width: 19px; height: 19px; border-radius: 4px; border: 2.5px solid var(--ink); background: #fffaf0; }
+.kw-buds i:first-child { background: #ffd23c; }
+.kw-stage { grid-area: stage; position: relative; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; }
+.kw-foot { grid-area: foot; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.kw-foot .btn { min-height: 52px; min-width: 56px; padding: 0 16px; }
+.kw-foot .btn:disabled { opacity: .5; cursor: default; }
+.kw-foot .btn .ico { width: 24px; height: 24px; }
+.kw-board { flex: none; display: grid; visibility: hidden; outline: none; }
+.kw-sq { position: relative; min-width: 0; min-height: 0; padding: 0; margin: 1px; border: 0; border-radius: 12%; background: #fffaf2; color: var(--ink); font: inherit; cursor: pointer; touch-action: manipulation; box-shadow: 0 1.5px 0 rgba(0, 0, 0, .3); }
+.kw-sq b { position: absolute; inset: 16% 0 0 12%; display: grid; place-items: center; font-weight: 900; line-height: 1; }
+.kw-sq small { position: absolute; left: 6%; top: 4%; font-size: max(8px, .4em); line-height: 1; font-weight: 800; color: #6b5444; }
+.kw-sq.good { background: #cdebb8; }
+.kw-sq.word { background: #ffe9a8; }
+.kw-sq.good.word { background: #dff0a0; }
+.kw-sq.at { background: #ffc93c; box-shadow: inset 0 0 0 3px var(--accent-2); z-index: 1; }
+.kw-sq.bad { background: #ffc9c0; color: #9a1c14; }
+.kw-sq.bad b { text-decoration: line-through; text-decoration-thickness: 2px; }
+.kw-board:focus-visible { outline: 3px solid #fff; outline-offset: 3px; border-radius: 6px; }
+.kw-clue { grid-area: clue; justify-self: center; width: min(100%, 640px); display: flex; align-items: center; gap: 4px; background: var(--paper); color: var(--ink); border-radius: 18px; padding: 4px; box-shadow: 0 3px 8px rgba(0, 0, 0, .25); }
+.kw-clue p { flex: 1; min-width: 0; min-height: 2.7em; margin: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 0 8px; text-align: center; font-weight: 700; font-size: 1.02rem; line-height: 1.3; }
+.kw-clue p { display: block; align-self: center; min-height: 0; }
+.kw-num { color: var(--accent-2); font-weight: 900; } .kw-num span { margin-left: 2px; }
+.kw-long { color: var(--ink-soft); font-weight: 800; white-space: nowrap; }
+.kw-clue button { flex: none; width: 44px; min-height: 52px; border: 0; border-radius: 14px; background: #f3e4cc; color: var(--ink); display: grid; place-items: center; cursor: pointer; touch-action: manipulation; }
+.kw-clue .kw-after .ico { transform: scaleX(-1); } .kw-clue .ico { width: 22px; height: 22px; }
+.kw-keys { grid-area: keys; justify-self: center; width: min(100%, 560px); display: grid; gap: 5px; }
+.kw-keys div { display: flex; justify-content: center; gap: 4px; }
+.kw-key { flex: 1 1 0; min-width: 0; max-width: 54px; height: 44px; padding: 0; border: 0; border-radius: 9px; background: #fffaf2; color: var(--ink); font: inherit; font-weight: 900; font-size: 1.15rem; cursor: pointer; touch-action: manipulation; box-shadow: 0 2px 0 rgba(0, 0, 0, .35); }
+.kw-key:active { transform: translateY(2px); background: #ffe9a8; }
+.kw-wis { background: #e6cfa6; flex-grow: 1.5; max-width: 80px; }
+.kw-keys.few .kw-key { height: 54px; max-width: 74px; font-size: 1.4rem; }
+#kruis-play.ready .kw-board { visibility: visible; }
+.kw-voice { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---- result ------------------------------------------------------------------------------ */
+#kruis-win h2 { font-size: 1.6rem; line-height: 1.15; }
+#kruis-win .win-actions .btn { flex: 1 1 auto; min-width: 0; padding: 0 16px; white-space: nowrap; }
+.kw-verdict { margin: 0; color: var(--ink-soft); font-weight: 700; }
+
+/* ---- wide screens: the buttons beside the board --------------------------------------- */
+@media (orientation: landscape) and (min-aspect-ratio: 6/5) {
+  #kruis-play.active, #kruis-play.leaving {
+    grid-template: "stage top" auto "stage say" minmax(0, 1fr) "stage clue" auto "stage keys" auto "stage foot" auto / minmax(0, 1fr) clamp(300px, 44%, 520px);
+    column-gap: 6px;
+  }
+  .kw-top { padding: 0; }
+  .kw-say { align-self: center; }
+}
+@media (max-width: 600px) { #kruis fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+@media (max-width: 420px) {
+  #kruis .kw-tile b { font-size: .95rem; }
+  #kruis .kw-tile small { font-size: .76rem; }
+  .kw-buds svg { width: 28px; height: 28px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #kruis .page-inner { padding-top: calc(8px + var(--sat)); padding-bottom: calc(10px + var(--sab)); }
+  #kruis .page-head { margin-bottom: 8px; align-items: center; }
+  #kruis .page-sub { display: none; }
+  .kw-panel { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+  .kw-panel fieldset { grid-column: 1 / -1; }
+  #kruis .kw-tile { padding: 8px 4px; }
+  .kw-say { font-size: .8rem; }
+}
+@media (max-height: 460px) {
+  #kruis-win .win-card { width: min(520px, 100%); }
+  #kruis-win h2 { font-size: 1.35rem; margin: 0 0 4px; }
+  #kruis-win .win-actions { flex-wrap: nowrap; }
+  #kruis-win .win-actions .btn { min-height: 48px; }
+}
+@media (max-width: 400px) and (orientation: portrait) { .kw-foot { gap: 6px; } .kw-foot .btn { padding: 0 11px; gap: 5px; } }
+.kw-stage { touch-action: none; }
+.kw-stage { touch-action: manipulation; }
+.kw-foot { flex-wrap: nowrap; gap: 8px; } .kw-foot .btn { white-space: nowrap; } .kw-foot .btn { min-height: 48px; padding: 0 16px; }
+@media (max-width: 480px) and (orientation: portrait) { .kw-foot { gap: 6px; } .kw-foot .btn { flex: 1 1 0; min-width: 0; padding: 0 6px; gap: 5px; } }
+@media (orientation: portrait) and (max-height: 700px) { .kw-say { display: none; } .kw-key { height: 38px; } .kw-keys.few .kw-key { height: 44px; } .kw-clue p { font-size: .92rem; } .kw-clue button, .kw-foot .btn { min-height: 44px; } }
+@media (min-width: 600px) and (min-height: 600px) { .kw-key { height: 56px; font-size: 1.4rem; } .kw-keys.few .kw-key { height: 68px; } .kw-clue p { font-size: 1.25rem; } .kw-clue { min-height: 76px; } .kw-foot .btn { min-height: 56px; } }
+@media (min-width: 600px) and (min-height: 600px) and (orientation: portrait) { .kw-keys { width: min(100%, 680px); } .kw-key { max-width: 66px; } }
+@media (max-height: 500px) and (orientation: landscape) { #kruis-play { gap: 4px; } .kw-say { display: none; } .kw-key { height: 38px; } .kw-keys.few .kw-key { height: 44px; } .kw-clue p { font-size: .92rem; } .kw-clue button, .kw-foot .btn { min-height: 44px; } }

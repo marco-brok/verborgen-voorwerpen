@@ -218,6 +218,8 @@ Added 2026-12-25, with six new puzzles (`kleur`, `weg`, `punten`, `doolhof`, `sp
 - `js/puzzle-spiegel-rooms.js` and `js/puzzle-robot-fields.js` (2026-12-27, written by `tools/spiegel-make.mjs` and
   `tools/robot-make.mjs`): 150 of every level, then the same ones mirrored. A field of Pip de robot carries the program it
   was made from; the check runs it.
+- Kruiswoordpuzzel: `puzzle-kruis-grids.js` names the words of `puzzle-kruis-words.js`. Clues may be improved, words may not go,
+  and new puzzles only come after the last one. Check with `node tools/kruis-check.mjs`.
 - `mini: true` in `js/puzzles.js` (2026-12-27): a quick game of skill, on the part Minigames of the tab Spelen. Bubblepop
   and Kleuren gieten make their levels themselves from the number (`makeLevel()`): change nothing in it that changes them
   (for Kleuren gieten `solve()` belongs to that: a mix that it cannot solve is dealt again).
