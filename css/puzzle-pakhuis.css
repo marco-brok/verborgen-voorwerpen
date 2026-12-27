@@ -1,0 +1,107 @@
+/* Pakhuis (js/puzzle-pakhuis.js). Same tokens and parts as style.css and modes.css. */
+
+/* ---- choosing --------------------------------------------------------------------- */
+.ph-inner { max-width: 760px; }
+.ph-panel { display: grid; gap: 18px; }
+#pakhuis .menu-notice { margin: 0 0 16px; }
+#pakhuis .menu-notice[hidden] { display: none; }
+#pakhuis fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+#pakhuis legend { padding: 0; margin: 0 0 8px; font-weight: 900; font-size: .82rem; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-soft); }
+#pakhuis fieldset label { position: relative; display: flex; cursor: pointer; }
+#pakhuis fieldset input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.ph-tile {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px 12px; text-align: center;
+  border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow); border: 3px solid transparent; transition: transform .15s ease, border-color .15s ease;
+}
+.ph-buds { display: flex; justify-content: center; height: 34px; }
+.ph-buds svg { width: 34px; height: 34px; flex: none; }
+.ph-buds svg + svg { margin-left: -6px; }
+#pakhuis .ph-tile b { display: block; font-size: 1.05rem; }
+#pakhuis .ph-tile small { display: block; color: var(--ink-soft); font-size: .84rem; font-weight: 700; line-height: 1.3; }
+#pakhuis fieldset input:checked + .ph-tile { border-color: var(--accent); background: #fff3e2; }
+#pakhuis fieldset input:checked + .ph-tile::after {
+  content: "\2713"; position: absolute; top: -9px; right: -7px; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--accent-2); color: #fff; font-weight: 900; font-size: .9rem;
+}
+#pakhuis fieldset input:focus-visible + .ph-tile { outline: 3px solid var(--gold); outline-offset: 2px; }
+#pakhuis fieldset label:active .ph-tile { transform: scale(.97); }
+.ph-pick { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.ph-pick .btn { width: 56px; min-height: 56px; padding: 0; flex: none; }
+.ph-pick .btn:disabled { opacity: .35; cursor: default; }
+.ph-next .ico { transform: scaleX(-1); }
+.ph-which { display: grid; justify-items: center; min-width: 160px; line-height: 1.25; }
+.ph-which b { font-size: 1.45rem; }
+.ph-which small { font-weight: 800; color: var(--ink-soft); }
+.ph-start { justify-self: center; min-width: min(280px, 100%); }
+
+/* ---- the board ---------------------------------------------------------------------- */
+#pakhuis-play {
+  --glass-bg: rgba(255, 247, 235, .93); --glass-blur: none; overflow: hidden; gap: 6px;
+  padding: calc(6px + var(--sat)) calc(4px + var(--sar)) calc(6px + var(--sab)) calc(4px + var(--sal));
+  background: #6d4433; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+#pakhuis-play.active, #pakhuis-play.leaving { display: grid; grid-template: "top" auto "say" auto "stage" minmax(0, 1fr) "foot" auto / minmax(0, 1fr); }
+.ph-top { grid-area: top; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 4px; }
+.ph-name { display: grid; justify-items: center; align-content: center; min-height: 44px; padding: 0 20px; border-radius: 999px; line-height: 1.15; }
+.ph-name b { font-size: 1.05rem; }
+.ph-name small { font-size: .74rem; font-weight: 800; color: var(--ink-soft); }
+.ph-say {
+  grid-area: say; justify-self: center; margin: 0; max-width: 100%; padding: 6px 14px; border-radius: 16px; background: var(--paper);
+  color: var(--ink); font-weight: 800; font-size: clamp(.84rem, 2.6vmin, 1.1rem); line-height: 1.3; text-align: center; box-shadow: 0 3px 8px rgba(0, 0, 0, .25);
+  min-height: calc(2.6em + 12px); display: grid; align-content: center;
+}
+#pakhuis-play[data-theme="ijs"] { background: #3f6f8f; }
+#pakhuis-play[data-theme="speelgoed"] { background: #4f4183; }
+#pakhuis-play[data-theme="haven"] { background: #285d5c; }
+#pakhuis-play[data-theme="nacht"] { background: #1b1f36; }
+.ph-buds i { width: 26px; height: 26px; margin: 4px 1px; border-radius: 5px; border: 2.5px solid var(--ink); background: linear-gradient(135deg, #e2a35a 42%, #f6c88b 42% 58%, #e2a35a 58%); }
+.ph-stage { grid-area: stage; position: relative; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; }
+.ph-foot { grid-area: foot; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.ph-foot .btn { min-height: 52px; min-width: 56px; padding: 0 16px; }
+.ph-foot .btn:disabled { opacity: .5; cursor: default; }
+.ph-foot .btn .ico { width: 24px; height: 24px; }
+.ph-undo .ico { transform: scaleX(-1); }
+.ph-board { flex: none; border-radius: 8px; overflow: hidden; touch-action: none; cursor: pointer; visibility: hidden; outline: none; }
+#pakhuis-play.ready .ph-board { visibility: visible; }
+.ph-board canvas { display: block; width: 100%; height: 100%; }
+.ph-voice { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---- result ------------------------------------------------------------------------------ */
+#pakhuis-win h2 { font-size: 1.6rem; line-height: 1.15; }
+#pakhuis-win .win-actions .btn { flex: 1 1 auto; min-width: 0; padding: 0 16px; white-space: nowrap; }
+.ph-verdict { margin: 0; color: var(--ink-soft); font-weight: 700; }
+
+/* ---- wide screens: the buttons beside the board --------------------------------------- */
+@media (orientation: landscape) and (min-aspect-ratio: 6/5) {
+  #pakhuis-play.active, #pakhuis-play.leaving {
+    grid-template: "top stage foot" auto "say stage foot" minmax(0, 1fr) / clamp(84px, 15vw, 200px) minmax(0, 1fr) clamp(84px, 15vw, 200px);
+    column-gap: 6px;
+  }
+  .ph-top { flex-wrap: wrap; justify-content: center; align-content: start; padding: 0; }
+  .ph-name { order: 3; width: 100%; padding: 2px 4px; border-radius: 14px; text-align: center; }
+  .ph-say { align-self: start; min-height: 0; padding: 8px 6px; margin-top: 4px; }
+  .ph-foot { flex-direction: column; justify-content: center; }
+  .ph-foot .btn { flex-direction: column; gap: 2px; width: min(100%, 120px); min-height: 72px; padding: 6px; border-radius: 18px; }
+}
+@media (max-width: 600px) { #pakhuis fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+@media (max-width: 420px) {
+  #pakhuis .ph-tile b { font-size: .95rem; }
+  #pakhuis .ph-tile small { font-size: .76rem; }
+  .ph-buds svg { width: 28px; height: 28px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #pakhuis .page-inner { padding-top: calc(8px + var(--sat)); padding-bottom: calc(10px + var(--sab)); }
+  #pakhuis .page-head { margin-bottom: 8px; align-items: center; }
+  #pakhuis .page-sub { display: none; }
+  .ph-panel { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+  .ph-panel fieldset { grid-column: 1 / -1; }
+  #pakhuis .ph-tile { padding: 8px 4px; }
+  .ph-say { font-size: .8rem; }
+}
+@media (max-height: 460px) {
+  #pakhuis-win .win-card { width: min(520px, 100%); }
+  #pakhuis-win h2 { font-size: 1.35rem; margin: 0 0 4px; }
+  #pakhuis-win .win-actions { flex-wrap: nowrap; }
+  #pakhuis-win .win-actions .btn { min-height: 48px; }
+}
+@media (max-width: 400px) and (orientation: portrait) { .ph-foot { gap: 6px; } .ph-foot .btn { padding: 0 11px; gap: 5px; } }

@@ -1,0 +1,131 @@
+/* Knikkerbaan (js/puzzle-knikker.js). Same tokens and parts as style.css and modes.css. */
+
+/* ---- choosing --------------------------------------------------------------------- */
+.kb-inner { max-width: 760px; }
+.kb-panel { display: grid; gap: 18px; }
+#knikker .menu-notice { margin: 0 0 16px; }
+#knikker .menu-notice[hidden] { display: none; }
+#knikker fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+#knikker legend { padding: 0; margin: 0 0 8px; font-weight: 900; font-size: .82rem; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-soft); }
+#knikker fieldset label { position: relative; display: flex; cursor: pointer; }
+#knikker fieldset input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.kb-tile {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px 12px; text-align: center;
+  border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow); border: 3px solid transparent; transition: transform .15s ease, border-color .15s ease;
+}
+.kb-buds { display: flex; justify-content: center; height: 34px; }
+.kb-buds svg { width: 34px; height: 34px; flex: none; }
+.kb-buds svg + svg { margin-left: -6px; }
+#knikker .kb-tile b { display: block; font-size: 1.05rem; }
+#knikker .kb-tile small { display: block; color: var(--ink-soft); font-size: .84rem; font-weight: 700; line-height: 1.3; }
+#knikker fieldset input:checked + .kb-tile { border-color: var(--accent); background: #fff3e2; }
+#knikker fieldset input:checked + .kb-tile::after {
+  content: "\2713"; position: absolute; top: -9px; right: -7px; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--accent-2); color: #fff; font-weight: 900; font-size: .9rem;
+}
+#knikker fieldset input:focus-visible + .kb-tile { outline: 3px solid var(--gold); outline-offset: 2px; }
+#knikker fieldset label:active .kb-tile { transform: scale(.97); }
+.kb-pick { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.kb-pick .btn { width: 56px; min-height: 56px; padding: 0; flex: none; }
+.kb-pick .btn:disabled { opacity: .35; cursor: default; }
+.kb-next .ico { transform: scaleX(-1); }
+.kb-which { display: grid; justify-items: center; min-width: 160px; line-height: 1.25; }
+.kb-which b { font-size: 1.45rem; }
+.kb-which small { font-weight: 800; color: var(--ink-soft); }
+.kb-start { justify-self: center; min-width: min(280px, 100%); }
+
+/* ---- the board ---------------------------------------------------------------------- */
+#knikker-play {
+  --glass-bg: rgba(255, 247, 235, .93); --glass-blur: none; overflow: hidden; gap: 6px;
+  padding: calc(6px + var(--sat)) calc(4px + var(--sar)) calc(6px + var(--sab)) calc(4px + var(--sal));
+  background: #c98a4b; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+#knikker-play.active, #knikker-play.leaving { display: grid; grid-template: "top" auto "say" auto "stage" minmax(0, 1fr) "foot" auto / minmax(0, 1fr); }
+.kb-top { grid-area: top; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 4px; }
+.kb-name { display: grid; justify-items: center; align-content: center; min-height: 44px; padding: 0 20px; border-radius: 999px; line-height: 1.15; }
+.kb-name b { font-size: 1.05rem; }
+.kb-name small { font-size: .74rem; font-weight: 800; color: var(--ink-soft); }
+.kb-say {
+  grid-area: say; justify-self: center; margin: 0; max-width: 100%; padding: 6px 14px; border-radius: 16px; background: var(--paper);
+  color: var(--ink); font-weight: 800; font-size: clamp(.84rem, 2.6vmin, 1.1rem); line-height: 1.3; text-align: center; box-shadow: 0 3px 8px rgba(0, 0, 0, .25);
+  min-height: calc(2.6em + 12px); display: grid; align-content: center;
+}
+#knikker-play[data-theme="keuken"] { background: #5f9a80; }
+#knikker-play[data-theme="zolder"] { background: #7a5a44; }
+#knikker-play[data-theme="strand"] { background: #4d9db5; }
+#knikker-play[data-theme="nacht"] { background: #1a2038; }
+.kb-buds i { width: 26px; height: 26px; margin: 4px 1px; border-radius: 50%; border: 2.5px solid var(--ink); background: radial-gradient(circle at 35% 30%, #fff 0 12%, #3f8fe0 26%); }
+label:nth-of-type(2) .kb-buds i { background: radial-gradient(circle at 35% 30%, #fff 0 12%, #38a35a 26%); }
+label:nth-of-type(3) .kb-buds i { background: radial-gradient(circle at 35% 30%, #fff 0 12%, #f58a1f 26%); }
+label:nth-of-type(4) .kb-buds i { background: radial-gradient(circle at 35% 30%, #fff 0 12%, #e2453b 26%); }
+.kb-stage { grid-area: stage; position: relative; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; }
+.kb-board { flex: none; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 4px var(--ink), 0 10px 24px rgba(0, 0, 0, .35); touch-action: none; cursor: pointer; visibility: hidden; outline: none; }
+#knikker-play.ready .kb-board { visibility: visible; }
+.kb-board canvas { display: block; width: 100%; height: 100%; }
+.kb-voice { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.kb-foot { grid-area: foot; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.kb-tray { display: flex; gap: 6px; }
+.kb-part { position: relative; width: 62px; height: 56px; padding: 0; border: 0; border-radius: 16px; background: var(--paper); box-shadow: 0 3px 8px rgba(0, 0, 0, .25); touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.kb-part[hidden] { display: none; }
+.kb-part canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
+.kb-part b { position: absolute; right: -4px; top: -6px; min-width: 24px; height: 24px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-2); color: #fff; font-size: .9rem; font-weight: 900; }
+.kb-part.none { opacity: .4; }
+.kb-part.none b { background: #8b7a6c; }
+.kb-part:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.kb-foot .btn { min-height: 56px; padding: 0 16px; }
+.kb-foot .kb-hint { padding: 0; width: 56px; }
+.kb-foot .kb-hint span { display: none; }
+.kb-foot .btn:disabled { opacity: .5; cursor: default; }
+.kb-foot .btn .ico { width: 24px; height: 24px; }
+/* The piece under a finger, also outside the wall. */
+.kb-carry { position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none; }
+.kb-carry[hidden] { display: none; }
+
+/* ---- result ------------------------------------------------------------------------------ */
+#knikker-win h2 { font-size: 1.6rem; line-height: 1.15; }
+#knikker-win .win-actions .btn { flex: 1 1 auto; min-width: 0; padding: 0 16px; white-space: nowrap; }
+.kb-verdict { margin: 0; color: var(--ink-soft); font-weight: 700; }
+
+/* ---- wide screens: the buttons beside the board --------------------------------------- */
+@media (orientation: landscape) and (min-aspect-ratio: 6/5) {
+  #knikker-play.active, #knikker-play.leaving {
+    grid-template: "top stage foot" auto "say stage foot" minmax(0, 1fr) / clamp(84px, 15vw, 200px) minmax(0, 1fr) clamp(84px, 15vw, 200px);
+    column-gap: 6px;
+  }
+  .kb-top { flex-wrap: wrap; justify-content: center; align-content: start; padding: 0; }
+  .kb-name { order: 3; width: 100%; padding: 2px 4px; border-radius: 14px; text-align: center; }
+  .kb-say { align-self: start; min-height: 0; padding: 8px 6px; margin-top: 4px; }
+  .kb-foot { flex-direction: column; justify-content: center; }
+  .kb-tray { flex-direction: column; gap: 9px; }
+  .kb-foot .kb-hint { width: min(100%, 120px); min-height: 56px; }
+  .kb-foot .kb-hint span { display: block; }
+  .kb-foot .btn { flex-direction: column; gap: 2px; width: min(100%, 120px); min-height: 72px; padding: 6px; border-radius: 18px; }
+}
+@media (max-width: 600px) { #knikker fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+@media (max-width: 420px) {
+  #knikker .kb-tile b { font-size: .95rem; }
+  #knikker .kb-tile small { font-size: .76rem; }
+  .kb-buds svg { width: 28px; height: 28px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #knikker .page-inner { padding-top: calc(8px + var(--sat)); padding-bottom: calc(10px + var(--sab)); }
+  #knikker .page-head { margin-bottom: 8px; align-items: center; }
+  #knikker .page-sub { display: none; }
+  .kb-panel { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+  .kb-panel fieldset { grid-column: 1 / -1; }
+  #knikker .kb-tile { padding: 8px 4px; }
+  .kb-say { font-size: .8rem; }
+}
+@media (max-height: 460px) {
+  #knikker-win .win-card { width: min(520px, 100%); }
+  #knikker-win h2 { font-size: 1.35rem; margin: 0 0 4px; }
+  #knikker-win .win-actions { flex-wrap: nowrap; }
+  #knikker-win .win-actions .btn { min-height: 48px; }
+}
+@media (max-width: 400px) and (orientation: portrait) {
+  .kb-foot { gap: 6px; }
+  .kb-tray { gap: 5px; }
+  .kb-part { width: 50px; height: 50px; }
+  .kb-foot .kb-hint { width: 46px; min-width: 46px; flex: none; }
+  .kb-foot .btn { padding: 0 10px; min-height: 50px; gap: 5px; }
+}

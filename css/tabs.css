@@ -100,6 +100,8 @@
 :is(.tile[data-puzzle="doolhof"] .tile-art, .tile-art[data-puzzle="doolhof"]) { background: linear-gradient(160deg, #dcebc0, #a5c777); }
 :is(.tile[data-puzzle="spoor"] .tile-art, .tile-art[data-puzzle="spoor"]) { background: linear-gradient(160deg, #cfe6d2, #8fbf98); }
 :is(.tile[data-puzzle="water"] .tile-art, .tile-art[data-puzzle="water"]) { background: linear-gradient(160deg, #cfe8f7, #8cc3e3); }
+:is(.tile[data-puzzle="knikker"] .tile-art, .tile-art[data-puzzle="knikker"]) { background: linear-gradient(160deg, #ffe0b8, #f2b36b); }
+:is(.tile[data-puzzle="pakhuis"] .tile-art, .tile-art[data-puzzle="pakhuis"]) { background: linear-gradient(160deg, #f3d2c4, #d99a80); }
 :is(.tile[data-puzzle="rugzak"] .tile-art, .tile-art[data-puzzle="rugzak"]) { background: linear-gradient(160deg, #ead9bf, #cfa877); }
 
 /* ---- Vandaag ------------------------------------------------------------------ */
@@ -442,15 +444,20 @@
 @media (max-height: 500px) and (max-width: 700px) and (orientation: landscape) {
   .games { --art-h: 76px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-/* Six to think about: three beside each other, the picture next to the words. */
+/* Two times six: three beside each other, the picture next to the words. */
 @media (min-width: 700px) {
-  #games-think { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  #games-think > .tile { flex-direction: row; min-height: 112px; }
-  #games-think > .tile > :is(.tile-art, .vs-art) { flex: 0 0 40%; }
-  #games-think > .tile .tile-art > svg { height: auto; width: 68%; max-height: 82px; }
-  #games-think > .tile .vs-art { gap: 4px; }
-  #games-think > .tile .vs-art svg { height: auto; width: 42%; }
-  #games-think > .tile > :is(.tile-body, .mode-body) { justify-content: center; padding: 10px 12px; }
+  .games { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .games > .tile { flex-direction: row; min-height: 112px; }
+  .games > .tile > :is(.tile-art, .vs-art) { flex: 0 0 40%; }
+  .games > .tile .tile-art > svg { height: auto; width: 68%; max-height: 82px; }
+  .games > .tile .vs-art { gap: 4px; }
+  .games > .tile .vs-art svg { height: auto; width: 42%; }
+  .games > .tile > :is(.tile-body, .mode-body) { justify-content: center; padding: 10px 12px; }
 }
-@media (min-width: 700px) and (max-width: 900px) { #games-think .mode-title { font-size: 1rem; } #games-think > .tile > :is(.tile-body, .mode-body) { padding: 10px; } }
+/* One too many for rows of three: the first is as wide as all of them. */
+@media (min-width: 700px) {
+  .games > .tile:first-child:nth-last-child(3n + 1) { grid-column: 1 / -1; }
+  .games > .tile:first-child:nth-last-child(3n + 1) > :is(.tile-art, .vs-art) { flex: 0 0 calc((100% - 32px) / 3 * .4); }
+}
+@media (min-width: 700px) and (max-width: 900px) { .games .mode-title { font-size: 1rem; } .games > .tile > :is(.tile-body, .mode-body) { padding: 10px; } }
 @media (prefers-reduced-motion: reduce) { :is(.tile, .go-on, .album-row):active { transform: none; } }

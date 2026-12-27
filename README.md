@@ -23,8 +23,8 @@ Bij het vrije zoeken kies je zelf wat er in het bakje staat: **Woorden**, **Plaa
 Naast het zoekspel staan er losse puzzels op het tabblad Spelen, elk in een eigen bestand (`js/puzzle-<naam>.js`).
 Voor klein en groot: **Kleurplaat** (68 platen uit de tekeningen van het spel, met emmer en kwast), **Wat is er weg?**
 (een doek over de tafel, en dan is er iets weg), **Van punt naar punt** (47 tekeningen om al tellend te ontdekken),
-**Pips doolhof** (eindeloos veel, van klein tot flink lastig) en **Memory**. Om even bij na te denken: **Zoek de verschillen**,
-**Spoorbaan** (draai de rails tot de trein kan rijden, eindeloos veel banen; op Meester haal je de reizigers op volgorde op), **Waterleiding** (leg buizen van kraan naar bloem, zonder te kruisen, tot de hele tuin water heeft), **Rugzak inpakken** (past alles erin?), **Legpuzzel** en **Plaatjessudoku**.
+**Pips doolhof** (eindeloos veel, van klein tot flink lastig), **Memory** en **Knikkerbaan** (zet plankjes, bochten en trampolines neer en laat de knikker los). Om even bij na te denken: **Zoek de verschillen**,
+**Spoorbaan** (draai de rails tot de trein kan rijden, eindeloos veel banen; op Meester haal je de reizigers op volgorde op), **Waterleiding** (leg buizen van kraan naar bloem, zonder te kruisen, tot de hele tuin water heeft), **Pakhuis** (duw de kisten op hun plek, trekken kan niet), **Rugzak inpakken** (past alles erin?), **Legpuzzel** en **Plaatjessudoku**.
 
 ## Dagpuzzel
 

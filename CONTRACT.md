@@ -208,6 +208,11 @@ Added 2026-12-25, with six new puzzles (`kleur`, `weg`, `punten`, `doolhof`, `sp
 - `js/puzzle-water-boards.js` (2026-12-27, written by `tools/water-make.mjs`) holds all gardens of Waterleiding: 300 of
   every level (Meester 165), each with exactly one solution, then the same ones turned and mirrored. Only add at the end of what
   is there AND keep the old length in the numbering, or every number after it changes.
+- `js/puzzle-knikker-runs.js` (2026-12-27, written by `tools/knikker-make.mjs`) holds the runs of Knikkerbaan, then the
+  same ones mirrored. How a marble rolls (`roll()` in `puzzle-knikker-data.js`) is part of the puzzle: change a number in
+  it and the ways no longer work. It uses no sin or cos, so that it goes the same in every browser.
+- `js/puzzle-pakhuis-rooms.js` (2026-12-27, written by `tools/pakhuis-make.mjs`): 150 rooms of every level with the
+  fewest pushes each takes, then the same ones mirrored and turned.
 - Numbered puzzles never change once they are out: number 12 is the same one for everybody. (One exception, 2026-12-27:
   Spoorbaan moeilijk from 61 on had lost its false track and was remade.) The `*-check.mjs` of
   a puzzle in `tools/` proves that all of them can be solved.
