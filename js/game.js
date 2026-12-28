@@ -49,6 +49,8 @@ import { createTabs, createPuzzles, createGoOn, whenNear } from './menutabs.js';
 import { createStills } from './stills.js';
 import { createUses } from './uses.js';
 import { createQuestTray } from './questtray.js';
+import { players } from './players.js';
+import { createWho } from './who.js';
 
 // ---- tuning --------------------------------------------------------------------
 // Difficulty (free play; the daily picks its own via daily.dailyRules). `tol` is the
@@ -128,11 +130,8 @@ function buzz(kind) {
   try { navigator.vibrate(HAPTIC[kind]); } catch { /* not allowed (no user gesture yet) */ }
 }
 
-// localStorage can throw (Safari private mode, disabled storage) — never let it.
-const store = {
-  get(k, d) { try { const v = localStorage.getItem('vv:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('vv:' + k, JSON.stringify(v)); } catch { /* ignore */ } },
-};
+// What is kept, for the player of now (js/players.js). It never throws, also where storage does.
+const { store } = players;
 
 // ---- scene loading ---------------------------------------------------------------
 const sceneCache = new Map();
@@ -1616,9 +1615,11 @@ createDifferences({ ...kit, card: $('#vs-card'), diffs: DIFFS, diffId });
 const puzzles = createPuzzles({
   host: $('#games'), o: kit, onMedals: album.refresh,
   onFail: () => { show(el.menu); flashMenuNotice('Deze puzzel doet het even niet. Probeer het later nog eens.'); },
+  small: players.now.level === 'klein',
 });
 const tabs = createTabs({
   menu: el.menu, album, show, store, sfx: sfxCall, reduced,
+  home: players.now.level === 'klein' ? 'spelen' : 'vandaag',
   first: {
     zoeken: buildMenu, puzzels: puzzles.load, mini: puzzles.load, album: puzzles.load,
     vandaag: () => setTimeout(() => puzzles.loadKnown().then(() => goOn.render()), 200),   // after the first paint
@@ -1952,6 +1953,12 @@ setMood('menu');
 // ?scene=<id> jumps straight into a scene (also how the _test scene is loaded).
 const wanted = new URLSearchParams(location.search).get('scene');
 tabs.start(!!wanted);
+const who = createWho({
+  players, menu: el.menu, page: album.screen, sfx: sfxCall, notice: (text) => showSnack(text, 3600),
+  quiet: () => !G && (el.menu.classList.contains('active') || album.screen.classList.contains('active'))
+    && ![...document.querySelectorAll('[role="dialog"], dialog[open]')].some((n) => n.getClientRects().length),
+});
+who.start({ link: !!wanted || location.hash.length > 1 });
 if (!wanted) fromLink();
 if (wanted) startScene(wanted).then(tabs.wake);   // it did not load: then this is the menu after all
 window.vvReady = true;                   // index.html looks for this: everything that was needed has loaded

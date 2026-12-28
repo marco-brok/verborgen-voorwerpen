@@ -46,6 +46,13 @@ Onder **Spelen** verstop je zelf acht dingen in een kamer: tik of sleep, draai, 
 alles te zien blijft. Daarna stuur je iemand de link, of laat je een QR-code scannen. Alles staat in die link zelf, dus er is geen server of account nodig.
 Een link opent meestal in de browser. Wie het spel op het beginscherm heeft staan, kan hem daar plakken bij **Link gekregen?**.
 
+## Spelers
+
+Speel je met meer mensen op één apparaat? Maak dan voor iedereen een speler: een dier, een naam en een niveau om mee te
+beginnen (*Ik lees nog niet*, *Ik lees al* of *Ik wil iets lastigers*). Ieder heeft eigen sterren, medailles, een eigen album,
+eigen verhalen en een eigen dagpuzzel. Wisselen doe je met het dier bovenaan of bij **Instellingen → Spelers**; bij een nieuw
+bezoek vraagt het spel wie er speelt. Alles blijft op het apparaat zelf. Wat er al gespeeld was, hoort bij de eerste speler.
+
 ## Als app op je telefoon
 
 Op iPhone: deelknop → **Zet op beginscherm**. Het spel opent dan schermvullend, zonder browserbalk.

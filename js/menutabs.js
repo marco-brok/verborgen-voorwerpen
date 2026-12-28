@@ -41,8 +41,9 @@ export function whenNear(node, make) {
 
 // ---- tabs ------------------------------------------------------------------------------------------------
 // deps: menu · album (createAlbum) · show(screen, instant) · store · sfx · reduced() ·
-//       first: { vandaag, zoeken, puzzels, mini, album }, each run the first time that part is really on screen.
-export function createTabs({ menu, album, show, store, sfx, reduced, first }) {
+//       first: { vandaag, zoeken, puzzels, mini, album }, each run the first time that part is really on screen ·
+//       home: the tab a visit begins on.
+export function createTabs({ menu, album, show, store, sfx, reduced, first, home = 'vandaag' }) {
   const app = $('#app'), bar = $('#tabs'), page = album.screen;
   const tab = (id) => $(`#tab-${id}`);
   const scroller = (id) => (id === 'album' ? page : menu);
@@ -146,7 +147,7 @@ export function createTabs({ menu, album, show, store, sfx, reduced, first }) {
     start(deepLink) {
       if (deepLink) store.set('speeltab', 'zoeken');
       split();
-      select(deepLink ? 'spelen' : session.get(), { quiet: deepLink });
+      select(deepLink ? 'spelen' : session.get() || home, { quiet: deepLink });
       here = true;   // filled just now, or by wake() once the room of the link is open
       sync();
     },
@@ -246,7 +247,9 @@ export function createGoOn({ store, puzzles, toRooms, roomPicture }) {
 // ---- the puzzles (js/puzzles.js) -------------------------------------------------------------------------
 // One tile per puzzle, in two rows: for everybody, and to think about (that one begins with Zoek de verschillen).
 // A module that is missing or does not follow the contract has no tile, and nothing is said about it.
-export function createPuzzles({ host, o, onMedals, onFail }) {
+// `small`: for who cannot read yet, the ones without any words come first.
+const WORDLESS = ['opruim', 'schaduw', 'samen', 'kleur', 'memory'];
+export function createPuzzles({ host, o, onMedals, onFail, small = false }) {
   const tiles = new Map();      // id → its button
   const jobs = new Map();       // id → Promise, once it is being fetched
   const ready = [];             // { id, info, game, tile }
@@ -266,7 +269,8 @@ export function createPuzzles({ host, o, onMedals, onFail }) {
     try { Promise.resolve(t.game.open(opts)).catch(fail); } catch { fail(); }
   }
 
-  for (const { id, kids, mini } of PUZZLES) {
+  const order = small ? [...WORDLESS.map((id) => PUZZLES.find((p) => p.id === id)).filter(Boolean), ...PUZZLES.filter((p) => !WORDLESS.includes(p.id))] : PUZZLES;
+  for (const { id, kids, mini } of order) {
     const tile = document.createElement('button');
     tile.type = 'button';
     tile.className = 'tile puzzle loading';
@@ -306,9 +310,7 @@ export function createPuzzles({ host, o, onMedals, onFail }) {
   }));
 
   // Has this puzzle ever stored anything (vv:<id>:…)?
-  function known({ id }) {
-    try { return Object.keys(localStorage).some((k) => k.startsWith(`vv:${id}:`)); } catch { return false; }
-  }
+  const known = ({ id }) => o.store.has(id);
 
   return {
     load: () => load(PUZZLES).then(onMedals),

@@ -21,7 +21,7 @@ export function createAlbum({ before, progress, sceneIds, loadScene, still, pipA
   screen.innerHTML = `
     <div class="menu-inner">
       <div id="album-top">
-        <header class="tab-head"><h1 id="album-title" tabindex="-1">Album</h1>
+        <header class="tab-head"><button class="who-btn" type="button" data-who aria-haspopup="dialog" hidden></button><h1 id="album-title" tabindex="-1">Album</h1>
           <button class="gear" type="button" data-sheet="sheet-settings" aria-haspopup="dialog" aria-label="Instellingen"><svg aria-hidden="true"><use href="#i-gear"/></svg></button></header>
         <div class="seg part-tabs album-tabs" role="radiogroup" aria-label="Wat wil je zien?">
           <label><input type="radio" name="album-tab" value="rooms" checked><span>Kamers</span></label>

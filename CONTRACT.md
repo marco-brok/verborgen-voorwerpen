@@ -346,3 +346,19 @@ board, point somebody out. No clock, no stars, no penalty: a wrong answer gets a
 - A link is input from outside: `decode()` returns null for anything it does not fully understand, and the name goes through `cleanName()`.
 - The round itself is an ordinary one (`startRound(scene, null, { hide })`): only the eight objects are drawn, rules of Normaal, no Pip, no best time.
 - Something is fair when 40% of it can be seen. A sunbeam or shadow in the `foreground` (up to 40% opaque) covers nothing.
+
+## Round 9: players ("Wie speelt er?", added 2026-12-28)
+
+| file | what |
+| --- | --- |
+| `js/players.js` | who plays, and the `store` that every game gets. No DOM. The storage keys are at the top of the file |
+| `js/who.js` + `css/who.css` | the layer where you choose, make, change and remove a player, and the `[data-who]` buttons |
+| `tools/players-check.mjs` | proves that nobody touches somebody else's things and that old progress stays. Run it after a change in `js/players.js` |
+
+- **Never use `localStorage` in a game**, only `store`: it puts the player in front of the key. Straight to `localStorage` go only
+  things of the device (sound, music, the install card); add such a key to `DEVICE` in `js/players.js`, or it goes away with the first player.
+- The first player has the old keys without a mark (`vv:medals`), everybody else has `vv:@<id>:medals`. Nothing is ever moved.
+- Where somebody begins is in `LEVELS`: what `store.get()` answers for a key that is not there yet. A new game with levels gets its key in
+  there, in the form in which the game keeps it. It is not written down, because a key that exists means "has played this".
+- Another player means loading the page again. So a game may read what it keeps once, when it is made.
+- No names, pictures or levels of players ever leave the device. Who hides something puts their name in the link themselves.
