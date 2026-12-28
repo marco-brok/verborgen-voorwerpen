@@ -51,6 +51,7 @@ import { createUses } from './uses.js';
 import { createQuestTray } from './questtray.js';
 import { players } from './players.js';
 import { createWho } from './who.js';
+import { measure } from './measure.js';
 
 // ---- tuning --------------------------------------------------------------------
 // Difficulty (free play; the daily picks its own via daily.dailyRules). `tol` is the
@@ -659,6 +660,16 @@ async function startScene(id, opts) {
   }
 }
 
+// A chapter or a case counts itself, and trying out what you hid yourself is not playing.
+function countRound(step) {
+  const { daily: dly, hide: hid, story: chap, type, diffKey, scene } = G;
+  if (chap || hid?.mine) return;
+  const kamer = scene.id;
+  if (dly) measure.of('Dagpuzzel')(step, diffKey, { kamer, soort: dly.practice ? 'oefenen' : '' });
+  else if (hid) measure.of('Verstopt door een ander')(step, undefined, { kamer, soort: type });
+  else measure.of('Kamer zoeken')(step, diffKey, { kamer, soort: type });
+}
+
 // `dly` (Dagpuzzel only): { key, n, practice, diff, targets, objects, spots } — the
 // day's fixed targets, drawn objects and spots (daily.puzzleFor); always timed.
 // `opts.hide` (js/hide.js): { mine, from, objects, place, type?, back } — these objects in these places, all of them to be found.
@@ -736,6 +747,7 @@ function startRound(scene, dly = null, opts = {}) {
 
   el.list.dataset.count = String(ids.length);
 
+  countRound('begonnen');
   hidePause();
   setTray(true);
   show(el.play);
@@ -1242,6 +1254,7 @@ function showWin() {
   const t = G.final;
   const n = G.targets.length;
   if (G.story) { finishChapter(); return; }
+  countRound('klaar');
   $('#win-scene').textContent = `${s.title || s.id} · ${G.diff.label} · ${ROUND_TYPES[G.type].label}${G.night ? ' · Nacht' : ''}`;
   $('#win-misses').textContent = String(G.misses);
   $('#win-hints').textContent = `${G.hintsUsed} / ${G.diff.hints}`;
@@ -1547,7 +1560,7 @@ const storyDeps = {
   goMenu,
   onOpen: (screen) => { endRound(); show(screen); setMood('menu'); },
 };
-const story = createStory({ ...storyDeps, card: $('#story-card'), onAllDone: () => progress.storyDone() });
+const story = createStory({ ...storyDeps, count: measure.of('Verhaal 1'), card: $('#story-card'), onAllDone: () => progress.storyDone() });
 // The second story is only there when its file is; without it there is no card.
 let story2 = null;
 {
@@ -1557,7 +1570,7 @@ let story2 = null;
   card.hidden = true;
   import('./story2.js').then((m) => {
     story2 = createStory({
-      ...storyDeps, id: 'story2', story: m.STORY2 || m.STORY || m.default, card, kicker: 'Verhaal 2',
+      ...storyDeps, id: 'story2', story: m.STORY2 || m.STORY || m.default, card, kicker: 'Verhaal 2', count: measure.of('Verhaal 2'),
       onAllDone: () => progress.award(['verhaal2']),
     });
     card.hidden = false;
@@ -1598,7 +1611,7 @@ const hush = { pause() { musicPause(); MUS.hush = true; }, resume() { MUS.hush =
 Promise.all([import('./casemode.js'), import('./cases/index.js')]).then(([{ createCase }, { CASES }]) => {
   for (const c of CASES) {
     try {
-      zaken.push(createCase(c, { ...storyDeps, sceneMarkup, still, award: progress.award, reduced, buzz, music: hush }));
+      zaken.push(createCase(c, { ...storyDeps, count: measure.of(`Zaak ${c.data.title}`), sceneMarkup, still, award: progress.award, reduced, buzz, music: hush }));
     } catch (e) { console.warn('[zaak]', c.card, e); $(`#${c.card}`)?.replaceChildren(); }
   }
   goOn.render();
@@ -1610,8 +1623,9 @@ const kit = {
   onOpen: (screen) => { endRound(); show(screen); },
   music: { mood: setMood, pause: musicPause, resume: musicResume },
   isMuted: sfx.isMuted, toggleMute, canFullscreen: fsSupported, toggleFullscreen,
+  measure,
 };
-createDifferences({ ...kit, card: $('#vs-card'), diffs: DIFFS, diffId });
+createDifferences({ ...kit, count: measure.of('Zoek de verschillen'), card: $('#vs-card'), diffs: DIFFS, diffId });
 const puzzles = createPuzzles({
   host: $('#games'), o: kit, onMedals: album.refresh,
   onFail: () => { show(el.menu); flashMenuNotice('Deze puzzel doet het even niet. Probeer het later nog eens.'); },
@@ -1833,6 +1847,12 @@ el.coachNext.addEventListener('click', nextCoach);
 el.coachSkip.addEventListener('click', () => { sfx.click(); endCoach(); });
 $('#btn-tutorial').addEventListener('click', showTutorial);
 new ResizeObserver(() => renderCoach()).observe(el.play);
+{
+  const opt = $('#opt-count');
+  opt.checked = measure.on() && !measure.refused();
+  opt.disabled = measure.refused();       // the browser says no for all sites
+  opt.addEventListener('change', () => { measure.set(opt.checked); sfxCall('tick'); });
+}
 el.zen.checked = !!store.get('zen', false);
 el.zen.addEventListener('change', () => { store.set('zen', el.zen.checked); sfxCall('tick'); syncDiff(); });
 $('#btn-back').addEventListener('click', leaveRound);
@@ -1959,6 +1979,7 @@ const who = createWho({
     && ![...document.querySelectorAll('[role="dialog"], dialog[open]')].some((n) => n.getClientRects().length),
 });
 who.start({ link: !!wanted || location.hash.length > 1 });
+measure.visit();
 if (!wanted) fromLink();
 if (wanted) startScene(wanted).then(tabs.wake);   // it did not load: then this is the menu after all
 window.vvReady = true;                   // index.html looks for this: everything that was needed has loaded

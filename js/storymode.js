@@ -85,6 +85,7 @@ export function createStory(o) {
       });
       lower();
       o.startRound(scene, { index: i, chapter: c, from: api });
+      o.count?.('begonnen', `hoofdstuk ${i + 1}`);
     } finally { busy = false; }
   }
 
@@ -92,6 +93,7 @@ export function createStory(o) {
   async function finish(i, r) {
     const c = CH[i], d = data();
     const first = !isDone(i);
+    o.count?.('klaar', `hoofdstuk ${i + 1}`);
     store.set(id, { ...d, done: { ...d.done, [c.id]: { stars: Math.max(r.stars, +d.done[c.id]?.stars || 0) } } });
     if (doneCount() === N) o.onAllDone();
     await talk(c.outro, { scene: null });

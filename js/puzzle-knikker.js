@@ -395,6 +395,7 @@ export function create(o) {
       store.set(`knikker:save:${level}`, null);
       store.set('knikker:setup', { level, n: { ...setup().n, [level]: Math.min(MAX_N, n + 1) } });
       const full = Object.values(pr.stars).filter((s) => s === 3).length >= 5;
+      o.count?.('klaar', level);
       o.award(['knikker', full && level === 'moeilijk' && 'knikkerster', full && level === 'meester' && 'knikkermeester'].filter(Boolean));
       G.stars = stars; G.got = got;
       sfx('plons');
@@ -487,6 +488,7 @@ export function create(o) {
       say(status());
       syncMute();
       o.onOpen(play);
+      o.count?.('begonnen', level);
       document.title = 'Knikkerbaan · Verborgen Voorwerpen';
       music.mood(theme.mood);
       G.ready = true;

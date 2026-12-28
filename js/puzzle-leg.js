@@ -493,6 +493,7 @@ export function create(o) {
     hud();
     syncMute();
     o.onOpen(play);
+    o.count?.('begonnen', `${n} stukjes`, { kamer: scene.id });
     music.mood(scene.id);
     A = null;
     layout();
@@ -984,6 +985,7 @@ export function create(o) {
     el.pause.disabled = true;
     hush();
     keep(scene.id, n, null);
+    o.count?.('klaar', `${n} stukjes`, { kamer: scene.id });
     const best = Math.min(ms, prev ?? Infinity);
     store.set(`leg:best:${scene.id}:${n}`, best);
     play.classList.add('done');        // the picture fades in over the pieces: the lines disappear

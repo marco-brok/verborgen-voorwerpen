@@ -123,6 +123,7 @@ export function create(o) {
     }
     async function celebrate() {
       store.set('schaduw:plays', plays() + 1);
+      o.count?.('klaar');
       o.award(['schaduwen']);
       room.inert = true;
       party.hidden = false;
@@ -213,6 +214,7 @@ export function create(o) {
       clear();
       syncMute();
       o.onOpen(play);
+      o.count?.('begonnen');
       document.title = 'Schaduwen · Verborgen Voorwerpen';
       o.music.mood('zolder');
       setRound(0);

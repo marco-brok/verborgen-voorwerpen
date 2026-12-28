@@ -391,6 +391,7 @@ export function create(o) {
       syncMute();
       say('');
       o.onOpen(play);
+      o.count?.('begonnen', `${size} kaartjes`, { soort: two ? 'samen' : 'alleen' });
       document.title = 'Memory · Verborgen Voorwerpen';
       layout();
       G.cards[0].node.focus({ preventScroll: true });
@@ -461,6 +462,7 @@ export function create(o) {
           <dl class="stats">${cell('Beurten', G.turns)}${cell('Tijd', fmt(t))}${cell('Beste', `${now.turns}<small> beurten</small>`)}</dl>
           <p class="rule"><span>★★★ tot en met ${limit3(n)} beurten · ★★ tot en met ${limit2(n)}</span></p>`;
       }
+      o.count?.('klaar', `${n} kaartjes`, { soort: G.two ? 'samen' : 'alleen' });
       o.award(award);
       win.innerHTML = `
         <canvas class="confetti" aria-hidden="true"></canvas>

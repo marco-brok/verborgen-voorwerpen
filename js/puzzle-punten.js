@@ -515,6 +515,7 @@ export function create(o) {
       syncMute();
       say('');
       o.onOpen(play);
+      o.count?.('begonnen', sheet.level);
       document.title = 'Van punt naar punt · Verborgen Voorwerpen';
       music.mood(sheet.art[0][0] === 'pip' ? 'menu' : sheet.art[0][0].split('/')[0]);
       paint();
@@ -557,6 +558,7 @@ export function create(o) {
       const done = obj('punten:done');
       done[sheet.id] = Math.max(starsOf(sheet.id), G.stars);
       store.set('punten:done', done);
+      o.count?.('klaar', sheet.level);
       o.award(['punten', ...(inLevel(2).filter((s) => starsOf(s.id)).length >= 8 ? ['puntenmeester'] : [])]);
       hintBtn.disabled = true;
       sheetEl.classList.add('done');

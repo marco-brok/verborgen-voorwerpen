@@ -888,6 +888,7 @@ export function create(o) {
       keep({ id: G.page.id, t: Date.now(), pct: coloured(G.idx, G.reg.lab), done: true }, packColours(G.idx, G.w, G.h));
       const all = finished();
       if (!all.includes(G.page.id)) { all.push(G.page.id); store.set('kleur:done', all); }
+      o.count?.('klaar');
       o.award(all.length >= 10 ? ['kleur', 'kleur10'] : ['kleur']);
       view(1, 0, 0);
       cursor.hidden = true;
@@ -992,6 +993,7 @@ export function create(o) {
       syncMute();
       say('De plaat wordt getekend.');
       o.onOpen(play);
+      o.count?.('begonnen');
       document.title = 'Kleurplaat · Verborgen Voorwerpen';
       stage.focus({ preventScroll: true });
       sfx('whoosh');

@@ -288,7 +288,7 @@ export function createPuzzles({ host, o, onMedals, onFail, small = false }) {
       const m = await load(), info = m.info;
       if (!info?.title || typeof m.create !== 'function') throw new Error('contract');
       const game = m.create({
-        ...o,
+        ...o, count: o.measure?.of(info.title),
         goMenu() { playing = null; o.goMenu(); (tile.offsetParent ? tile : $('#go-on')).focus({ preventScroll: true }); },
       });
       if (typeof game?.open !== 'function') throw new Error('contract');

@@ -362,3 +362,18 @@ board, point somebody out. No clock, no stars, no penalty: a wrong answer gets a
   there, in the form in which the game keeps it. It is not written down, because a key that exists means "has played this".
 - Another player means loading the page again. So a game may read what it keeps once, when it is made.
 - No names, pictures or levels of players ever leave the device. Who hides something puts their name in the link themselves.
+
+## Round 10: counting what is played (added 2026-12-28)
+
+| file | what |
+| --- | --- |
+| `js/measure.js` | sends to Umami, on a server of our own. No DOM. The address and the number of the website are at the top |
+| `tools/measure-check.mjs` | proves what is sent, that nothing is sent when it may not be, and that every game has both lines |
+
+- We do not load Umami's own script: it could send the address of the page, and a link of Verstop het zelf has a name in it.
+- A game gets `o.count`, with its own title already in it, and calls it twice: `o.count?.('begonnen', level)` right after
+  `o.onOpen(play)` and `o.count?.('klaar', level)` where it hands out its medal. A third argument may hold `{ kamer, soort }`.
+  A new game needs both lines. The `?.` is for `tools/puzzle.html`, which has no counter.
+- Going on with something in the same visit is not beginning again; a visit counts once, also when another player loads the page again.
+- Nothing about a player, no score, no time, no link. Whoever wants to send more changes the text under Privacy in `index.html` first.
+- It only counts on the real address (`HOST`), so never on localhost. When the game moves, `HOST` and `PAGE` move along.

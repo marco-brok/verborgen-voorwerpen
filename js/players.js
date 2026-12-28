@@ -14,7 +14,7 @@ export { NAME_MAX };
 export const PICS = ['beer', 'kat', 'hond', 'konijn', 'aap', 'olifant', 'muis', 'giraf', 'eend', 'kip', 'vis', 'vlinder', 'schildpad', 'slak', 'bij'];
 export const MAX = 12;
 const LIST = 'vv:spelers', HERE = 'vv:speler';
-const DEVICE = new Set([LIST, 'vv:muted', 'vv:music', 'vv:install', 'vv:spelertip']);
+const DEVICE = new Set([LIST, 'vv:muted', 'vv:music', 'vv:install', 'vv:spelertip', 'vv:tellen']);
 
 // Where somebody begins. Only for what a player never chose: a choice made in a game always wins, also after another
 // level is picked here. Not stored key by key, because a key that is there means "has played this" (js/menutabs.js).

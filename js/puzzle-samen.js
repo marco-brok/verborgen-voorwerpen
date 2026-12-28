@@ -178,6 +178,7 @@ export function create(o) {
     }
     async function celebrate() {
       store.set('samen:plays', plays() + 1);
+      o.count?.('klaar');
       o.award(['samen']);
       room.inert = true;
       party.hidden = false;
@@ -261,6 +262,7 @@ export function create(o) {
       clear();
       syncMute();
       o.onOpen(play);
+      o.count?.('begonnen');
       document.title = 'Wat hoort bij elkaar? · Verborgen Voorwerpen';
       o.music.mood('speelgoedwinkel');
       setRound(0);

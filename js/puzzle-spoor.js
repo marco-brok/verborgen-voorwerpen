@@ -636,6 +636,7 @@ export function create(o) {
       const award = ['spoor'];
       if (level === 'moeilijk' && Object.values(pr.stars).filter((s) => s === 3).length >= 5) award.push('spoorster');
       if (level === 'meester' && Object.values(pr.stars).filter((s) => s === 3).length >= 5) award.push('spoormeester');
+      o.count?.('klaar', level);
       o.award(award);
       G.stars = stars;
       hintBtn.disabled = true;
@@ -774,6 +775,7 @@ export function create(o) {
       say(sentence);
       syncMute();
       o.onOpen(play);
+      o.count?.('begonnen', level);
       document.title = 'Spoorbaan · Verborgen Voorwerpen';
       music.mood(theme.mood);
       layout();

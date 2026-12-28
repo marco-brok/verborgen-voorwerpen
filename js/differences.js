@@ -579,6 +579,7 @@ export function createDifferences(o) {
     syncMute();
     syncFs();
     o.onOpen(play);
+    o.count?.('begonnen', d, { kamer: scene.id });
     music.mood(scene.id);
     size = { w: 0, h: 0 };
     layout();
@@ -687,6 +688,7 @@ export function createDifferences(o) {
     const stars = zen ? 0 : starsFor(t, hintsUsed, misses, n), prev = getBest(scene.id, d);
     const best = zen ? prev : { time: Math.min(Math.round(t), prev?.time ?? Infinity), stars: Math.max(stars, prev?.stars ?? 0) };
     if (!zen) store.set(key(scene.id, d), best);
+    o.count?.('klaar', d, { kamer: scene.id });
     o.award(['verschil', ...(d === 'moeilijk' && !misses ? ['verschilscherp'] : [])]);
     const cell = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
     win.innerHTML = `

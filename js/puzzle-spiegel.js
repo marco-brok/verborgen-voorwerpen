@@ -349,6 +349,7 @@ export function create(o) {
       store.set(`spiegel:save:${level}`, null);
       store.set('spiegel:setup', { level, n: { ...setup().n, [level]: Math.min(MAX_N, n + 1) } });
       const full = Object.values(pr.stars).filter((s) => s === 3).length >= 5;
+      o.count?.('klaar', level);
       o.award(['spiegel', full && level === 'moeilijk' && 'spiegelster', full && level === 'meester' && 'spiegelmeester'].filter(Boolean));
       G.stars = stars;
       buttons();
@@ -436,6 +437,7 @@ export function create(o) {
       syncMute();
       buttons();
       o.onOpen(play);
+      o.count?.('begonnen', level);
       document.title = 'Spiegelstralen · Verborgen Voorwerpen';
       music.mood(theme.mood);
       sfx('whoosh');

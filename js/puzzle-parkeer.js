@@ -346,6 +346,7 @@ export function create(o) {
       store.set(`parkeer:save:${level}`, null);
       store.set('parkeer:setup', { level, n: { ...setup().n, [level]: Math.min(MAX_N, n + 1) } });
       const full = Object.values(pr.stars).filter((s) => s === 3).length >= 5;
+      o.count?.('klaar', level);
       o.award(['parkeer', full && level === 'moeilijk' && 'parkeerster', full && level === 'meester' && 'parkeermeester'].filter(Boolean));
       G.stars = stars;
       buttons();
@@ -432,6 +433,7 @@ export function create(o) {
       syncMute();
       buttons();
       o.onOpen(play);
+      o.count?.('begonnen', level);
       document.title = 'Parkeerplaats · Verborgen Voorwerpen';
       music.mood(theme.mood);
       sfx('whoosh');

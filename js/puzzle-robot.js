@@ -387,6 +387,7 @@ export function create(o) {
       store.set(`robot:save:${level}`, null);
       store.set('robot:setup', { level, n: { ...setup().n, [level]: Math.min(MAX_N, n + 1) } });
       const full = Object.values(pr.stars).filter((s) => s === 3).length >= 5;
+      o.count?.('klaar', level);
       o.award(['robot', full && level === 'moeilijk' && 'robotster', full && level === 'meester' && 'robotmeester'].filter(Boolean));
       G.stars = stars;
       buttons();
@@ -473,6 +474,7 @@ export function create(o) {
       syncMute();
       showRows();
       o.onOpen(play);
+      o.count?.('begonnen', level);
       document.title = 'Pip de robot · Verborgen Voorwerpen';
       music.mood(theme.mood);
       sfx('whoosh');

@@ -302,6 +302,7 @@ export const make = (C) => function create(o) {
       store.set(`${C.id}:prog:${level}`, pr);
       store.set(`${C.id}:save:${level}`, null);
       store.set(`${C.id}:setup`, { level, n: { ...setup().n, [level]: Math.min(maxOf(level), n + 1) } });
+      o.count?.('klaar', level);
       o.award(C.awards(level, Object.values(pr.stars).filter((s) => s === 3).length));
       G.stars = stars;
       G.bad = new Set();
@@ -389,6 +390,7 @@ export const make = (C) => function create(o) {
       syncMute();
       buttons();
       o.onOpen(play);
+      o.count?.('begonnen', level);
       document.title = `${C.name} · Verborgen Voorwerpen`;
       music.mood(theme.mood);
       sfx('whoosh');

@@ -53,6 +53,13 @@ beginnen (*Ik lees nog niet*, *Ik lees al* of *Ik wil iets lastigers*). Ieder he
 eigen verhalen en een eigen dagpuzzel. Wisselen doe je met het dier bovenaan of bij **Instellingen → Spelers**; bij een nieuw
 bezoek vraagt het spel wie er speelt. Alles blijft op het apparaat zelf. Wat er al gespeeld was, hoort bij de eerste speler.
 
+## Meten zonder namen
+
+Het spel telt met [Umami](https://umami.is) welke spellen worden begonnen en afgemaakt, op welk niveau en in welke kamer. Namen
+van spelers, sterren en links gaan nooit mee, en er zijn geen cookies. Uitzetten kan bij **Instellingen → Privacy**; daar staat
+ook wat de teller wel ziet. Wie zonder internet speelt, wordt niet geteld. De code staat in `js/measure.js`, en
+`node tools/measure-check.mjs` controleert wat er verstuurd wordt.
+
 ## Als app op je telefoon
 
 Op iPhone: deelknop → **Zet op beginscherm**. Het spel opent dan schermvullend, zonder browserbalk.

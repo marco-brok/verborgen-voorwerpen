@@ -706,6 +706,7 @@ export function create(o) {
       play.dataset.level = level;
       syncMute();
       o.onOpen(play);
+      o.count?.('begonnen', level);
       document.title = 'Pips doolhof · Verborgen Voorwerpen';
       music.mood('menu');
       tell('Even wachten, de heggen groeien.');
@@ -810,6 +811,7 @@ export function create(o) {
         const all = dict(store.get('doolhof:stars', null)), s = (typeof all[level] === 'string' ? all[level] : '').padEnd(n, '0');
         store.set('doolhof:stars', { ...all, [level]: s.slice(0, n - 1) + Math.max(starsOf(level, n), stars) + s.slice(n) });
       }
+      o.count?.('klaar', level);
       o.award(stars === 3 && level === 'moeilijk' ? ['doolhof', 'doolhofmeester'] : ['doolhof']);
       G.stars = stars;
       drawPip(performance.now());

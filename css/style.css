@@ -349,9 +349,9 @@ button { font: inherit; color: inherit; }
   content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
   background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2); transition: transform .2s;
 }
-.switch input:checked + .switch-track { background: var(--ok); }
-.switch input:checked + .switch-track::after { transform: translateX(20px); }
-.switch input:focus-visible + .switch-track { outline: 3px solid var(--gold); outline-offset: 2px; }
+.switch input:checked ~ .switch-track { background: var(--ok); }
+.switch input:checked ~ .switch-track::after { transform: translateX(20px); }
+.switch input:focus-visible ~ .switch-track { outline: 3px solid var(--gold); outline-offset: 2px; }
 .switch-label small { display: block; font-weight: 500; color: var(--ink-soft); font-size: .82rem; }
 
 .howto {
@@ -365,6 +365,7 @@ button { font: inherit; color: inherit; }
 .howto ul { margin: 0 0 12px; padding-left: 1.3em; color: var(--ink-soft); line-height: 1.55; }
 .howto li + li { margin-top: 2px; }
 .howto-btn { margin: 0 0 16px; }
+.howto p { margin: 0 0 10px; color: var(--ink-soft); line-height: 1.5; }
 .music-btn.off { opacity: .7; }
 .menu-foot { text-align: center; color: var(--ink-soft); font-size: .85rem; margin-top: 22px; opacity: .8; }
 

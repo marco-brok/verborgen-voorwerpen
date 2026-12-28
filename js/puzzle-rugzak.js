@@ -714,6 +714,7 @@ export function create(o) {
       clear();
       const mine = token;
       o.onOpen(play);
+      o.count?.('begonnen', level);
       document.title = 'Rugzak inpakken · Verborgen Voorwerpen';
       $('.rz-wait').hidden = false;
       $('.rz-back-art').innerHTML = $('.rz-flap-art').innerHTML = '';
@@ -810,6 +811,7 @@ export function create(o) {
       done[G.level] = Math.max(done[G.level], G.n);
       keep({ done });
       store.set('rugzak:spel', null);
+      o.count?.('klaar', G.level);
       o.award(['rugzak', ...(G.level === 2 && !G.hints ? ['rugzakmeester'] : [])]);
       hintBtn.disabled = true;
       showMarks();

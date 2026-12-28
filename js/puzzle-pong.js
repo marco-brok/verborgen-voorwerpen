@@ -320,6 +320,7 @@ export function create(o) {
     function out() {
       G.won = true;                                                            // over, whoever won
       const mine = token, { level, n, s } = G, stars = s.two ? 0 : starsOf(s.score);
+      o.count?.('klaar', level, { soort: s.two ? 'samen' : 'alleen' });
       if (!s.two) store.set(`pong:save:${level}`, null);
       if (stars) {
         const pr = prog(level);
@@ -410,6 +411,7 @@ export function create(o) {
       syncMute();
       buttons();
       o.onOpen(play);
+      o.count?.('begonnen', level, { soort: two ? 'samen' : 'alleen' });
       document.title = 'Pong · Verborgen Voorwerpen';
       music.mood(theme.mood);
       sfx('whoosh');

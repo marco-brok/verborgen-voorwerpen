@@ -493,6 +493,7 @@ export function create(o) {
       store.set('weg:save', null);
       store.set(`weg:best:${G.level}`, Math.max(stars, bestOf(G.level)));
       store.set(`weg:wins:${G.level}`, (count(store.get(`weg:wins:${G.level}`, 0), 1e6) || 0) + 1);
+      o.count?.('klaar', G.level);
       o.award(stars === 3 && G.level === 'moeilijk' ? ['weg', 'wegster'] : ['weg']);
     }
     // Once more the cloth: under it lie all the things that played hide and seek.
@@ -577,6 +578,7 @@ export function create(o) {
       hintBtn.disabled = true;
       syncMute();
       o.onOpen(play);
+      o.count?.('begonnen', lvl);
       document.title = 'Wat is er weg? · Verborgen Voorwerpen';
       $('.wg-back').focus({ preventScroll: true });
       try {

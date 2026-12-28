@@ -194,6 +194,7 @@ export function createCase({ data: CASE, menu: MENU, card: cardId, art: fetchArt
     panels.lower();
     const level = await wait(board.show({ ...boardAt(0), crossed: [], solved: false }, { kind: 'level', title: 'Hoe wil je speuren?', text: 'Je kunt later altijd wisselen.' }));
     save({ ...NEW, level, done: S.done });
+    o.count?.('begonnen', level);
   }
   // The board to look around on. Its button goes on where you were. left: the player comes out of a room, half way.
   async function open(left = false) {
@@ -400,6 +401,7 @@ export function createCase({ data: CASE, menu: MENU, card: cardId, art: fetchArt
     // 5. The stamp. Only then the medal: it would hide the picture. js/medals.js makes up for one that was missed, and
     // knows how many cases are solved by now.
     save({ done: true, ending: false });
+    o.count?.('klaar', S.level);
     later(MEDAL_MS).then(() => o.award(['zaak1']));
     closing(s, wait);
   }

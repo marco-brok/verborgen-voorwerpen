@@ -404,6 +404,7 @@ export function create(o) {
       store.set(`pakhuis:save:${level}`, null);
       store.set('pakhuis:setup', { level, n: { ...setup().n, [level]: Math.min(MAX_N, n + 1) } });
       const full = Object.values(pr.stars).filter((s) => s === 3).length >= 5;
+      o.count?.('klaar', level);
       o.award(['pakhuis', full && level === 'moeilijk' && 'pakhuisster', full && level === 'meester' && 'pakhuismeester'].filter(Boolean));
       G.stars = stars;
       buttons();
@@ -488,6 +489,7 @@ export function create(o) {
       syncMute();
       buttons();
       o.onOpen(play);
+      o.count?.('begonnen', level);
       document.title = 'Pakhuis · Verborgen Voorwerpen';
       music.mood(theme.mood);
       sfx('whoosh');

@@ -566,6 +566,7 @@ export function create(o) {
     ui.room.textContent = scene.title || s.room;
     ui.lvl.textContent = L.label;
     ui.game.classList.remove('loading');
+    o.count?.('begonnen', s.level);
     syncMute();
     paint();
     o.music.mood(s.room);
@@ -800,6 +801,7 @@ export function create(o) {
     const bestNow = { time: Math.min(t, prev?.time ?? Infinity), stars: Math.max(stars, prev?.stars ?? 0) };
     store.set(`sudoku:best:${level}`, bestNow);
     store.set('sudoku:save', null);
+    o.count?.('klaar', level);
     o.award('sudoku');
     if (level === 'moeilijk' && !hints) o.award('sudokuknap');
     if (level === 'meester' && !hints) o.award('sudokumeester');
