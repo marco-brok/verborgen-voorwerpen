@@ -3,7 +3,7 @@
 // screen (level and track number), the board, the ride, the result. Rules and tracks are in
 // puzzle-spoor-data.js, the drawings are below.
 //
-//   vv:spoor:setup         = { level, n: { makkelijk, normaal, moeilijk, meester } }   what was chosen last
+//   vv:spoor:setup         = { level, n: { <level>: n } }   what was chosen last
 //   vv:spoor:prog:<level>  = { top, stars: { n: 1|2|3 } }                     opened and finished
 //   vv:spoor:save:<level>  = { v: 1, n, wide, rots: [0..3], hints, when }     the track half done
 //
@@ -201,8 +201,8 @@ function groundSvg(p, theme) {
 const ICON = `<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="#3b2a20" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M4 42h40M8 39v6M18 39v6M28 39v6M38 39v6" fill="none"/><path d="M9 18h14v18H9z" fill="#c0453a"/><path d="M23 23h17v13H23z" fill="#3f8f5a"/><path d="M7 14h18v5H7zM31 14h7v9h-7z" fill="#3b2a20"/><path d="M13 22h6v6h-6z" fill="#cfe6f2"/><circle cx="14" cy="36" r="5" fill="#f6b92b"/><circle cx="27" cy="37" r="4" fill="#f6b92b"/><circle cx="37" cy="37" r="4" fill="#f6b92b"/></g><g fill="#fffaf2" stroke="#3b2a20" stroke-width="1.8"><circle cx="34" cy="8" r="4"/><circle cx="42" cy="5" r="3"/></g></svg>`;
 
 // ---- the game ------------------------------------------------------------------------------------
-const NAMES = { makkelijk: 'Makkelijk', normaal: 'Normaal', moeilijk: 'Moeilijk', meester: 'Meester' };
-const ABOUT = { makkelijk: 'Een kleine baan', normaal: 'Met reizigers', moeilijk: 'Groot, met bruggen', meester: 'Reizigers op volgorde' };
+const NAMES = { makkelijk: 'Makkelijk', normaal: 'Normaal', moeilijk: 'Moeilijk', meester: 'Meester', grootmeester: 'Grootmeester' };
+const ABOUT = { makkelijk: 'Een kleine baan', normaal: 'Met reizigers', moeilijk: 'Groot, met bruggen', meester: 'Reizigers op volgorde', grootmeester: 'Vol bochten en valse bruggen' };
 const SIDES = ['boven', 'rechts', 'onder', 'links'];
 const MAX_N = 9999;
 // The train in cells: where each vehicle's middle is behind the loco's, and how long each is.
@@ -221,6 +221,7 @@ export const medals = [
   { id: 'spoor', name: 'Machinist', how: 'Breng de trein bij Spoorbaan naar het station.', icon: 'check' },
   { id: 'spoorster', name: 'Stationschef', how: 'Haal 3 sterren op 5 banen van Spoorbaan bij Moeilijk.', icon: 'star' },
   { id: 'spoormeester', name: 'Spoormeester', how: 'Haal 3 sterren op 5 banen van Spoorbaan bij Meester.', icon: 'star' },
+  { id: 'spoorgroot', name: 'Spoorlegende', how: 'Haal 3 sterren op 5 banen van Spoorbaan bij Grootmeester.', icon: 'star' },
 ];
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -636,6 +637,7 @@ export function create(o) {
       const award = ['spoor'];
       if (level === 'moeilijk' && Object.values(pr.stars).filter((s) => s === 3).length >= 5) award.push('spoorster');
       if (level === 'meester' && Object.values(pr.stars).filter((s) => s === 3).length >= 5) award.push('spoormeester');
+      if (level === 'grootmeester' && Object.values(pr.stars).filter((s) => s === 3).length >= 5) award.push('spoorgroot');
       o.count?.('klaar', level);
       o.award(award);
       G.stars = stars;
@@ -703,14 +705,15 @@ export function create(o) {
       const { level, n, hints, stars } = G;
       const fresh = themeOf(n + 1) !== themeOf(n);
       // Now and then, to who rides the hard ones without a hint and has not found the next level.
-      const up = level === 'moeilijk' && n >= 10 && n % 5 === 0 && stars === 3 && !Object.keys(prog('meester').stars).length;
+      const higher = { moeilijk: 'meester', meester: 'grootmeester' }[level];
+      const up = higher && n >= 10 && n % 5 === 0 && stars === 3 && !Object.keys(prog(higher).stars).length;
       win.innerHTML = `
         <canvas class="confetti" aria-hidden="true"></canvas>
         <div class="win-card">
           <p class="win-scene">Spoorbaan · ${NAMES[level]} · baan ${n}</p>
           <h2 id="spoor-win-title">De trein is er!</h2>
           <div class="stars" role="img" aria-label="${stars} van 3 sterren">${[0, 1, 2].map((k) => `<svg class="star${k < stars ? ' on' : ''}" style="animation-delay:${0.3 + k * 0.3}s" aria-hidden="true"><use href="#i-star"/></svg>`).join('')}</div>
-          <p class="sp-verdict">${hints ? `Met ${hints} ${hints === 1 ? 'hint' : 'hints'}. Goed gereden!` : 'Helemaal zelf gedaan. Knap!'}${fresh ? ` Hierna: ${esc(themeOf(n + 1).name.toLowerCase())}.` : ''}${up ? ' Klaar voor Meester?' : ''}</p>
+          <p class="sp-verdict">${hints ? `Met ${hints} ${hints === 1 ? 'hint' : 'hints'}. Goed gereden!` : 'Helemaal zelf gedaan. Knap!'}${fresh ? ` Hierna: ${esc(themeOf(n + 1).name.toLowerCase())}.` : ''}${up ? ` Klaar voor ${NAMES[higher]}?` : ''}</p>
           <div class="win-actions">
             <button class="btn primary big" type="button" data-next>${ico('play')}<span>Volgende baan</span></button>
             <button class="btn big" type="button" data-again>Nog een keer</button>
@@ -763,7 +766,7 @@ export function create(o) {
       if (wide) p = transpose(p);
       const rots = p.start.map((r, i) => (old && !p.cells[i].fixed ? old.rots[i] : r & 3));
       const theme = themeOf(n);
-      const sentence = p.ordered ? 'Haal ze op volgorde op: 1, 2, 3 …' : p.pass.length ? 'Haal iedereen op en rij naar het station.' : 'Tik op de rails en maak de weg naar het station.';
+      const sentence = level === 'grootmeester' ? 'Op volgorde: 1, 2, 3 … Niet elke brug hoort erbij.' : p.ordered ? 'Haal ze op volgorde op: 1, 2, 3 …' : p.pass.length ? 'Haal iedereen op en rij naar het station.' : 'Tik op de rails en maak de weg naar het station.';
       focusAt = p.shed;
       G = { level, n, p, rots, wide, theme, sentence, hints: old?.hints ?? 0, ready: false, done: false, ride: null, far: 0, readyAt: 0, hintAt: 0, groundAt: 0 };
       if (follow(p, G.rots).won) G.rots = p.start.slice();

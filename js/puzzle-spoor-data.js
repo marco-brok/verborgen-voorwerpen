@@ -8,12 +8,17 @@
 // Other squares: 'shed' (the train waits, leaves through `shedDir`), 'stat' (the station, entered
 // through `statDir`) and 'obj' (a tree, a pond …, no track).
 //
-// On 'meester' the passengers have numbers (`ordered`): `pass` is the order in which they get on.
+// On 'meester' and 'grootmeester' the passengers have numbers (`ordered`): `pass` is the order in which they get on.
+// 'grootmeester' is no bigger, but full of curves (a straight piece leaves nothing to think about, a curve goes two
+// ways), has bridges that belong nowhere (`lure`) and exactly one way through. Which of thousands of tracks it is was
+// worked out beforehand: js/puzzle-spoor-tracks.js.
 //
 // A track is always made in the upright shape (never more columns than rows), so track 12 is the same
 // for everybody. A wide screen shows it mirrored over the diagonal (see transpose()).
 
-export const LEVELS = ['makkelijk', 'normaal', 'moeilijk', 'meester'];     // the place is part of the seed: only add at the end
+import { TRACKS } from './puzzle-spoor-tracks.js';
+
+export const LEVELS = ['makkelijk', 'normaal', 'moeilijk', 'meester', 'grootmeester'];     // the place is part of the seed: only add at the end
 export const SCENERY = 6;                       // kinds of things per landscape
 const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
 
@@ -165,6 +170,12 @@ export function recipe(level, n) {
       cross: n <= 4 ? 2 : n <= 30 ? 3 : 4, extra: 0.95 + 0.05 * p, fixed: n <= 14 ? 2 : 1, wrong: 99, budget: 9000, pool: 40, from: 0.8, to: 1,
     };
   }
+  if (level === 'grootmeester') {
+    return {
+      cols: 8, rows: 10, length: 43, pass: [4, 5, 3, 4, 6][n % 5], ordered: true, cross: [2, 1, 2, 3][n % 4], lure: [2, 3, 4][n % 3],
+      extra: 1, fixed: 1, wrong: 99, ahead: 0.1, toX: 0.45, flat: 0.15, budget: 9000, pool: 60, from: 1, to: 1,
+    };
+  }
   const [cols, rows] = n <= 8 ? [6, 7] : n <= 20 ? [7, 7] : [7, 8];
   const cells = cols * rows;
   return {
@@ -214,7 +225,7 @@ function walkRoute(r, R, cross) {
     if (path.length < length + 6) {
       const order = [(side + 1) & 3, (side + 3) & 3];
       if (R() < 0.5) order.reverse();
-      order.splice(R() < (cross > crossings ? 0.65 : 0.34) ? 0 : R() < 0.5 ? 1 : 2, 0, side ^ 2);
+      order.splice(R() < (cross > crossings ? r.toX ?? 0.65 : r.ahead ?? 0.34) ? 0 : R() < 0.5 ? 1 : 2, 0, side ^ 2);
       for (const out of order) {
         step.out = out;
         if (go(neighbour(p, i, out), out ^ 2)) return true;
@@ -259,16 +270,21 @@ function build(level, n, R) {
   for (let i = 0; i < size; i++) if (!cells[i]) free.push(i);
   for (let i = free.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [free[i], free[j]] = [free[j], free[i]]; }
   const extras = level !== 'makkelijk' ? Math.round(free.length * r.extra) : Math.min(free.length, r.extra);
+  // Bridges that belong nowhere, never on the edge: a real one cannot be there, so everybody would see it.
+  const inside = (i) => [0, 1, 2, 3].every((d) => neighbour(r, i, d) >= 0);
+  const lures = r.lure ? free.filter(inside).slice(0, r.lure) : [], lure = lures.length;
+  if (lure) free.splice(0, free.length, ...lures, ...free.filter((i) => !lures.includes(i)));
   let thing = Math.floor(R() * SCENERY);            // each kind in turn: no row of six crabs
   free.forEach((i, k) => {
-    if (k < extras) {
-      const t = R() < 0.38 ? 's' : 'c';
+    if (k < lure) cells[i] = { t: 'x', sol: 0, fixed: true };
+    else if (k < extras) {
+      const t = R() < (r.flat ?? 0.38) ? 's' : 'c';
       cells[i] = { t, sol: Math.floor(R() * 4), fixed: false };
     } else cells[i] = { t: 'obj', o: thing++ % SCENERY };
   });
   // Bolted pieces: some of the route (in their right place) and some that only look inviting.
   const loose = [...new Set(route.map((s) => s.i))].filter((i) => cells[i].t !== 'x');
-  const spare = free.slice(0, extras);
+  const spare = free.slice(lure, extras);
   for (let k = 0; k < r.fixed; k++) {
     const list = k % 2 && spare.length ? spare : loose;
     const i = list[Math.floor(R() * list.length)];
@@ -301,9 +317,31 @@ function scramble(p, R) {
   }
 }
 
+// The same track from the other end: some people start at the station.
+export const reverse = (p) => ({
+  ...p, shed: p.stat, shedDir: p.statDir, stat: p.shed, statDir: p.shedDir, pass: p.pass.slice().reverse(),
+  cells: p.cells.map((c) => (c.t === 'stat' ? { ...c, t: 'shed' } : c.t === 'shed' ? { ...c, t: 'stat' } : c)),
+});
+// How much there is to try for who picks the best end to start, or 0 when there is more than one way through.
+export function thinking(p, budget = 60000) {
+  const a = solve(p, { budget, max: 2 });
+  return a.solutions !== 1 || a.nodes > budget ? 0 : Math.min(a.nodes, solve(reverse(p), { budget, max: 2 }).nodes);
+}
+// Candidate k for track n of 'grootmeester' (tools/spoor-make.mjs chooses, TRACKS holds what it chose).
+export function candidate(n, k) {
+  const R = rng((LEVELS.indexOf('grootmeester') + 1) * 1000003 + n * 7919 + Math.imul(k, 104729));
+  const p = build('grootmeester', n, R);
+  return { p, R };
+}
+
 // Track n of a level. Of a handful of candidates the easier or harder one is taken, by how far
 // along the level you are.
 export function makeTrack(level, n) {
+  if (level === 'grootmeester' && TRACKS[n - 1]) {
+    const { p, R } = candidate(n, TRACKS[n - 1]);
+    p.start = scramble(p, R);
+    return p;
+  }
   const seed = (LEVELS.indexOf(level) + 1) * 1000003 + n * 7919;
   const R = rng(seed), r = recipe(level, n);
   const all = [];

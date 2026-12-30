@@ -218,6 +218,10 @@ Added 2026-12-25, with six new puzzles (`kleur`, `weg`, `punten`, `doolhof`, `sp
 - `js/puzzle-spiegel-rooms.js` and `js/puzzle-robot-fields.js` (2026-12-27, written by `tools/spiegel-make.mjs` and
   `tools/robot-make.mjs`): 150 of every level, then the same ones mirrored. A field of Pip de robot carries the program it
   was made from; the check runs it.
+- `js/puzzle-spoor-tracks.js` (2026-12-30, written by `tools/spoor-make.mjs`): which candidate each track of Spoorbaan
+  'grootmeester' is. The other levels make their tracks from the number alone. Meester stops getting harder around track
+  30; Grootmeester goes on to about track 150, with curves and not with size, because the squares must stay large enough
+  for a finger. New tracks only come after the last one, and `recipe('grootmeester')` and `build()` may never change.
 - Kruiswoordpuzzel: `puzzle-kruis-grids.js` names the words of `puzzle-kruis-words.js`. Clues may be improved, words may not go,
   and new puzzles only come after the last one. Check with `node tools/kruis-check.mjs`. The same goes for Cryptogram
   (`puzzle-crypto-*.js`, `tools/crypto-check.mjs`). Both use the board in `puzzle-kruis-play.js`: try both after a change there.
